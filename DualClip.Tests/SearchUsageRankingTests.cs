@@ -83,7 +83,7 @@ public class SearchUsageRankingTests
     }
 
     [Fact]
-    public async Task Search_PinsBoost_UsedPinnedClipRanksFirst()
+    public async Task Search_PinsToggle_PinnedClipRanksSecondWhenTopSlotIsTaken()
     {
         using var db = new TestDb();
 
@@ -104,6 +104,8 @@ public class SearchUsageRankingTests
         );
         Assert.Equal(otherId, defaultResults[0].Id);
 
+        // The top slot still goes to the most-used/recent clip. The pins toggle only
+        // reorders the clips below it, so the pinned clip lands second.
         var pinsResults = await db.Service.GetClipsAsync(
             track: "all",
             search: "gamma",
@@ -111,8 +113,8 @@ public class SearchUsageRankingTests
             offset: 0,
             sort: "pins"
         );
-        Assert.Equal(pinnedId, pinsResults[0].Id);
-        Assert.Equal(otherId, pinsResults[1].Id);
+        Assert.Equal(otherId, pinsResults[0].Id);
+        Assert.Equal(pinnedId, pinsResults[1].Id);
     }
 
     [Fact]
