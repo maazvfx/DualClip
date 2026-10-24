@@ -31,3 +31,15 @@
 3. 🛡️ **Destructive Action Protection**:
    - Never run destructive commands (`git reset --hard` or `git checkout --`) without explicit user permission.
    - Always prefer forward fixes over discarding working state.
+
+---
+
+## 🚀 Dual-Repo Push Policy
+
+1. 🔒 **Development Vault (dev / DualClip-Dev)**:
+   - Push daily work and intermediate milestones directly to master:
+     `git push dev master`
+2. 🌐 **Official Public Repo (origin / DualClip)**:
+   - Sanitize public docs on official-clean (preserve ARCHITECTURE.md, FULL_TEST_REPORT.md, USER_GUIDE.md).
+   - Push directly to official master without requiring a web PR:
+     `git push origin official-clean:master --force-with-lease`

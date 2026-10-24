@@ -38,3 +38,12 @@ DualClip uses a **2-Stage Dual-Repository Strategy** on GitHub to separate devel
      ```
 3. **Safety Guarantee**:
    - Never worry about losing context or past work: if a past function, design idea, or audit report is needed, it is always preserved in `DualClip-Dev`.
+
+---
+
+## ⚡ Direct Push Protocol (No PR Required)
+
+When pushing sanitized releases directly to the official DualClip (origin) repository without going through a GitHub web Pull Request:
+``bash
+git push origin official-clean:master --force-with-lease
+``
