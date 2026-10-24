@@ -211,20 +211,22 @@ public partial class DatabaseService
     /// Usage plus paste-recency score used only to pick the top-slot clip.
     /// Usage: 5 × log2(1 + pastes), capped at 15. Paste timing: 10 within 15 minutes,
     /// 7 within 1 hour, 4 within 24 hours. Copies do not count, only pastes.
-    /// Maximum is 25.
+    /// Anything pasted more than 24 hours ago, or never, gets 0. Maximum is 25.
     /// </summary>
     private static int UsageRecencyBonus(in CandidateProjection c, long nowUnix)
     {
+        // The bonus expires completely after 24 hours. A clip never pasted, or last pasted
+        // more than 24 hours ago, gets no bonus and cannot take the top slot.
+        if (c.LastPastedAtUnix <= 0) return 0;
+        long age = nowUnix - c.LastPastedAtUnix;
+        if (age > 24 * 60 * 60) return 0;
+
         int usage = c.UseCount <= 0 ? 0 : (int)Math.Min(15, Math.Round(5 * Math.Log2(1 + c.UseCount)));
 
-        int timing = 0;
-        if (c.LastPastedAtUnix > 0)
-        {
-            long age = nowUnix - c.LastPastedAtUnix;
-            if (age <= 15 * 60) timing = 10;
-            else if (age <= 60 * 60) timing = 7;
-            else if (age <= 24 * 60 * 60) timing = 4;
-        }
+        int timing;
+        if (age <= 15 * 60) timing = 10;
+        else if (age <= 60 * 60) timing = 7;
+        else timing = 4;
 
         return usage + timing;
     }
