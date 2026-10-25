@@ -26,3 +26,15 @@
   2. **Milestones**: Run only targeted core/smoke tests relevant to the specific feature being completed.
   3. **Release Gate**: Run the full test suite only when preparing a major release or when explicitly requested by the user.
 * **Consequences**: Faster development turnaround, zero test-induced lag, while preserving full release reliability.
+
+---
+
+### ADR-003: Version Bumping Policy Post-v1.0.0
+* **Date**: 2026-10-25
+* **Status**: Accepted
+* **Context**: All initial releases shared the v1.0.0 tag, overwriting existing binaries on GitHub Releases. Moving forward, each new release needs distinct versioning.
+* **Decision**:
+  1. From this point forward, every subsequent release will bump the version upward (`v1.0.1` / `v1.1.0`).
+  2. The version string must be updated in unison across `DualClip.csproj` (`<Version>`), `installer/DualClip.iss` (`#define MyAppVersion`), and `scripts/publish-release.ps1`.
+  3. Git tags and GitHub Releases must use the new version tag rather than overwriting `v1.0.0`.
+* **Consequences**: Clear update history, reliable update detection for users, and no ambiguity over binary versions.
