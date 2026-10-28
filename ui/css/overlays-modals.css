@@ -469,14 +469,14 @@
       -webkit-user-select: none;
       background: transparent;
     }
-    .dc-resize-edge.edge-t { top: 0; left: 16px; right: 16px; height: 5px; cursor: n-resize; }
-    .dc-resize-edge.edge-b { bottom: 0; left: 16px; right: 16px; height: 5px; cursor: s-resize; }
-    .dc-resize-edge.edge-l { left: 0; top: 16px; bottom: 16px; width: 5px; cursor: w-resize; }
-    .dc-resize-edge.edge-r { right: 0; top: 16px; bottom: 16px; width: 5px; cursor: e-resize; }
-    .dc-resize-corner.corner-tl { top: 0; left: 0; width: 16px; height: 16px; cursor: nwse-resize; }
-    .dc-resize-corner.corner-tr { top: 0; right: 0; width: 16px; height: 16px; cursor: nesw-resize; }
-    .dc-resize-corner.corner-bl { bottom: 0; left: 0; width: 16px; height: 16px; cursor: nesw-resize; }
-    .dc-resize-corner.corner-br { bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+    .dc-resize-edge.edge-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: n-resize; }
+    .dc-resize-edge.edge-b { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: s-resize; }
+    .dc-resize-edge.edge-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: w-resize; }
+    .dc-resize-edge.edge-r { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: e-resize; }
+    .dc-resize-corner.corner-tl { top: 0; left: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+    .dc-resize-corner.corner-tr { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+    .dc-resize-corner.corner-bl { bottom: 0; left: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+    .dc-resize-corner.corner-br { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
 
     /* Disable resize handles & restore normal cursor in Settings view */
     body.in-settings .dc-resize-edge,
@@ -486,33 +486,6 @@
       display: none !important;
       pointer-events: none !important;
       cursor: default !important;
-    }
-
-    /* Resize handle grip in bottom-right corner â€” visible in both Compact and Standard modes */
-    .resize-handle {
-      opacity: 0.5;
-      display: flex;
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: 0 3px 3px 0;
-      box-sizing: border-box;
-      color: var(--text-sub, #94a3b8);
-      transition: opacity 0.15s ease, color 0.15s ease;
-    }
-    .resize-handle:hover,
-    .dc-resize-corner.corner-br:hover,
-    body.window-resizing .resize-handle {
-      opacity: 1 !important;
-      color: var(--accent, #6366f1) !important;
-    }
-    .resize-handle svg {
-      width: 10px;
-      height: 10px;
-      pointer-events: none;
-    }
-    body.window-resizing {
-      user-select: none !important;
-      -webkit-user-select: none !important;
     }
     /* ==========================================================================
        Ctrl-Hover Floating Preview Popover (Pure Content Preview)
