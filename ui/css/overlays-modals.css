@@ -461,7 +461,7 @@
     .dc-resize-edge,
     .dc-resize-corner {
       position: absolute;
-      z-index: 9999;
+      z-index: 10050;
       pointer-events: auto;
       -webkit-app-region: no-drag;
       app-region: no-drag;
@@ -469,14 +469,14 @@
       -webkit-user-select: none;
       background: transparent;
     }
-    .dc-resize-edge.edge-t { top: 0; left: 8px; right: 8px; height: 3px; cursor: n-resize; }
-    .dc-resize-edge.edge-b { bottom: 0; left: 8px; right: 8px; height: 3px; cursor: s-resize; }
-    .dc-resize-edge.edge-l { left: 0; top: 8px; bottom: 8px; width: 3px; cursor: w-resize; }
-    .dc-resize-edge.edge-r { right: 0; top: 8px; bottom: 8px; width: 3px; cursor: e-resize; }
-    .dc-resize-corner.corner-tl { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
-    .dc-resize-corner.corner-tr { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-    .dc-resize-corner.corner-bl { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-    .dc-resize-corner.corner-br { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+    .dc-resize-edge.edge-t { top: 0; left: 16px; right: 16px; height: 5px; cursor: n-resize; }
+    .dc-resize-edge.edge-b { bottom: 0; left: 16px; right: 16px; height: 5px; cursor: s-resize; }
+    .dc-resize-edge.edge-l { left: 0; top: 16px; bottom: 16px; width: 5px; cursor: w-resize; }
+    .dc-resize-edge.edge-r { right: 0; top: 16px; bottom: 16px; width: 5px; cursor: e-resize; }
+    .dc-resize-corner.corner-tl { top: 0; left: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+    .dc-resize-corner.corner-tr { top: 0; right: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+    .dc-resize-corner.corner-bl { bottom: 0; left: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+    .dc-resize-corner.corner-br { bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize; }
 
     /* Disable resize handles & restore normal cursor in Settings view */
     body.in-settings .dc-resize-edge,
@@ -488,19 +488,32 @@
       cursor: default !important;
     }
 
-
-
-    /* Resize handle — synced 1:1 with prototype sim-resize-handle (visual SVG indicators) */
+    /* Resize handle grip in bottom-right corner â€” visible in both Compact and Standard modes */
     .resize-handle {
-      opacity: 0.45;
+      opacity: 0.5;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-sub);
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 0 3px 3px 0;
+      box-sizing: border-box;
+      color: var(--text-sub, #94a3b8);
+      transition: opacity 0.15s ease, color 0.15s ease;
     }
-    .resize-handle:hover { opacity: 0.9; }
-    .resize-handle svg { width: 10px; height: 10px; }
-
+    .resize-handle:hover,
+    .dc-resize-corner.corner-br:hover,
+    body.window-resizing .resize-handle {
+      opacity: 1 !important;
+      color: var(--accent, #6366f1) !important;
+    }
+    .resize-handle svg {
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+    body.window-resizing {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
     /* ==========================================================================
        Ctrl-Hover Floating Preview Popover (Pure Content Preview)
        ========================================================================== */

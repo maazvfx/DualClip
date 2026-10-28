@@ -156,6 +156,8 @@ public partial class MainForm : Form
     private const int HTBOTTOMLEFT = 16;
     private const int HTBOTTOMRIGHT = 17;
     private const int WM_GETMINMAXINFO = 0x24;
+    private const int WM_NCCALCSIZE = 0x0083;
+    private const int WS_THICKFRAME = 0x00040000;
     // Strict minimum window size so the UI never breaks when drag-resized.
     private const int MIN_WINDOW_WIDTH = 300;
     private const int MIN_WINDOW_HEIGHT = 240;
@@ -845,8 +847,23 @@ public partial class MainForm : Form
         }
     }
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.Style |= WS_THICKFRAME;
+            return cp;
+        }
+    }
+
     protected override void WndProc(ref Message m)
     {
+        if (m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
+        {
+            m.Result = IntPtr.Zero;
+            return;
+        }
         if (m.Msg == WM_GETMINMAXINFO)
         {
             try
