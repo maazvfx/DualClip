@@ -544,6 +544,9 @@ public partial class MainForm : Form
         _webView = new WebView2
         {
             Dock = DockStyle.Fill,
+            // The control paints its own BackColor until the browser engine is ready.
+            // Without this, that default gray shows as a flash on cold launch.
+            BackColor = Color.FromArgb(8, 9, 12),
             DefaultBackgroundColor = Color.FromArgb(8, 9, 12)
         };
         Controls.Add(_webView);
