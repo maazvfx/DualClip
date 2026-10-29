@@ -80,8 +80,10 @@ public partial class MainForm
                             "bottom-left" or "bottomleft" or "sw" => HTBOTTOMLEFT,
                             _ => HTBOTTOMRIGHT
                         };
+                        var pos = Cursor.Position;
+                        IntPtr lParam = unchecked((IntPtr)((pos.Y << 16) | (pos.X & 0xFFFF)));
                         ReleaseCapture();
-                        SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)ht, IntPtr.Zero);
+                        SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)ht, lParam);
                         SendRpcResponse(rpcId, new { ok = true });
                         break;
                     }

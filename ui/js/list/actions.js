@@ -1206,17 +1206,80 @@ function quickDeleteClip(event, idx) {
 // Interactive window resize handles (8-directional: all edges & corners)
 (function initWindowResizeHandles() {
   let lastResizeClick = 0;
+  let isResizing = false;
+  let startScreenX = 0, startScreenY = 0;
+  let startInnerW = 0, startInnerH = 0;
+  let activeResizeDir = 'bottom-right';
+  let resizeRaf = 0;
+  let currentTargetW = 0, currentTargetH = 0;
+  let activeHandle = null;
 
-  function onMouseDown(e) {
+  function onPointerMove(e) {
+    if (!isResizing) return;
+    e.preventDefault();
+    const dx = e.screenX - startScreenX;
+    const dy = e.screenY - startScreenY;
+
+    let w = startInnerW;
+    let h = startInnerH;
+
+    if (activeResizeDir.indexOf('right') !== -1) w = Math.max(300, startInnerW + dx);
+    if (activeResizeDir.indexOf('bottom') !== -1) h = Math.max(240, startInnerH + dy);
+    if (activeResizeDir.indexOf('left') !== -1) w = Math.max(300, startInnerW - dx);
+    if (activeResizeDir.indexOf('top') !== -1) h = Math.max(240, startInnerH - dy);
+
+    currentTargetW = w;
+    currentTargetH = h;
+
+    if (!resizeRaf) {
+      resizeRaf = requestAnimationFrame(function() {
+        resizeRaf = 0;
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.resize_window === 'function') {
+          window.pywebview.api.resize_window(currentTargetW, currentTargetH, false, false);
+        }
+      });
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!isResizing) return;
+    isResizing = false;
+    if (resizeRaf) {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = 0;
+    }
+    document.body.classList.remove('window-resizing');
+    if (activeHandle) {
+      try { activeHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+      activeHandle = null;
+    }
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+
+    const finalW = currentTargetW || window.innerWidth;
+    const finalH = currentTargetH || window.innerHeight;
+    const layout = document.documentElement.getAttribute('data-layout-preset') || localStorage.getItem('dualclip_layout_preset') || 'standard';
+
+    if (layout === 'compact') {
+      localStorage.setItem('dualclip_compact_width', String(finalW));
+      localStorage.setItem('dualclip_compact_height', String(finalH));
+    } else {
+      localStorage.setItem('dualclip_standard_width', String(finalW));
+      localStorage.setItem('dualclip_standard_height', String(finalH));
+    }
+
+    if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.resize_window === 'function') {
+      window.pywebview.api.resize_window(finalW, finalH, false, true);
+    }
+  }
+
+  function onPointerDown(e) {
     if (e.button !== 0) return;
     if (document.body && document.body.classList.contains('in-settings')) return;
-
-    const handle = e.currentTarget;
-    const dir = handle.getAttribute('data-resize-dir') || 'bottom-right';
-    const now = Date.now();
-
-    // Double-click to reset window size
-    if (now - lastResizeClick < 350) {
+    const dir = e.currentTarget.getAttribute('data-resize-dir') || 'bottom-right';
+    const now2 = Date.now();
+    if (now2 - lastResizeClick < 350) {
       lastResizeClick = 0;
       e.preventDefault();
       e.stopPropagation();
@@ -1240,74 +1303,30 @@ function quickDeleteClip(event, idx) {
       }
       return;
     }
-    lastResizeClick = now;
-
+    lastResizeClick = now2;
     e.preventDefault();
     e.stopPropagation();
 
-    const startX = e.screenX;
-    const startY = e.screenY;
-    const startW = window.innerWidth;
-    const startH = window.innerHeight;
-    let targetW = startW;
-    let targetH = startH;
-    let rafId = 0;
+    isResizing = true;
+    activeResizeDir = dir;
+    startScreenX = e.screenX;
+    startScreenY = e.screenY;
+    startInnerW = window.innerWidth;
+    startInnerH = window.innerHeight;
+    currentTargetW = startInnerW;
+    currentTargetH = startInnerH;
+    activeHandle = e.currentTarget;
 
-    const onMouseMove = (ev) => {
-      const dx = ev.screenX - startX;
-      const dy = ev.screenY - startY;
+    try { activeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+    document.body.classList.add('window-resizing');
 
-      let w = startW;
-      let h = startH;
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp, { passive: false });
+    window.addEventListener('pointercancel', onPointerUp, { passive: false });
 
-      if (dir.indexOf('right') !== -1) w = Math.max(300, startW + dx);
-      if (dir.indexOf('bottom') !== -1) h = Math.max(240, startH + dy);
-      if (dir.indexOf('left') !== -1) w = Math.max(300, startW - dx);
-      if (dir.indexOf('top') !== -1) h = Math.max(240, startH - dy);
-
-      targetW = Math.round(w);
-      targetH = Math.round(h);
-
-      if (!rafId) {
-        rafId = requestAnimationFrame(() => {
-          rafId = 0;
-          if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.resize_window === 'function') {
-            window.pywebview.api.resize_window(targetW, targetH, false, false);
-          }
-        });
-      }
-    };
-
-    const onMouseUp = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('blur', onMouseUp);
-
-      const finalW = targetW || window.innerWidth;
-      const finalH = targetH || window.innerHeight;
-      const layout = document.documentElement.getAttribute('data-layout-preset') || localStorage.getItem('dualclip_layout_preset') || 'standard';
-
-      if (layout === 'compact') {
-        localStorage.setItem('dualclip_compact_width', String(finalW));
-        localStorage.setItem('dualclip_compact_height', String(finalH));
-      } else {
-        localStorage.setItem('dualclip_standard_width', String(finalW));
-        localStorage.setItem('dualclip_standard_height', String(finalH));
-      }
-
-      // Persist size to settings.json
-      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.resize_window === 'function') {
-        window.pywebview.api.resize_window(finalW, finalH, false, true);
-      }
-    };
-
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
-    window.addEventListener('blur', onMouseUp);
+    if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.start_resize === 'function') {
+      window.pywebview.api.start_resize(dir);
+    }
   }
 
   function attach() {
@@ -1315,7 +1334,7 @@ function quickDeleteClip(event, idx) {
     handles.forEach(function(handle) {
       if (handle && !handle._resizeBound) {
         handle._resizeBound = true;
-        handle.addEventListener('mousedown', onMouseDown);
+        handle.addEventListener('pointerdown', onPointerDown);
       }
     });
   }
