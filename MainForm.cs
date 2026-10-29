@@ -49,6 +49,18 @@ public partial class MainForm : Form
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MARGINS
+    {
+        public int cxLeftWidth;
+        public int cxRightWidth;
+        public int cyTopHeight;
+        public int cyBottomHeight;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hWnd, ref MARGINS pMarInset);
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -157,6 +169,8 @@ public partial class MainForm : Form
     private const int HTBOTTOMRIGHT = 17;
     private const int WM_GETMINMAXINFO = 0x24;
     private const int WM_NCCALCSIZE = 0x0083;
+    private const int WM_NCPAINT = 0x0085;
+    private const int WM_NCACTIVATE = 0x0086;
     private const int WS_THICKFRAME = 0x00040000;
     // Strict minimum window size so the UI never breaks when drag-resized.
     private const int MIN_WINDOW_WIDTH = 300;
@@ -423,6 +437,12 @@ public partial class MainForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        try
+        {
+            var margins = new MARGINS { cxLeftWidth = 0, cxRightWidth = 0, cyTopHeight = 0, cyBottomHeight = 1 };
+            DwmExtendFrameIntoClientArea(Handle, ref margins);
+        }
+        catch { }
         if (_hotkeys != null && !IsDisposed && IsHandleCreated)
         {
             _hotkeys.ReRegister(Handle);
@@ -865,6 +885,16 @@ public partial class MainForm : Form
         if (m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
         {
             m.Result = IntPtr.Zero;
+            return;
+        }
+        if (m.Msg == WM_NCPAINT)
+        {
+            m.Result = IntPtr.Zero;
+            return;
+        }
+        if (m.Msg == WM_NCACTIVATE)
+        {
+            m.Result = (IntPtr)1;
             return;
         }
         if (m.Msg == WM_GETMINMAXINFO)
