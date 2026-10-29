@@ -472,7 +472,7 @@
     .dc-resize-edge.edge-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: n-resize; }
     .dc-resize-edge.edge-b { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: s-resize; }
     .dc-resize-edge.edge-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: w-resize; }
-    .dc-resize-edge.edge-r { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: e-resize; }
+    .dc-resize-edge.edge-r { right: 0; top: 0; bottom: 0; width: 6px; cursor: e-resize; }
     .dc-resize-corner.corner-tl { top: 0; left: 0; width: 10px; height: 10px; cursor: nwse-resize; }
     .dc-resize-corner.corner-tr { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
     .dc-resize-corner.corner-bl { bottom: 0; left: 0; width: 10px; height: 10px; cursor: nesw-resize; }
