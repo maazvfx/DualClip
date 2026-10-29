@@ -218,7 +218,8 @@ function getEffectiveClientHeight(container) {
 }
 window.invalidateCachedHeight = function() {
   lastKnownClientHeight = 0;
-  _hasValidHeightCache = false;};
+  _hasValidHeightCache = false;
+};
 
 const ROW_HEIGHT_NORMAL = 65;
 const ROW_HEIGHT_HEADER = 32;
@@ -1826,14 +1827,27 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   const showCountBadge = _cachedUseCountBadgePref;
   const countBadgeHtml = (showCountBadge && !isVoice && clip.use_count && clip.use_count > 1) 
     ? `<span class="row-use-badge" title="Pasted ${clip.use_count} times">×${clip.use_count}</span>` 
-    : '';
+    : ''; 
   const isActivelySearching = _cachedIsActivelySearching;
+  const curCol = (typeof currentCollection !== 'undefined' && currentCollection) ? String(currentCollection).toLowerCase() : 'all';
+  const isCustomCollectionView = Boolean(
+    curCol &&
+    curCol !== 'all' &&
+    curCol !== 'pins' &&
+    curCol !== 'most_used' &&
+    curCol !== 'favorites' &&
+    curCol !== 'all_total' &&
+    curCol !== 'all_unorganized' &&
+    curCol !== 'transcriptions' &&
+    curCol !== 'voice'
+  );
   const shouldShowBadge = Boolean(
     clip.collection &&
     clip.collection !== 'all' &&
     clip.collection !== 'favorites' &&
     clip.collection !== 'pins' &&
-    isActivelySearching
+    isActivelySearching &&
+    !isCustomCollectionView
   );
   let collectionBadgeHtml = '';
   if (shouldShowBadge) {
