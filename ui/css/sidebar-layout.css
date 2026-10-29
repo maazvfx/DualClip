@@ -301,3 +301,23 @@ button *,
 [class*="btn-"] * {
   cursor: pointer !important;
 }
+
+/* Window resize cursors. The universal arrow rule above uses !important, so the
+   resize handles need their own !important rules to show the resize cursor. */
+.dc-resize-edge.edge-t,
+.dc-resize-edge.edge-b {
+  cursor: ns-resize !important;
+}
+.dc-resize-edge.edge-l,
+.dc-resize-edge.edge-r {
+  cursor: ew-resize !important;
+}
+.dc-resize-corner.corner-tl,
+.dc-resize-corner.corner-br,
+#resizeHandle {
+  cursor: nwse-resize !important;
+}
+.dc-resize-corner.corner-tr,
+.dc-resize-corner.corner-bl {
+  cursor: nesw-resize !important;
+}
