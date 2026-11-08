@@ -46,19 +46,6 @@ public partial class DatabaseService
     private static string[] TokenizeHayOpt(string hay) =>
         hay.Split(new[] { ' ', '\n', '\t', '\r', '-', '/', '.', ',', ';', ':', '_', '\\', '#', '(', ')', '[', ']', '{', '}', '"', '\'', '!', '?', '|', '*', '+', '=', '<', '>', '@' }, StringSplitOptions.RemoveEmptyEntries);
 
-    private static bool WordsMatchFtsHeuristicOpt(ClipItem c, string qRaw)
-    {
-        var hay = (c.Text + " " + c.Preview + " " + c.Nickname).ToLowerInvariant();
-        var words = qRaw.ToLowerInvariant().Split(new[] { ' ', '-', '/', '.', ':', '_', '\\', '#' }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var w in words)
-        {
-            var token = w.Trim().ToLowerInvariant();
-            if (token.Length == 0) continue;
-            if (!hay.Contains(token)) return false;
-        }
-        return true;
-    }
-
     // WHERE builder mirroring GetClips main-path semantics exactly
     // (pins/voice/most_used/collection, app LIKE, time windows, type classes).
     private static void BuildOptFilterWhere(string track, string collection, string filterType,
