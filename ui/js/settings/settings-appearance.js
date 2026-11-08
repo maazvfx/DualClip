@@ -63,15 +63,6 @@ const getHoverHighlightSetting = _hoverSetting.getVal;
 const applyHoverHighlightSetting = _hoverSetting.applyVal;
 const toggleHoverHighlightSetting = _hoverSetting.toggleVal;
 
-const _borderSetting = createBooleanAppearanceSetting({
-  storageKey: 'dualclip_hide_window_border',
-  attrName: 'data-window-border',
-  toggleId: 'stHideWindowBorderToggle',
-  notifyKey: 'row_hide_window_border'
-});
-const getHideWindowBorderSetting = _borderSetting.getVal;
-const applyHideWindowBorderSetting = _borderSetting.applyVal;
-const toggleHideWindowBorderSetting = _borderSetting.toggleVal;
 
 const _animateModeSwitchSetting = createBooleanAppearanceSetting({
   storageKey: 'dualclip_animate_mode_switch',
@@ -92,9 +83,6 @@ window.getSoftenTintSetting = getSoftenTintSetting;
 window.applyHoverHighlightSetting = applyHoverHighlightSetting;
 window.toggleHoverHighlightSetting = toggleHoverHighlightSetting;
 window.getHoverHighlightSetting = getHoverHighlightSetting;
-window.applyHideWindowBorderSetting = applyHideWindowBorderSetting;
-window.toggleHideWindowBorderSetting = toggleHideWindowBorderSetting;
-window.getHideWindowBorderSetting = getHideWindowBorderSetting;
 window.applyAnimateModeSwitchSetting = applyAnimateModeSwitchSetting;
 window.toggleAnimateModeSwitchSetting = toggleAnimateModeSwitchSetting;
 window.getAnimateModeSwitchSetting = getAnimateModeSwitchSetting;

@@ -699,10 +699,6 @@
       position: relative;
     }
 
-    /* Hide Window Border toggle: completely removed edge, edge-to-edge frame */
-    html[data-window-border="hidden"] #appFrame {
-      border: none !important;
-    }
 
     /* ── SQUARE-CORNERS TOGGLE ── sharp square outer frame. Comment out the 2 lines below (and remove square-corners.css link) to restore rounded corners */
     html, body, #appFrame { border-radius: 0 !important; }

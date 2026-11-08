@@ -46,9 +46,6 @@
       document.documentElement.classList.add('row-hover-highlight');
     }
 
-    if (localStorage.getItem('dualclip_hide_window_border') === '1') {
-      document.documentElement.setAttribute('data-window-border', 'hidden');
-    }
 
     const savedLabelStyle = localStorage.getItem('dualclip_label_style') || 'pill';
     document.documentElement.setAttribute('data-label-style', savedLabelStyle);
@@ -116,10 +113,6 @@ function syncSettingsUiFromStorage() {
     const savedHoverHighlight = localStorage.getItem('dualclip_row_hover_highlight') === '1';
     if (typeof applyHoverHighlightSetting === 'function') {
       applyHoverHighlightSetting(savedHoverHighlight, false);
-    }
-    const savedHideBorder = localStorage.getItem('dualclip_hide_window_border') === '1';
-    if (typeof applyHideWindowBorderSetting === 'function') {
-      applyHideWindowBorderSetting(savedHideBorder, false);
     }
 
     const livePreviewEnabled = localStorage.getItem('dualclip_live_preview_enabled') === '1';
@@ -1367,7 +1360,6 @@ function restoreCurrentTabDefaults() {
     if (typeof applyOutlineSelectionSetting === 'function') applyOutlineSelectionSetting(false, false);
     if (typeof applySoftenTintSetting === 'function') applySoftenTintSetting(false, false);
     if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(false, false);
-    if (typeof applyHideWindowBorderSetting === 'function') applyHideWindowBorderSetting(false, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
     const gscTgl = document.getElementById('stGlobalSectionCollapseToggle');

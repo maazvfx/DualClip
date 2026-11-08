@@ -251,7 +251,8 @@ function resetDefaultHotkey() {
     const rebuildFn = (typeof rebuildCustomSelect === 'function') ? rebuildCustomSelect : (typeof window.rebuildCustomSelect === 'function' ? window.rebuildCustomSelect : null);
     if (rebuildFn) rebuildFn(inputEl);
     try { inputEl.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
-  }  localStorage.setItem('dualclip_hotkey_cfg', JSON.stringify({ win:false, ctrl:true, alt:false, shift:true, vk:0x56, label:'Ctrl + Shift + V' }));
+  }
+  localStorage.setItem('dualclip_hotkey_cfg', JSON.stringify({ win:false, ctrl:true, alt:false, shift:true, vk:0x56, label:'Ctrl + Shift + V' }));
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_hotkey === 'function') {
     window.pywebview.api.set_hotkey(false, true, false, true, 0x56);
   }
@@ -509,7 +510,6 @@ const SETTINGS_SEARCH_INDEX = [
   { id: 'row_theme_mode', tab: 'theme', label: 'Theme', desc: 'Match your Windows system settings or lock to Light or Dark', keywords: 'theme dark light system mode appearance style color' },
   { id: 'row_visual_style', tab: 'theme', label: 'Visual Style', desc: 'Choose the look, contrast, and accent style of the window', keywords: 'visual style modern slate oled black frosted glass indigo design' },
   { id: 'row_zebra', tab: 'theme', label: 'Alternating Row Colors', desc: 'Alternating row background patterns for high density reading', keywords: 'zebra striping pattern alternating row subtle slate depth' },
-  { id: 'row_hide_window_border', tab: 'theme', label: 'Hide Window Border', desc: 'Hide outer edge borders around the app frame', keywords: 'border window stroke line frame hide' },
   { id: 'row_clip_details', tab: 'theme', label: 'Clip Details', desc: 'Choose which information appears on clip cards (source app, time, or none)', keywords: 'clip details source app icon name time hidden metadata' },
   { id: 'row_preview_font', tab: 'theme', label: 'Preview Font', desc: 'Choose the font family used for the large preview popover', keywords: 'preview font typography monospace code serif sans inter font family' },
   { id: 'row_label_style', tab: 'theme', label: 'Tag Display Style', desc: 'Choose how tags appear in the list', keywords: 'tag display style badges chips dots label tags pill gray plain' },

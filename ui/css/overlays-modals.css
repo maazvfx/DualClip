@@ -1898,12 +1898,6 @@ html[data-layout-preset="compact"] .preview-image-lightbox,
 body.density-dense .preview-image-lightbox {
   object-fit: contain !important;
 }
-/* No window border anywhere: drop the preview stroke too */
-html[data-window-border="hidden"] .preview-modal-overlay .modal-card,
-html[data-window-border="hidden"] .preview-card {
-  box-shadow: none !important;
-  outline: none !important;
-}
 /* Preview header: fixed height in all modes (content-driven padding caps at ~48px) */
 #prevHeader {
   height: 48px !important;
