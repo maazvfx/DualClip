@@ -59,6 +59,8 @@ public partial class MainForm
                 case "start_drag":
                     ReleaseCapture();
                     SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+                    // SendMessage blocks until the user releases, so this is the exact end of the move.
+                    PostEventToJs("onWindowMoveEnded", new { });
                     SendRpcResponse(rpcId, new { ok = true });
                     break;
 

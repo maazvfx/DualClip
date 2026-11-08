@@ -1,3 +1,16 @@
+    /* Window-move guard: while the native title-bar move loop runs, WebView2 still sends
+       pointer events to the page. If the cursor slips off the title bar, the row underneath
+       would start its own drag/selection instead of the window continuing to move. */
+    body.window-moving #listContainer,
+    body.window-moving #listContainer *,
+    body.window-moving .clip-row,
+    body.window-moving .group-header {
+      pointer-events: none !important;
+    }
+    body.window-moving {
+      cursor: default;
+      user-select: none;
+    }
     .titlebar {
       display: flex;
       align-items: center;

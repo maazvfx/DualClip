@@ -34,6 +34,9 @@
           window.onWindowHide();
         } else if (msg.event === 'onCaptureStateChanged' && typeof window.onCaptureStateChanged === 'function') {
           window.onCaptureStateChanged(msg.data);
+        } else if (msg.event === 'onWindowMoveEnded') {
+          // The native move loop returned; clip rows become interactive again.
+          if (typeof window.__dcDisarmWindowMove === 'function') window.__dcDisarmWindowMove();
         } else if (msg.event === 'onPauseChanged' && typeof window.onPauseChanged === 'function') {
           window.onPauseChanged(msg.data);
         } else if (msg.event === 'onCycleNext' && typeof window.onCycleNext === 'function') {

@@ -673,6 +673,7 @@ function createHeaderElement(item) {
   header.addEventListener('mousedown', function(e) {
     if (e.button !== 0) return; // Left click only
     if (e.target && e.target.closest('.group-chevron-btn')) return; // Ignore clicks on chevron collapse button
+    if (typeof window.__dcArmWindowMove === 'function') window.__dcArmWindowMove();
     if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.start_drag === 'function') {
       window.pywebview.api.start_drag();
     } else if (typeof callHost === 'function') {

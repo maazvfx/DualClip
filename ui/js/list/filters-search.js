@@ -1257,6 +1257,7 @@ if (searchInputEl) {
   searchInputEl.addEventListener('pointerdown', (e) => {
     // If empty and left-clicked, allow dragging to reposition window
     if (e.button === 0 && !searchInputEl.value.trim()) {
+      if (typeof window.__dcArmWindowMove === 'function') window.__dcArmWindowMove();
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.start_drag === 'function') {
         window.pywebview.api.start_drag();
       } else if (typeof callHost === 'function') {

@@ -1210,6 +1210,8 @@ function initWindowDragHandlers() {
         return;
       }
       window.__lastTitlebarClick = now;
+      // Inert clip rows until the native move loop ends, so a pointer slip cannot start a clip drag.
+      if (typeof window.__dcArmWindowMove === 'function') window.__dcArmWindowMove();
     }
 
     e.preventDefault();
