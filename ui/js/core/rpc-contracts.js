@@ -1,4 +1,4 @@
-// --- DualClip RPC Contracts & Checked Invocation ---
+﻿// --- DualClip RPC Contracts & Checked Invocation ---
 // Enforces named parameter contracts for JSON-RPC messages between WebView and C# Host.
 // Prevents accidental positional array drift between caller and callee.
 
@@ -17,6 +17,9 @@
     set_window_size: { args: ['w', 'h'], optional: ['animate', 'persist'] },
     resize_window: { args: ['w', 'h'], optional: ['animate', 'persist'] },
     start_resize: { args: ['direction'], defaults: { direction: 'bottom-right' } },
+    drag_resize_start: { args: ['direction'], defaults: { direction: 'bottom-right' } },
+    drag_resize_step: { args: ['direction', 'dx', 'dy'] },
+    drag_resize_end: { args: ['direction', 'dx', 'dy'] },
     reset_window_size: { args: [], optional: ['layout'] },
     set_pinned: { args: ['pinned'] },
     set_modal_open: { args: ['open'] },

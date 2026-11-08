@@ -1,4 +1,4 @@
-// --- WebView2 / C# Bridge Adapter ---
+﻿// --- WebView2 / C# Bridge Adapter ---
 (function() {
   // Monotonically increasing rpcId initialized with timestamp offset to prevent cross-reload RPC collisions
   let rpcId = Math.floor((Date.now() % 10000000) * 100);
@@ -127,6 +127,9 @@
       set_window_size: (w, h, animate, persist) => callHost('set_window_size', [w, h, !!animate, persist !== false]),
       resize_window: (w, h) => callHost('resize_window', [w, h]),
       start_resize: (direction) => callHost('start_resize', [direction || 'bottom-right']),
+      drag_resize_start: (direction) => callHost('drag_resize_start', [direction || 'bottom-right']),
+      drag_resize_step: (direction, dx, dy) => callHost('drag_resize_step', [direction || 'bottom-right', Math.round(dx), Math.round(dy)]),
+      drag_resize_end: (direction, dx, dy) => callHost('drag_resize_end', [direction || 'bottom-right', Math.round(dx), Math.round(dy)]),
       // Optional layout arg ('compact' | 'standard'); empty string = native
       // falls back to the mirrored size, then the Standard preset.
       reset_window_size: (layout) => callHost('reset_window_size', [layout || '']),

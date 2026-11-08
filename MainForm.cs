@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -464,6 +464,127 @@ public partial class MainForm : Form
     protected override void OnResizeEnd(EventArgs e)
     {
         base.OnResizeEnd(e);
+        SaveCurrentWindowSize();
+    }
+
+    private Point _dragResizeStartLocation;
+    private Size _dragResizeStartSize;
+    private bool _isDragResizing = false;
+
+    internal void StartDragResize(string dir)
+    {
+        _dragResizeStartLocation = Location;
+        _dragResizeStartSize = Size;
+        _isDragResizing = true;
+    }
+
+    internal Rectangle CalculateDragResizeBounds(string dir, int deltaX, int deltaY)
+    {
+        var curScreen = Screen.FromControl(this).WorkingArea;
+        float dpiScale = GetCurrentDpiScale();
+        int physDx = (int)Math.Round(deltaX * dpiScale);
+        int physDy = (int)Math.Round(deltaY * dpiScale);
+
+        int minW = (int)Math.Round(MIN_WINDOW_WIDTH * dpiScale);
+        int minH = (int)Math.Round(MIN_WINDOW_HEIGHT * dpiScale);
+        int maxW = Math.Max(minW, curScreen.Width - WindowPlacement.EdgeMargin * 2);
+        int maxH = Math.Max(minH, curScreen.Height - WindowPlacement.EdgeMargin * 2);
+
+        int startX = _dragResizeStartLocation.X;
+        int startY = _dragResizeStartLocation.Y;
+        int startW = _dragResizeStartSize.Width;
+        int startH = _dragResizeStartSize.Height;
+
+        int newX = startX;
+        int newY = startY;
+        int newW = startW;
+        int newH = startH;
+
+        string d = dir?.ToLowerInvariant() ?? "bottom-right";
+
+        // Horizontal sizing
+        if (d.Contains("right") || d == "e")
+        {
+            newW = Math.Clamp(startW + physDx, minW, maxW);
+            if (newX + newW > curScreen.Right - WindowPlacement.EdgeMargin)
+            {
+                newW = Math.Max(minW, (curScreen.Right - WindowPlacement.EdgeMargin) - newX);
+            }
+        }
+        else if (d.Contains("left") || d == "w")
+        {
+            int rawW = startW - physDx;
+            newW = Math.Clamp(rawW, minW, maxW);
+            newX = (startX + startW) - newW;
+            if (newX < curScreen.Left + WindowPlacement.EdgeMargin)
+            {
+                newX = curScreen.Left + WindowPlacement.EdgeMargin;
+                newW = Math.Max(minW, (startX + startW) - newX);
+            }
+        }
+
+        // Vertical sizing
+        if (d.Contains("bottom") || d == "s")
+        {
+            newH = Math.Clamp(startH + physDy, minH, maxH);
+            if (newY + newH > curScreen.Bottom - WindowPlacement.EdgeMargin)
+            {
+                newH = Math.Max(minH, (curScreen.Bottom - WindowPlacement.EdgeMargin) - newY);
+            }
+        }
+        else if (d.Contains("top") || d == "n")
+        {
+            int rawH = startH - physDy;
+            newH = Math.Clamp(rawH, minH, maxH);
+            newY = (startY + startH) - newH;
+            if (newY < curScreen.Top + WindowPlacement.EdgeMargin)
+            {
+                newY = curScreen.Top + WindowPlacement.EdgeMargin;
+                newH = Math.Max(minH, (startY + startH) - newY);
+            }
+        }
+
+        return new Rectangle(newX, newY, newW, newH);
+    }
+
+    internal void DragResizeStep(string dir, int deltaX, int deltaY)
+    {
+        if (!_isDragResizing)
+        {
+            StartDragResize(dir);
+        }
+        var newBounds = CalculateDragResizeBounds(dir, deltaX, deltaY);
+        if (Bounds != newBounds)
+        {
+            _suppressResizeSave = true;
+            try
+            {
+                SetBounds(newBounds.X, newBounds.Y, newBounds.Width, newBounds.Height, BoundsSpecified.All);
+            }
+            finally
+            {
+                _suppressResizeSave = false;
+            }
+        }
+    }
+
+    internal void EndDragResize(string dir, int deltaX, int deltaY)
+    {
+        if (!_isDragResizing)
+        {
+            StartDragResize(dir);
+        }
+        var newBounds = CalculateDragResizeBounds(dir, deltaX, deltaY);
+        _isDragResizing = false;
+        _suppressResizeSave = true;
+        try
+        {
+            SetBounds(newBounds.X, newBounds.Y, newBounds.Width, newBounds.Height, BoundsSpecified.All);
+        }
+        finally
+        {
+            _suppressResizeSave = false;
+        }
         SaveCurrentWindowSize();
     }
 

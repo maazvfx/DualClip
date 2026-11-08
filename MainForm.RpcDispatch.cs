@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -63,27 +63,46 @@ public partial class MainForm
                     break;
 
                 case "start_resize":
+                case "drag_resize_start":
                     {
                         string dir = "bottom-right";
                         if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && args[0].ValueKind == JsonValueKind.String)
                         {
                             dir = args[0].GetString()?.ToLowerInvariant() ?? "bottom-right";
                         }
-                        int ht = dir switch
+                        StartDragResize(dir);
+                        SendRpcResponse(rpcId, new { ok = true });
+                        break;
+                    }
+
+                case "drag_resize_step":
+                    {
+                        string dir = "bottom-right";
+                        int dx = 0;
+                        int dy = 0;
+                        if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() >= 3)
                         {
-                            "left" or "w" => HTLEFT,
-                            "right" or "e" => HTRIGHT,
-                            "top" or "n" => HTTOP,
-                            "bottom" or "s" => HTBOTTOM,
-                            "top-left" or "topleft" or "nw" => HTTOPLEFT,
-                            "top-right" or "topright" or "ne" => HTTOPRIGHT,
-                            "bottom-left" or "bottomleft" or "sw" => HTBOTTOMLEFT,
-                            _ => HTBOTTOMRIGHT
-                        };
-                        var pos = Cursor.Position;
-                        IntPtr lParam = unchecked((IntPtr)((pos.Y << 16) | (pos.X & 0xFFFF)));
-                        ReleaseCapture();
-                        SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)ht, lParam);
+                            dir = args[0].GetString()?.ToLowerInvariant() ?? "bottom-right";
+                            if (args[1].ValueKind == JsonValueKind.Number) dx = (int)Math.Round(args[1].GetDouble());
+                            if (args[2].ValueKind == JsonValueKind.Number) dy = (int)Math.Round(args[2].GetDouble());
+                        }
+                        DragResizeStep(dir, dx, dy);
+                        SendRpcResponse(rpcId, new { ok = true });
+                        break;
+                    }
+
+                case "drag_resize_end":
+                    {
+                        string dir = "bottom-right";
+                        int dx = 0;
+                        int dy = 0;
+                        if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() >= 3)
+                        {
+                            dir = args[0].GetString()?.ToLowerInvariant() ?? "bottom-right";
+                            if (args[1].ValueKind == JsonValueKind.Number) dx = (int)Math.Round(args[1].GetDouble());
+                            if (args[2].ValueKind == JsonValueKind.Number) dy = (int)Math.Round(args[2].GetDouble());
+                        }
+                        EndDragResize(dir, dx, dy);
                         SendRpcResponse(rpcId, new { ok = true });
                         break;
                     }
