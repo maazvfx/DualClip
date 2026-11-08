@@ -77,7 +77,7 @@ function updateFilterBtnState() {
       tagActive = !!(parsed && ((parsed.opTags && parsed.opTags.length) || parsed.opNick));
     }
 
-    const isFiltered = typeActive || appActive || timeActive || favActive || pinsActive || fuzzyActive || tagActive;
+    const isFiltered = typeActive || appActive || timeActive || tagActive;
     btn.classList.toggle('filter-active', isFiltered);
     btn.classList.toggle('has-active-filters', isFiltered);
   } catch (e) {}
