@@ -34,6 +34,12 @@ public partial class DatabaseService
 
     private const int FuzzyMinLenOpt = SearchConstants.FuzzyMinLen;
 
+    // Canonical query form: trimmed, with internal whitespace collapsed. Exact and prefix
+    // tiers compare against this, so a stray trailing space cannot silently demote an
+    // exact hit by a whole tier.
+    private static string NormalizeQuery(string? s) =>
+        string.Join(" ", (s ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     private static bool IsFuzzyEligibleOpt(string word) =>
         !string.IsNullOrEmpty(word) && word.Length >= FuzzyMinLenOpt;
 
@@ -150,7 +156,7 @@ public partial class DatabaseService
         try
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"SELECT f.rowid FROM fts_clips f JOIN clips c ON c.id = f.rowid WHERE f.fts_clips MATCH $q{filterSql} LIMIT $lim;";
+            cmd.CommandText = $"SELECT f.rowid FROM fts_clips f JOIN clips c ON c.id = f.rowid WHERE f.fts_clips MATCH $q{filterSql} ORDER BY bm25(fts_clips) LIMIT $lim;";
             cmd.Parameters.AddWithValue("$q", tokens);
             cmd.Parameters.AddWithValue("$lim", budget);
             foreach (var fp in p)
@@ -209,9 +215,9 @@ public partial class DatabaseService
 
     /// <summary>
     /// Usage plus paste-recency score used only to pick the top-slot clip.
-    /// Usage: 5 × log2(1 + pastes), capped at 15. Paste timing: 10 within 15 minutes,
-    /// 7 within 1 hour, 4 within 24 hours. Copies do not count, only pastes.
-    /// Anything pasted more than 24 hours ago, or never, gets 0. Maximum is 25.
+    /// Usage: 5 × log2(1 + pastes), capped at 15. Timing term: 10 at the moment of paste, then a smooth exponential fade —
+    /// roughly halving every four hours. Copies do not count, only pastes.
+    /// Only clips pasted within 24 hours are eligible at all; never-pasted clips get 0. Maximum is 25.
     /// </summary>
     private static int UsageRecencyBonus(in CandidateProjection c, long nowUnix)
     {
@@ -221,14 +227,13 @@ public partial class DatabaseService
         long age = nowUnix - c.LastPastedAtUnix;
         if (age > 24 * 60 * 60) return 0;
 
-        int usage = c.UseCount <= 0 ? 0 : (int)Math.Min(15, Math.Round(5 * Math.Log2(1 + c.UseCount)));
+        double usage = c.UseCount <= 0 ? 0 : Math.Min(15, 5 * Math.Log2(1 + c.UseCount));
 
-        int timing;
-        if (age <= 15 * 60) timing = 10;
-        else if (age <= 60 * 60) timing = 7;
-        else timing = 4;
+        // Smooth exponential decay replaces the old 15-minute / 1-hour step buckets:
+        // the bonus now fades continuously instead of dropping in visible jumps.
+        int timing = (int)Math.Round(10 * Math.Exp(-age / 14400.0));
 
-        return usage + timing;
+        return (int)Math.Round(usage * (0.25 + 0.75 * Math.Exp(-age / 43200.0)) + timing);
     }
 
     // Relevance tiers (higher = more relevant). Exact matches and prefix matches
@@ -278,7 +283,7 @@ public partial class DatabaseService
         var extHay = (c.Title + " " + c.App + " " + c.Tags).ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(extHay))
         {
-            var tagNames = c.Tags.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var tagNames = c.Tags.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (tagNames.Any(t => string.Equals(t, qLow, StringComparison.OrdinalIgnoreCase))) return 40;
             if (extHay.Contains(qLow)) return IsWholeWordHit(extHay, qLow) ? 30 : 20;
             if (words.Length > 0 && words.All(w => extHay.Contains(w.Trim()))) return 20;
@@ -359,7 +364,7 @@ public partial class DatabaseService
         foreach (var term in terms)
         {
             if (nick.Equals(term.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                tags.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                tags.Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Any(t => string.Equals(t, term.Trim(), StringComparison.OrdinalIgnoreCase)))
             {
                 return 90;
@@ -413,7 +418,7 @@ public partial class DatabaseService
         var candidates = new List<(CandidateProjection, int)>();
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "SELECT c.id, c.text_content, c.preview, c.nickname, c.src_title, c.src_process, (SELECT GROUP_CONCAT(t.name, ' ') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.pinned, c.favorite, c.sort_rank, c.created_at, c.use_count, c.custom_title, c.last_used_at, c.last_pasted_at FROM clips c WHERE c.id IN (" + string.Join(",", inParams) + ")";
+            cmd.CommandText = "SELECT c.id, c.text_content, c.preview, c.nickname, c.src_title, c.src_process, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.pinned, c.favorite, c.sort_rank, c.created_at, c.use_count, c.custom_title, c.last_used_at, c.last_pasted_at FROM clips c WHERE c.id IN (" + string.Join(",", inParams) + ")";
             foreach (var pm in parms) cmd.Parameters.Add(pm);
             using var r = cmd.ExecuteReader();
             int scanned = 0;
@@ -594,7 +599,7 @@ public partial class DatabaseService
         try
         {
             using var conn = OpenConnection();
-            var qRaw = (search ?? "").Trim();
+            var qRaw = NormalizeQuery(search);
                 int lim = Math.Clamp(limit, 1, SearchConstants.MaxClampedLimit);
                 int off = Math.Max(0, offset);
 
