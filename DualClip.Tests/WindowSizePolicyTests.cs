@@ -51,7 +51,7 @@ public class WindowSizePolicyTests
     {
         // First launch ever (mirror 0/0): identical to the pre-fix behavior.
         var (w, h) = Resolve();
-        Assert.Equal((970, 730), (w, h));
+        Assert.Equal((780, 580), (w, h));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class WindowSizePolicyTests
         Assert.Equal((360, 260), (a, b));
 
         var (c, d) = Resolve(remember: true);
-        Assert.Equal((970, 730), (c, d));
+        Assert.Equal((780, 580), (c, d));
     }
 
     [Fact]
@@ -130,19 +130,19 @@ public class WindowSizePolicyTests
     public void ResetSizeFor_ReturnsActiveModeBase()
     {
         Assert.Equal((360, 260), WindowSizePolicy.ResetSizeFor("compact"));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("standard"));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("default"));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("expanded"));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("large"));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("standard"));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("default"));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("expanded"));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("large"));
     }
 
     [Fact]
     [Trait("Category", "Core")]
     public void ResetSizeFor_UnknownOrNull_FallsBackToStandard()
     {
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("bogus"));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor(null));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor(""));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("bogus"));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor(null));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor(""));
     }
 
     [Fact]
@@ -203,15 +203,15 @@ public class WindowSizePolicyTests
     {
         // 100% scale
         Assert.Equal((360, 260), WindowSizePolicy.ResetSizeFor("compact", 1.0f));
-        Assert.Equal((970, 730), WindowSizePolicy.ResetSizeFor("standard", 1.0f));
+        Assert.Equal((780, 580), WindowSizePolicy.ResetSizeFor("standard", 1.0f));
 
         // 150% scale
         Assert.Equal((540, 390), WindowSizePolicy.ResetSizeFor("compact", 1.5f));
-        Assert.Equal((1455, 1095), WindowSizePolicy.ResetSizeFor("standard", 1.5f));
+        Assert.Equal((1170, 870), WindowSizePolicy.ResetSizeFor("standard", 1.5f));
 
         // 200% scale
         Assert.Equal((720, 520), WindowSizePolicy.ResetSizeFor("compact", 2.0f));
-        Assert.Equal((1940, 1460), WindowSizePolicy.ResetSizeFor("standard", 2.0f));
+        Assert.Equal((1560, 1160), WindowSizePolicy.ResetSizeFor("standard", 2.0f));
     }
 
     [Fact]
@@ -221,12 +221,12 @@ public class WindowSizePolicyTests
         // Uncustomized standard base preset (970x730 in settings) at 150% scaling
         var (w, h) = WindowSizePolicy.Resolve(
             layoutPreset: "standard",
-            standardWidth: 970, standardHeight: 730,
+            standardWidth: 780, standardHeight: 580,
             compactWidth: 360, compactHeight: 260,
             lastWindowWidth: 0, lastWindowHeight: 0,
             workingArea: QuadHd, minWidth: MinW, minHeight: MinH,
             dpiScale: 1.5f);
-        Assert.Equal((1455, 1095), (w, h));
+        Assert.Equal((1170, 870), (w, h));
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public class WindowSizePolicyTests
         // Uncustomized compact base preset (360x260 in settings) at 150% scaling
         var (w, h) = WindowSizePolicy.Resolve(
             layoutPreset: "compact",
-            standardWidth: 970, standardHeight: 730,
+            standardWidth: 780, standardHeight: 580,
             compactWidth: 360, compactHeight: 260,
             lastWindowWidth: 360, lastWindowHeight: 260,
             workingArea: QuadHd, minWidth: MinW, minHeight: MinH,
@@ -251,11 +251,11 @@ public class WindowSizePolicyTests
         // 1455x1095 base preset at 150% on a 1080p display (working area height ~1040)
         var (w, h) = WindowSizePolicy.Resolve(
             layoutPreset: "standard",
-            standardWidth: 970, standardHeight: 730,
+            standardWidth: 780, standardHeight: 580,
             compactWidth: 360, compactHeight: 260,
             lastWindowWidth: 0, lastWindowHeight: 0,
             workingArea: FullHd, minWidth: MinW, minHeight: MinH,
             dpiScale: 1.5f);
-        Assert.Equal((1455, 1040), (w, h));
+        Assert.Equal((1170, 870), (w, h));
     }
 }

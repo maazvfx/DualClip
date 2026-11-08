@@ -28,10 +28,10 @@ namespace DualClip.Services;
 public static class WindowSizePolicy
 {
     /// <summary>Default preset width when no size authority is known (matches applyWindowSizePreset 'default').</summary>
-    public const int DefaultWidth = 970;
+    public const int DefaultWidth = 780;
 
     /// <summary>Default preset height when no size authority is known (matches applyWindowSizePreset 'default').</summary>
-    public const int DefaultHeight = 730;
+    public const int DefaultHeight = 580;
 
     /// <summary>Compact preset base (matches applyWindowSizePreset 'compact').</summary>
     public const int CompactWidth = 360;
@@ -40,10 +40,10 @@ public static class WindowSizePolicy
     public const int CompactHeight = 260;
 
     /// <summary>Standard preset base (matches applyWindowSizePreset 'default').</summary>
-    public const int StandardWidth = 970;
+    public const int StandardWidth = 780;
 
     /// <summary>Standard preset base (matches applyWindowSizePreset 'default').</summary>
-    public const int StandardHeight = 730;
+    public const int StandardHeight = 580;
 
     /// <summary>
     /// Converts a logical pixel dimension to physical device pixels based on the given DPI scale.

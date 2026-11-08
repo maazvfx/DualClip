@@ -120,14 +120,14 @@ function applyWindowSizePreset(preset, animate = false) {
   // Legacy Large values fall back to Default (Large mode removed).
   else if (preset === 'expanded' || preset === 'large') canonicalVal = 'default';
 
-  let w = 970, h = 730;
+  let w = 780, h = 580;
   if (canonicalVal === 'compact') {
     w = 360; h = 260;
     const savedW = parseInt(localStorage.getItem('dualclip_compact_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_compact_height'), 10);
     if (savedW >= 300) w = savedW;
     if (savedH >= 240) h = savedH;
-  } else if (canonicalVal === 'default') { w = 970; h = 730; }
+  } else if (canonicalVal === 'default') { w = 780; h = 580; }
   if (canonicalVal === 'default') {
     const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_standard_height'), 10);

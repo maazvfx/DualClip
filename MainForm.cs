@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -163,8 +163,8 @@ public partial class MainForm : Form
     private const int MIN_WINDOW_HEIGHT = 240;
     // Default preset dimensions (matches applyWindowSizePreset 'default' in settings-appearance.js).
     // Used when Remember Window Size is OFF so every show reverts to a known size.
-    private const int DEFAULT_WINDOW_WIDTH = 970;
-    private const int DEFAULT_WINDOW_HEIGHT = 730;
+    private const int DEFAULT_WINDOW_WIDTH = 780;
+    private const int DEFAULT_WINDOW_HEIGHT = 580;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -636,8 +636,8 @@ public partial class MainForm : Form
         PurgeStaleDragTempFiles();
 
         Text = "DualClip";
-        Width = 970;
-        Height = 730;
+        Width = 780;
+        Height = 580;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Color.FromArgb(8, 9, 12);

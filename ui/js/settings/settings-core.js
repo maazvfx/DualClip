@@ -797,8 +797,8 @@ function openSettingsView() {
   // Settings opens at user's adjusted/reset size (default 970x730), independent of History.
   // Direct native call — deliberately NOT persisted as the user preset.
   // Saved sizes smaller than the default are ignored so the pane never opens too short to show its first section.
-  const SETTINGS_DEFAULT_W = 970;
-  const SETTINGS_DEFAULT_H = 730;
+  const SETTINGS_DEFAULT_W = 780;
+  const SETTINGS_DEFAULT_H = 580;
   let settingsW = SETTINGS_DEFAULT_W;
   let settingsH = SETTINGS_DEFAULT_H;
   try {

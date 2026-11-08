@@ -44,10 +44,10 @@ public class AppSettingsData
     public string TrayPositionMode { get; set; } = "center";
     public bool RememberWindowSize { get; set; } = false;
     public string LayoutPreset { get; set; } = "standard";
-    public int WindowWidth { get; set; } = 970;
-    public int WindowHeight { get; set; } = 730;
-    public int StandardWidth { get; set; } = 970;
-    public int StandardHeight { get; set; } = 730;
+    public int WindowWidth { get; set; } = 780;
+    public int WindowHeight { get; set; } = 580;
+    public int StandardWidth { get; set; } = 780;
+    public int StandardHeight { get; set; } = 580;
     public int CompactWidth { get; set; } = 360;
     public int CompactHeight { get; set; } = 260;
     // Mirror of the last size the frontend applied through a persisting resize
