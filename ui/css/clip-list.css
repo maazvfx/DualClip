@@ -572,6 +572,12 @@
       border-bottom: none !important;
     }
 
+    /* Hide row dividers toggle */
+    html.hide-row-dividers .clip-row,
+    body.hide-row-dividers .clip-row {
+      border-bottom: none !important;
+    }
+
     /* High-Visibility Modern Selected State (Base Defaults: Outline OFF, Soften OFF = Solid Tint) */
     .clip-row.selected {
       background: color-mix(in srgb, var(--card-bg, #121422) 78%, var(--accent) 22%) !important;

@@ -121,6 +121,10 @@ function syncSettingsUiFromStorage() {
     if (typeof applyHideWindowBorderSetting === 'function') {
       applyHideWindowBorderSetting(savedHideBorder, false);
     }
+    const savedHideDividers = localStorage.getItem('dualclip_hide_row_dividers') === '1';
+    if (typeof applyHideRowDividersSetting === 'function') {
+      applyHideRowDividersSetting(savedHideDividers, false);
+    }
 
     const livePreviewEnabled = localStorage.getItem('dualclip_live_preview_enabled') === '1';
     const livePreviewTgl = document.getElementById('stLivePreviewToggle');
@@ -1368,6 +1372,7 @@ function restoreCurrentTabDefaults() {
     if (typeof applySoftenTintSetting === 'function') applySoftenTintSetting(false, false);
     if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(false, false);
     if (typeof applyHideWindowBorderSetting === 'function') applyHideWindowBorderSetting(false, false);
+    if (typeof applyHideRowDividersSetting === 'function') applyHideRowDividersSetting(false, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
     const gscTgl = document.getElementById('stGlobalSectionCollapseToggle');

@@ -73,6 +73,16 @@ const getHideWindowBorderSetting = _borderSetting.getVal;
 const applyHideWindowBorderSetting = _borderSetting.applyVal;
 const toggleHideWindowBorderSetting = _borderSetting.toggleVal;
 
+const _hideRowDividersSetting = createBooleanAppearanceSetting({
+  storageKey: 'dualclip_hide_row_dividers',
+  className: 'hide-row-dividers',
+  toggleId: 'stHideRowDividersToggle',
+  notifyKey: 'row_hide_row_dividers'
+});
+const getHideRowDividersSetting = _hideRowDividersSetting.getVal;
+const applyHideRowDividersSetting = _hideRowDividersSetting.applyVal;
+const toggleHideRowDividersSetting = _hideRowDividersSetting.toggleVal;
+
 const _animateModeSwitchSetting = createBooleanAppearanceSetting({
   storageKey: 'dualclip_animate_mode_switch',
   toggleId: 'stAnimateModeSwitchToggle',
@@ -95,6 +105,9 @@ window.getHoverHighlightSetting = getHoverHighlightSetting;
 window.applyHideWindowBorderSetting = applyHideWindowBorderSetting;
 window.toggleHideWindowBorderSetting = toggleHideWindowBorderSetting;
 window.getHideWindowBorderSetting = getHideWindowBorderSetting;
+window.applyHideRowDividersSetting = applyHideRowDividersSetting;
+window.toggleHideRowDividersSetting = toggleHideRowDividersSetting;
+window.getHideRowDividersSetting = getHideRowDividersSetting;
 window.applyAnimateModeSwitchSetting = applyAnimateModeSwitchSetting;
 window.toggleAnimateModeSwitchSetting = toggleAnimateModeSwitchSetting;
 window.getAnimateModeSwitchSetting = getAnimateModeSwitchSetting;
