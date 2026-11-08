@@ -415,26 +415,11 @@ function getAdaptiveTier(clip) {
   const text = (clip.text_content || clip.preview || '').trim();
   if (!text) return 1;
   const newlineCount = (text.match(/\n/g) || []).length;
-  // Preserve explicit newlines: 2+ newlines naturally take 3 lines
+  // Preserve explicit newlines: 2+ newlines take 3 lines; 1 newline takes 2 lines
   if (newlineCount >= 2) return 3;
-  // Very short text remains 1 line
-  if (text.length < 20) return 1;
-  // Width-aware estimation (no DOM per-item measurement)
-  const usable = getCachedUsableWidth();
-  const avg = getAverageCharWidth();
-  const charsPerLine = Math.max(14, Math.floor(usable / avg));
-  // Split by explicit newlines and count wrapped lines per segment
-  const segments = text.split('\n');
-  let totalLines = 0;
-  for (let seg of segments) {
-    seg = seg.trim();
-    if (seg.length === 0) { totalLines += 1; continue; }
-    totalLines += Math.max(1, Math.ceil(seg.length / charsPerLine));
-    if (totalLines >= 3) break;
-  }
-  if (totalLines <= 1) return 1;
-  if (totalLines === 2) return 2;
-  return 3;
+  if (newlineCount === 1) return 2;
+  // Single-line text strictly stays in compact 1-line tier
+  return 1;
 }
 function getAdaptiveHeight(clip) {
   if (clip && clip.is_image) return getThumbRowHeight();
