@@ -379,7 +379,13 @@ public partial class DatabaseService
                         src_process = CASE WHEN $proc IS NOT NULL AND $proc != '' AND $proc != 'unknown' THEN $proc ELSE src_process END,
                         src_title = CASE WHEN $title IS NOT NULL AND $title != '' THEN $title ELSE src_title END,
                         use_count = CASE WHEN $tr = 'voice' THEN 0 ELSE use_count END,
-                        rich_text = CASE WHEN $rich IS NOT NULL AND $rich != '' THEN $rich ELSE rich_text END
+                        rich_text = CASE WHEN $rich IS NOT NULL AND $rich != '' THEN $rich ELSE rich_text END,
+                        -- A rule that now matches a re-copied clip still routes it, but only out of
+                        -- the unfiled bucket: a collection the user picked by hand always wins.
+                        collection = CASE
+                            WHEN $col IS NOT NULL AND $col != '' AND $col != 'all'
+                                 AND (collection IS NULL OR collection = '' OR collection = 'all')
+                            THEN $col ELSE collection END
                     WHERE id = $id
                     """;
                 bumpCmd.Parameters.AddWithValue("$t", now);
@@ -388,6 +394,7 @@ public partial class DatabaseService
                 bumpCmd.Parameters.AddWithValue("$proc", (object?)validProc ?? DBNull.Value);
                 bumpCmd.Parameters.AddWithValue("$title", (object?)title ?? DBNull.Value);
                 bumpCmd.Parameters.AddWithValue("$rich", (object?)richText ?? DBNull.Value);
+                bumpCmd.Parameters.AddWithValue("$col", (object?)(string.IsNullOrWhiteSpace(collection) ? null : collection.Trim()) ?? DBNull.Value);
                 bumpCmd.ExecuteNonQuery();
                 tx.Commit();
                 return (id, false);

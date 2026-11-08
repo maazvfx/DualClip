@@ -55,6 +55,17 @@ public partial class DatabaseService
                 """;
             ddl.ExecuteNonQuery();
             FtsAvailable = true;
+
+            // Readiness used to be published only by the background backfill, so the first
+            // searches after launch ran on the legacy engine and returned a different order.
+            // When the index is provably complete already (nothing to backfill, or counts and
+            // sampled rows agree) publish readiness synchronously instead.
+            if (ReadUserVersion(conn) < FtsSchemaVersion && VerifyFtsIntegrity(conn))
+            {
+                using var set = conn.CreateCommand();
+                set.CommandText = $"PRAGMA user_version = {FtsSchemaVersion};";
+                set.ExecuteNonQuery();
+            }
         }
         catch (SqliteException)
         {

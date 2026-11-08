@@ -344,9 +344,11 @@ public partial class DatabaseService
         // Every term must match, mirroring the collectors' AND semantics.
         foreach (var term in terms)
         {
-            string needle = term.ToLowerInvariant();
-            if (nick.IndexOf(needle, StringComparison.Ordinal) < 0 &&
-                tags.IndexOf(needle, StringComparison.Ordinal) < 0)
+            // Case-insensitive, matching the collectors' LOWER()/LIKE predicates: an
+            // ordinal check here scored "nick:invoice" against nickname "Invoice" as a
+            // miss and discarded every collected row.
+            if (nick.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0 &&
+                tags.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
             {
                 return 0;
             }

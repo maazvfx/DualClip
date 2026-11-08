@@ -190,7 +190,8 @@ export fails loudly rather than silently dropping fields. Import validates entry
 Win32 window and listens for `WM_CLIPBOARDUPDATE`. For each event, in order:
 
 1. **Dedupe** — compute a content hash; an existing clip gets its `last_used_at` bumped instead
-   of a new row.
+   of a new row. A re-copied clip that is still unfiled also takes the collection its auto-sort
+   rule resolves to; a collection the user picked by hand is never overwritten.
 2. **Size clamp** — drop payloads over the configured limit.
 3. **Privacy filter** — if the source process, window title, or executable path matches a known
    password manager, the clip is discarded and never written. `IsVaultProcess` matches ~21
