@@ -230,6 +230,7 @@ public partial class DatabaseService
     //   95  full text exact
     //   92  custom_title exact
     //   90  nickname prefix
+    //   85  URL hostname prefix (scheme / "www." stripped)
     //   80  custom_title prefix
     //   75  text prefix
     //   50  all query words present (multi-field AND)
@@ -254,14 +255,22 @@ public partial class DatabaseService
         if (!string.IsNullOrEmpty(c.Nickname) && c.Nickname.StartsWith(exact, StringComparison.OrdinalIgnoreCase)) return 90;
         if (!string.IsNullOrEmpty(c.CustomTitle) && c.CustomTitle.StartsWith(exact, StringComparison.OrdinalIgnoreCase)) return 80;
         if (!string.IsNullOrEmpty(c.Text) && c.Text.StartsWith(qRaw, StringComparison.OrdinalIgnoreCase)) return 75;
-        if (WordsMatchFtsHeuristicOpt(c.Text, c.Preview, c.Nickname, c.CustomTitle, qRaw)) return 50;
+        // A bare domain query ("telegram") should prefix-match "https://telegram.org"; the
+        // scheme and "www." are addressing noise, not content the user typed.
+        // A link whose hostname starts with the query is a stronger signal than prose that
+        // merely starts with the same word, so it sits just above the text-prefix tier.
+        if (IsUrlLike(c.Text) && StripUrlNoise(c.Text).StartsWith(qRaw, StringComparison.OrdinalIgnoreCase)) return 85;
+        // This tier only adds signal for multi-word queries. For a single word it is just
+        // "substring present", which would skip the whole-word and density tiers below and
+        // let "category" rank level with "cat".
+        if (qRaw.IndexOf(' ') >= 0 && WordsMatchFtsHeuristicOpt(c.Text, c.Preview, c.Nickname, c.CustomTitle, qRaw)) return 50;
         var hay = (c.Text + " " + c.Preview + " " + c.Nickname + " " + (c.CustomTitle ?? "")).ToLowerInvariant();
         var qLow = qRaw.ToLowerInvariant();
         if (hay.Contains(qLow))
         {
             // Whole-word hit (query delimited by word boundaries) outranks a
             // mid-word substring: "cat" as the word "cat" beats "category".
-            return IsWholeWordHit(hay, qLow) ? 35 : 25;
+            return ApplyDensity(IsWholeWordHit(hay, qLow) ? 35 : 25, c.Text.Length);
         }
         var words = qLow.Split(new[] { ' ', '-', '/', '.', ':', '_', '\\', '#' }, StringSplitOptions.RemoveEmptyEntries);
         if (words.Length > 0 && words.All(w => hay.Contains(w.Trim()))) return 25;
@@ -362,6 +371,38 @@ public partial class DatabaseService
 
     // True when `needle` appears in `hay` bounded by non-alphanumeric chars on
     // both sides (i.e. a standalone word/token), rather than inside a larger word.
+    private static readonly string[] UrlNoisePrefixes = { "https://", "http://", "www." };
+
+    // True when the clip is a link: leading scheme or "www." before the hostname.
+    private static bool IsUrlLike(string text)
+    {
+        var t = text.TrimStart();
+        foreach (var p in UrlNoisePrefixes)
+        {
+            if (t.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    // Drops scheme and "www." so the hostname is compared the way the user types it.
+    private static string StripUrlNoise(string text)
+    {
+        var t = text.TrimStart();
+        if (t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) t = t.Substring(8);
+        else if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) t = t.Substring(7);
+        if (t.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) t = t.Substring(4);
+        return t;
+    }
+
+    // Short clips that match the query are almost always the clip the user meant; a keyword
+    // buried in a long document is usually incidental. Nudge the substring tiers accordingly.
+    private static int ApplyDensity(int score, int textLength)
+    {
+        if (textLength <= 120) return score + 5;
+        if (textLength >= 600) return Math.Max(1, score - 5);
+        return score;
+    }
+
     private static bool IsWholeWordHit(string hay, string needle)
     {
         if (string.IsNullOrEmpty(needle)) return false;
