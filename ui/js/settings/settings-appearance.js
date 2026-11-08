@@ -763,21 +763,27 @@ function resolveUnifiedClipDetails() {
 function syncUnifiedClipDetailsSelect() {
   try {
     const sel = document.getElementById('stClipDetailsSelect');
+    const tgl = document.getElementById('stClipDetailsToggle');
     const qvSel = document.getElementById('qvClipDetails');
     const curPreset = (typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-layout-preset')) || (typeof localStorage !== 'undefined' && localStorage.getItem('dualclip_layout_preset')) || 'standard';
     const isCompact = (curPreset === 'compact');
 
-    // In compact mode, only Auto (Default), Time Only, and Hidden are enabled.
-    // App Icon Only, App Icon + Time, and App Name + Time are grayed out.
     const disabledInCompact = ['icon_time', 'name_time', 'icon_only', 'icon-only'];
+    const mode = resolveUnifiedClipDetails();
+    const isHidden = (mode === 'hidden');
 
-    if (sel && sel.options) {
-      Array.from(sel.options).forEach(opt => {
-        opt.disabled = isCompact && disabledInCompact.includes(opt.value);
-      });
-      const mode = resolveUnifiedClipDetails();
-      if (sel.value !== mode) sel.value = mode;
-      if (typeof rebuildCustomSelect === 'function') rebuildCustomSelect(sel);
+    if (tgl) tgl.classList.toggle('on', !isHidden);
+    if (sel) {
+      sel.style.display = isHidden ? 'none' : '';
+      const customWrap = document.getElementById('wrap_stClipDetailsSelect');
+      if (customWrap) customWrap.style.display = isHidden ? 'none' : '';
+      if (sel.options) {
+        Array.from(sel.options).forEach(opt => {
+          opt.disabled = isCompact && disabledInCompact.includes(opt.value);
+        });
+        if (sel.value !== mode && !isHidden) sel.value = mode;
+        if (typeof rebuildCustomSelect === 'function') rebuildCustomSelect(sel);
+      }
     }
 
     if (qvSel && qvSel.options) {
@@ -790,7 +796,20 @@ function syncUnifiedClipDetailsSelect() {
     }
   } catch (e) {}
 }
+function toggleClipDetailsSetting(el) {
+  const mode = resolveUnifiedClipDetails();
+  const isHidden = (mode === 'hidden');
+  if (isHidden) {
+    const lastChoice = (typeof localStorage !== 'undefined' && localStorage.getItem('dualclip_standard_clip_details_last')) || 'auto';
+    changeUnifiedClipDetails(lastChoice === 'hidden' ? 'auto' : lastChoice);
+  } else {
+    changeUnifiedClipDetails('hidden');
+  }
+}
 function changeUnifiedClipDetails(mode) {
+  if (mode !== 'hidden') {
+    try { localStorage.setItem('dualclip_standard_clip_details_last', mode); } catch (e) {}
+  }
   const curPreset = (typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-layout-preset')) || (typeof localStorage !== 'undefined' && localStorage.getItem('dualclip_layout_preset')) || 'standard';
   if (curPreset === 'compact' && ['icon_time', 'name_time', 'icon_only', 'icon-only'].includes(mode)) {
     return;
@@ -827,6 +846,7 @@ window.setThumbSize = setThumbSize;
 window.changeImageDisplayMode = changeImageDisplayMode;
 window.changeSectionClickMode = changeSectionClickMode;
 window.changeAppSourceDisplay = changeAppSourceDisplay;
+window.toggleClipDetailsSetting = toggleClipDetailsSetting;
 window.resolveUnifiedClipDetails = resolveUnifiedClipDetails;
 window.syncUnifiedClipDetailsSelect = syncUnifiedClipDetailsSelect;
 window.changeUnifiedClipDetails = changeUnifiedClipDetails;

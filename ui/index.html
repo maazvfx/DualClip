@@ -617,17 +617,19 @@
 
             <div class="notion-setting-row" id="row_clip_details">
               <div class="setting-text-col">
-                <div class="setting-title">Clip Details</div>
-                <div class="setting-caption">Choose which information appears on clip cards (source app, time, or none)</div>
+                <div class="setting-title">Show Clip Details</div>
+                <div class="setting-caption">Display metadata (app name, icon, and timestamp) on clip cards</div>
               </div>
-              <select class="st-select" id="stClipDetailsSelect" onchange="changeUnifiedClipDetails(this.value)">
-                <option value="auto" selected>Auto (Default)</option>
-                <option value="icon_time">App Icon + Time</option>
-                <option value="name_time">App Name + Time</option>
-                <option value="icon_only">App Icon Only</option>
-                <option value="time_only">Time Only</option>
-                <option value="hidden">Hidden</option>
-              </select>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <select class="st-select" id="stClipDetailsSelect" onchange="changeUnifiedClipDetails(this.value)" style="display: none;">
+                  <option value="auto">Auto (Default)</option>
+                  <option value="icon_time">App Icon + Time</option>
+                  <option value="name_time">App Name + Time</option>
+                  <option value="icon_only">App Icon Only</option>
+                  <option value="time_only">Time Only</option>
+                </select>
+                <div class="st-toggle" id="stClipDetailsToggle" onclick="toggleClipDetailsSetting(this)"><div class="toggle-knob"></div></div>
+              </div>
             </div>
             <div class="notion-setting-row" id="row_label_style">
               <div class="setting-text-col">
