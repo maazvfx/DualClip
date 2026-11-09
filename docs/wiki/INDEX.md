@@ -38,7 +38,7 @@ Links are relative, so this index works from any checkout location.
 
 | Layer | Purpose |
 | :--- | :--- |
-| [`docs/knowledge/ARCHITECTURE.md`](../knowledge/ARCHITECTURE.md) | System-level architecture |
+| [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) | System-level architecture |
 | [`docs/CODEMAP.md`](../CODEMAP.md) | Symbol-to-file routing map |
 | [`docs/STATE.md`](../STATE.md) | Active focus and recent resolutions |
 | [`docs/DECISIONS.md`](../DECISIONS.md) | Recorded decisions and rationale |

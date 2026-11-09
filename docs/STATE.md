@@ -5,13 +5,13 @@
 ---
 
 ## 1. Active Focus & Working Status
-- **Current Status**: All Dead-Code Cleanup & Performance Hardening phases complete.
+- **Current Status**: Dead-code cleanup done (2026-11-09). Docs merged and updated.
 - **Verification Baseline**: 
-  - .NET XUnit backend suites: **280/280 passing** (100% green, 0 failures).
+  - .NET XUnit backend suites: **319/325 passing** (6 pre-existing window-size fails).
   - Node.js invariant harnesses: **9/9 suites passing** (88+ assertions green).
   - Builds: Clean with 0 warnings, 0 errors across Debug and Release.
   - Active execution: `DualClip.exe` running Release build.
-- **Primary Source of Truth**: [`docs/wiki/INDEX.md`](wiki/INDEX.md) and [`docs/plans/phase-2-3-cleanup.md`](plans/phase-2-3-cleanup.md)
+- **Primary Source of Truth**: `docs/wiki/INDEX.md`, `docs/ARCHITECTURE.md`, `docs/USER_GUIDE.md`
 
 ---
 

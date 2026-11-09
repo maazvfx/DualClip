@@ -71,6 +71,8 @@ dotnet test DualClip.Tests/DualClip.Tests.csproj
 | `TagAndNicknameQueryTests` | `tag:` / `nick:` prefixes resolve against real tables, never degrade to full-text scan |
 | `AutoSortPatternTests` | `MatchUrlPattern` reached **reflectively** (Win32 type, not constructible) |
 | `AutoTierInvariantTests` | `auto` line-density repair |
+| `SearchBenchmarkTests` | Search performance benchmarks |
+| `SearchRankingFixTests` | Search ranking fixes |
 
 ### Clipboard capture
 | Suite | Asserts |

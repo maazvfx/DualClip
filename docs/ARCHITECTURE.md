@@ -151,7 +151,7 @@ responds on the same id. The frontend declares the contract in
 [`ui/js/core/rpc-contracts.js`](../ui/js/core/rpc-contracts.js) — treat that file as the source of
 truth when adding a method, and update it alongside the C# handler.
 
-122 methods are live, grouped as:
+128 methods are live, grouped as:
 
 - **Clip lifecycle** — `get_clips`, `add_clip`, `update_clip`, `delete_clip`, `restore_clip`,
   `copy_clip`, `paste_clip`, `paste_delete`, `paste_multi`, `paste_text`, `set_nickname`
@@ -266,7 +266,7 @@ Both configurations build with **0 errors and 0 warnings**. There is no `.sln`.
 dotnet test
 ```
 
-280 xUnit tests live in `DualClip.Tests/`, which references the main project. Each test builds a
+325 xUnit tests live in `DualClip.Tests/` (current: 319 pass, 6 pre-existing window-size fails on 2026-11-09), which references the main project. Each test builds a
 throwaway SQLite database in a temp directory and disposes it, so the suite never touches a real
 user history and tests cannot leak state into one another.
 
@@ -312,6 +312,9 @@ skips the Inno Setup step if `ISCC` is not on PATH.
    - `Services/DatabaseService.cs`: `ClearAll()` and `GetClipsForCollectionExport()` (pruned).
    - `Services/WindowPlacement.cs`: `TopLeft()` (pruned).
    - `ui/js/core/state.js`: Dead unreachable calculation block in `formatClipForUI` (pruned).
+   - `Services/UrlCleaner.cs`: deleted; URL cleaning runs in JS (`cleanTrackingUrl`).
+   - `write_debug_log` RPC + `logLayoutDebug`: removed 2026-11-09 (temp layout calibration).
+   - `Services/DemoDataSeeder.cs`: Debug-only (`#if DEBUG`); not in Release builds.
 
 > **Convention worth preserving:** image `content_hash` values are stored as **uppercase** hex.
 > The column has no `COLLATE NOCASE`, so the dedupe comparison (`WHERE content_hash = $h`) is

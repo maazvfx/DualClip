@@ -50,27 +50,15 @@ Handled in the `bridge.js:19-63` dispatcher. Each guards on the target global ex
 | `refreshStorageStats` | `window.refreshStorageStats` | |
 | `onWindowShow` | `window.onWindowShow` | Calls `setWindowVisibility(true)` first |
 | `onWindowHide` | `window.onWindowHide` | Calls `setWindowVisibility(false)` first |
-| `onInvalidateHeight` | `window.invalidateCachedHeight` | |
-| `onInvalidateClips` | `window.invalidateClips` | |
 | `onCaptureStateChanged` | `window.onCaptureStateChanged` | Payload: `paused`, `is_timed`, `remaining_seconds` |
-| `onPauseChanged` | `window.onPauseChanged` | `onPauseStateChanged` is accepted as an alias; only the former is emitted |
-| `onCycleNext` | `window.onCycleNext` | Quick-number-paste stepping (next only — see below) |
+| `onWindowMoveEnded` | `window.__dcDisarmWindowMove` | Native move loop returned |
+| `onPauseChanged` | `window.onPauseChanged` | |
+| `onCycleNext` | `window.onCycleNext` | Quick-number-paste stepping (next only) |
 | `onWinReleased` | `window.onWinReleased` | |
 | `onToast` | `window.showToast` | Reads `msg.data.message`; `data.type` may be `warning` |
 | `onDropZoneShow` / `onDropZoneHide` | matching `window.*` | Drag-over feedback |
 
-The host emits **13** of these. `bridge.js:29-62` also contains six handler branches with **no matching emitter** anywhere in `MainForm*.cs`:
-
-| Dead branch | Handler it calls | Defined at |
-| :--- | :--- | :--- |
-| `onCyclePrev` | `window.onCyclePrev` | `ui/js/keyboard.js:1061` |
-| `onPasteNumbered` | `window.onPasteNumbered` | `ui/js/keyboard.js:1075` |
-| `onInvalidateHeight` | `window.invalidateCachedHeight` | `ui/js/list/render.js:219` |
-| `onInvalidateClips` | `window.invalidateClips` | `ui/js/core/state.js:506` |
-| `open_edit_clip` | `openEditClipModal` | `ui/js/overlays/modals.js:1162` |
-| `onPauseStateChanged` | `window.onPauseChanged` | alias of an emitted event |
-
-Each guard is a `typeof === 'function'` check, so these are inert rather than broken — but they are unreachable. `scripts/check-docs-freshness.ps1` reports them as `EVENT DRIFT` warnings. Wire an emitter or delete the branch; do not add new ones without an emitter.
+The host emits **14** of these. Dead branches (`onInvalidateHeight`, `onInvalidateClips`, `onCyclePrev`, `onPasteNumbered`, `open_edit_clip`, `onPauseStateChanged` alias) were removed in the 2026 dead-code cleanup — do not add new branches without an emitter.
 
 ### Security
 `OnWebMessageReceived` drops any message whose `e.Source` does not start with `https://appassets.example` (`MainForm.RpcDispatch.cs:38`).

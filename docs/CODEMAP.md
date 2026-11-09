@@ -9,15 +9,14 @@ DualClip/
 │   ├── STATE.md              # Active task tracking & whiteboard
 │   ├── QUEUE.md              # Task batching inbox
 │   ├── DECISIONS.md          # Architectural Decision Records (ADR)
-│   ├── prompt.md             # Duo-agent handoff bridge file
-│   ├── plans/                # Implementation plans
-│   ├── audits/               # Code & design inspections
-│   ├── knowledge/            # Permanent reference specs
-│   ├── notes/                # Scratchpad & rough ideas
-│   └── archive/              # Completed / retired docs
-├── prototypes/               # UI Prototyping Sandbox
+│   ├── ARCHITECTURE.md       # Main architecture reference
+│   ├── USER_GUIDE.md         # Main user guide
+│   ├── wiki/                 # Technical subsystem guides
+│   ├── knowledge/            # Feature status + policy notes
+│   └── plans/                # Ideas and backlog
+├── prototypes/               # UI Prototyping Sandbox (gitignored)
 │   ├── sandbox/              # Tier 3 burner/throwaway sketches
-│   └── preview.html          # Tier 2 full monolithic preview
+│   └── preview-*.html        # Tier 2 mockups (not shipped)
 ├── sandbox_app/              # Isolated backend testing & experiment laboratory
 └── backup/                   # Historical reference codebase (READ-ONLY)
 ```

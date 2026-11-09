@@ -173,7 +173,7 @@ if ($contractsJs) {
             # Method names the wiki names must actually be contracted.
             foreach ($m in [regex]::Matches($wt, '`([a-z][a-z0-9_]{3,})`')) {
                 $sym = $m.Groups[1].Value
-                if ($sym -notmatch '^(hide_window|set_|get_|toggle_|paste_|copy_|delete_|clear_|add_|update_|rename_|move_|merge_|reassign_|migrate_|batch_|reset_|start_|center_|resize_|restore_|import_|export_|browse_|ui_ready|window_show_ack|write_debug_log)$') { continue }
+                if ($sym -notmatch '^(hide_window|set_|get_|toggle_|paste_|copy_|delete_|clear_|add_|update_|rename_|move_|merge_|reassign_|migrate_|batch_|reset_|start_|center_|resize_|restore_|import_|export_|browse_|ui_ready|window_show_ack)$') { continue }
                 if ($contractNames -notcontains $sym) {
                     $errors += "PHANTOM RPC: rpc-and-bridge.md names '$sym' but no such contract exists."
                 }
@@ -269,7 +269,7 @@ if (Test-Path $matrix) {
 foreach ($required in @(
     "docs\STATE.md",
     "docs\CODEMAP.md",
-    "docs\knowledge\ARCHITECTURE.md"
+    "docs\ARCHITECTURE.md"
 )) {
     if (-not (Test-Path (Join-Path $repo $required))) {
         $warnings += "MISSING LAYER: $required is referenced from docs/wiki but does not exist."
