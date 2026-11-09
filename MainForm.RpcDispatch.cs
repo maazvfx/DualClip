@@ -1058,10 +1058,6 @@ public partial class MainForm
                     SendRpcResponse(rpcId, new { ok = false });
                     break;
 
-                case "get_autostart":
-                    SendRpcResponse(rpcId, new { ok = true, enabled = AppSettings.GetStartWithWindows() });
-                    break;
-
                 case "set_start_hidden":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetBool(args[0], out bool hidden))
                     {
@@ -1464,15 +1460,6 @@ public partial class MainForm
                     }
                     SendRpcResponse(rpcId, new { ok = false });
                     break;
-
-                case "center_window":
-                    {
-                        var area = Screen.FromControl(this).WorkingArea;
-                        var centered = WindowPlacement.CenterIn(Size, area);
-                        Location = WindowPlacement.ClampToWorkingArea(centered, Size, area);
-                        SendRpcResponse(rpcId, new { ok = true });
-                        break;
-                    }
 
                 case "set_window_size":
                 case "resize_window":

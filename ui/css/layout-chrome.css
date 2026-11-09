@@ -237,11 +237,6 @@
       color: var(--text, #F1F5F9);
     }
 
-    @keyframes pulsePaused {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.65; }
-    }
-
     body.zoomed-10 .paused-pill {
       font-size: 10px;
     }

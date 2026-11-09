@@ -10,7 +10,6 @@
     // Window & Viewport
     hide_window: { args: [] },
     window_show_ack: { args: [] },
-    center_window: { args: [] },
     set_window_pos: { args: ['x', 'y'] },
     start_drag: { args: [] },
     // Optional 3rd/4th args: animate (bool), persist (bool, default true).
@@ -86,7 +85,6 @@
 
     // Settings & State
     set_autostart: { args: ['enable'] },
-    get_autostart: { args: [] }, // no caller — UI reads the dualclip_autostart localStorage mirror (see B2)
     set_start_hidden: { args: ['hidden'] },
     get_start_hidden: { args: [] },
     set_hotkey: { args: ['win', 'ctrl', 'alt', 'shift', 'vk'] },

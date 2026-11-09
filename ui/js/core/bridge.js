@@ -123,7 +123,6 @@
       set_modal_open: (open) => callHost('set_modal_open', [!!open]),
       get_pinned: () => callHost('get_pinned', []),
       set_window_pos: (x, y) => callHost('set_window_pos', [x, y]),
-      center_window: () => callHost('center_window', []),
       start_drag: () => callHost('start_drag', []),
       // persist defaults to true when omitted; transient callers (Settings, lightbox)
       // pass false so their size never overwrites the remembered window size.

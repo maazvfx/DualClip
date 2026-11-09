@@ -151,7 +151,7 @@ responds on the same id. The frontend declares the contract in
 [`ui/js/core/rpc-contracts.js`](../ui/js/core/rpc-contracts.js) — treat that file as the source of
 truth when adding a method, and update it alongside the C# handler.
 
-128 methods are live, grouped as:
+126 methods are live, grouped as:
 
 - **Clip lifecycle** — `get_clips`, `add_clip`, `update_clip`, `delete_clip`, `restore_clip`,
   `copy_clip`, `paste_clip`, `paste_delete`, `paste_multi`, `paste_text`, `set_nickname`
@@ -162,7 +162,7 @@ truth when adding a method, and update it alongside the C# handler.
 - **Import / export** — `export_clips`, `import_into_collection`
 - **Window** — `hide_window`, `set_window_pos`, `set_window_size`, `resize_window`,
   `start_drag`, `start_resize`, `start_file_drag`, `reset_window_size`, `window_show_ack`
-- **App state** — `set_paused`, `get_paused`, `set_autostart`, `get_autostart`,
+- **App state** — `set_paused`, `get_paused`, `set_autostart`,
   `set_prevent_screen_capture`, `set_show_taskbar`, `set_remember_window_size`, `set_suppress_in_fullscreen`
 
 ### Export package format (`.dualclip`)
