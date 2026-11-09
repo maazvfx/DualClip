@@ -798,7 +798,6 @@ function searchEverywhereFromEmpty() {
 window.searchEverywhereFromEmpty = searchEverywhereFromEmpty;
 
 function applyFilters() {
-  if (typeof __dcMark === 'function') { try { __dcMark('applyFilters.start'); } catch (e) {} }
   // Capture the current selection by clip ID BEFORE filtering/sorting — indices
   // shift on re-filter, search, collection-switch, background captures, etc.
   if (typeof syncSelectedIds === 'function') syncSelectedIds();

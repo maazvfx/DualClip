@@ -257,5 +257,5 @@
   setTimeout(() => {
     window.dispatchEvent(new Event('pywebviewready'));
   }, 50);
-  try { if (typeof __dcMark === 'function') __dcMark('scripts.bridge.ready'); } catch (e) {}
+
 })();

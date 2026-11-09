@@ -777,7 +777,7 @@ function renderList(opts) {
   // Recomputed every pass: any input that changes row height (preview size, lines, zoom,
   // layout, details) changes the key, so each combination keeps its own measured heights.
   try { refreshCachedPreferences(); refreshHeightSignature(); pruneMeasuredHeights(); } catch (e) {}
-  if (typeof __dcMark === 'function') { try { __dcMark('renderList.start'); } catch (e) {} }
+
   // Ensure permanent virtual spacer/pool and empty overlay exist (never destroy spacer)
   let vSpacer = document.getElementById('virtualSpacer');
   let vPool = document.getElementById('virtualPool');
@@ -1051,7 +1051,7 @@ function renderList(opts) {
   vSpacer.style.height = `${runningTop + bottomPad}px`;
   lastVirtualTotalH = runningTop + bottomPad;
 
-  if (typeof __dcMark === 'function') { try { __dcMark('renderList.laidout'); } catch (e) {} }
+
   renderVirtualWindow();
 }
 
@@ -1090,7 +1090,6 @@ function invalidateHeights() {
 function renderVirtualWindow() {
   const container = document.getElementById('listContainer');
   if (!container) return;
-  if (typeof __dcMark === 'function') { try { __dcMark('renderVirtualWindow.start'); } catch (e) {} }
   if (currentFlatItems.length === 0) {
     let __vSpacerEmpty = document.getElementById('virtualSpacer');
     let __vPoolEmpty = document.getElementById('virtualPool');

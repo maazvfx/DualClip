@@ -315,18 +315,6 @@ window.changeLinesPerClipSetting = changeLinesPerClipSetting;
 
 
 
-function setDetailsLocked(locked) {
-  // No-op: Clip details is permanently unlocked for direct user control
-  window._detailsLocked = false;
-}
-window.setDetailsLocked = setDetailsLocked;
-
-function setAppSourceLocked(locked) {
-  // No-op: App source is permanently unlocked for direct user control
-  window._appSourceLocked = false;
-}
-window.setAppSourceLocked = setAppSourceLocked;
-
 function switchDensityPreview(val) {
   if (!document.body) return;
   if (val === 'compact' || val === 'cards' || val === 'cards_subtle' || val === 'cards_framed' || val === 'balanced' || val === 'snug' || val === 'minimal') val = 'default';

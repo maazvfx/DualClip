@@ -162,12 +162,9 @@ var clipsLoadedOffset = 0;
 function notifyUiReadyOnce() {
   if (hasNotifiedUiReady) return;
   hasNotifiedUiReady = true;
-  if (typeof __dcMark === 'function') { try { __dcMark('ui_ready.queued'); } catch (e) {} }
   // Double rAF guarantees layout calculation and initial paint have occurred
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      // Flush the frontend boot table to app.log first so the marks precede ui_ready.
-      if (typeof __dcFlushBootMarks === 'function') { try { __dcFlushBootMarks(); } catch (e) {} }
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.ui_ready === 'function') {
         window.pywebview.api.ui_ready();
       } else if (window.chrome && window.chrome.webview) {
@@ -217,8 +214,6 @@ function loadClipsFromBackend(query = null) {
         : 'default');
 
   const myFetch = ++clipFetchSeq;
-  if (typeof __dcMark === 'function') { try { __dcMark('loadClips.call seq=' + myFetch); } catch (e) {} }
-  var __dcRpcT0 = (typeof __dcT0 === 'function') ? __dcT0() : Date.now();
   // Only real SQLite fetches are dedup-gated; mock/fallback returns skip the gate.
   var __dcIsRealFetch = !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_clips === 'function');
   if (__dcIsRealFetch) { try { window.__dcBootRealInFlight = true; } catch (e) {} }
@@ -240,7 +235,7 @@ function loadClipsFromBackend(query = null) {
       : (res && res.data && Array.isArray(res.data)) ? res.data : null;
     if (res && __dcList) {
       if (typeof res.gen === 'number') { window._lastRenderedGen = res.gen; }
-      if (typeof __dcMark === 'function') { try { __dcMark('get_clips.recv n=' + __dcList.length + ' ' + __dcSince(__dcRpcT0) + 'ms'); } catch (e) {} }
+
       hasMoreClips = __dcList.length >= clipPageSize;
       allClips = __dcList.map(c => {
         const item = formatClipForUI(c);
@@ -288,11 +283,8 @@ function loadClipsFromBackend(query = null) {
         const lc = document.getElementById('listContainer');
         if (lc) lc.scrollTop = 0;
       }
-      if (typeof __dcMark === 'function') { try { __dcMark('sorted'); } catch (e) {} }
       if (typeof applyFilters === 'function') {
-        var __dcAfT0 = (typeof __dcT0 === 'function') ? __dcT0() : Date.now();
         applyFilters();
-        if (typeof __dcMark === 'function') { try { __dcMark('applyFilters.done ' + __dcSince(__dcAfT0) + 'ms'); } catch (e) {} }
       }
       if (typeof syncLivePreview === 'function') syncLivePreview();
       if (typeof maybeRefreshBackendColCounts === 'function') { try { maybeRefreshBackendColCounts(true); } catch {} }

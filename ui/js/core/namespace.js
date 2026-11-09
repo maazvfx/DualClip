@@ -1,45 +1,6 @@
 // --- DualClip Core Namespace & Shared State ---
 window.DC = window.DC || {};
 
-// --- Cold-start frontend timing (pairs with C# StartupProfiler) ---
-// Marks record ms since page-script start; the table is flushed to app.log once
-// at ui_ready via log_action (critical=true so it always lands, ~1 line/launch).
-// Recording stops after ui_ready, so steady-state filtering never accumulates.
-var __dcBootT0 = (typeof window.__dcHeadT0 === 'number') ? window.__dcHeadT0
-  : ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
-var __dcBootMarks = [];
-var __dcBootFlushed = false;
-function __dcT0() {
-  try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
-  catch (e) { return Date.now(); }
-}
-function __dcSince(t0) {
-  try {
-    var t = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    return Math.round((t - t0) * 10) / 10;
-  } catch (e) { return 0; }
-}
-function __dcMark(name) {
-  try {
-    if (__dcBootFlushed) return;
-    var t = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    __dcBootMarks.push([String(name), Math.round((t - __dcBootT0) * 10) / 10]);
-  } catch (e) {}
-}
-function __dcFlushBootMarks() {
-  try {
-    if (__dcBootFlushed || __dcBootMarks.length === 0) return;
-    __dcBootFlushed = true;
-    var parts = [], prev = 0, i, d;
-    for (i = 0; i < __dcBootMarks.length; i++) {
-      d = Math.round((__dcBootMarks[i][1] - prev) * 10) / 10;
-      parts.push(__dcBootMarks[i][0] + '=+' + d + 'ms');
-      prev = __dcBootMarks[i][1];
-    }
-    var detail = 'frontend boot (ms since page start, total ' + __dcBootMarks[__dcBootMarks.length - 1][1] + 'ms): ' + parts.join(' | ');    __dcBootMarks = [];
-  } catch (e) {}
-}
-
 
 const DEFAULT_THUMBNAIL_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='56' viewBox='0 0 92 56'%3E%3Crect width='92' height='56' fill='%23121520' rx='6'/%3E%3Cpath d='M10 44l20-22 15 15 22-26 15 33z' fill='%232563eb' opacity='0.7'/%3E%3Ccircle cx='30' cy='18' r='7' fill='%2360a5fa'/%3E%3C/svg%3E";
 const DEFAULT_HIGHRES_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360' viewBox='0 0 600 360'%3E%3Crect width='600' height='360' fill='%230e111a' rx='10'/%3E%3Cpath d='M50 300l140-160 100 110 160-190 100 240z' fill='%232563eb' opacity='0.75'/%3E%3Ccircle cx='200' cy='110' r='40' fill='%2360a5fa'/%3E%3Ctext x='300' y='335' font-family='sans-serif' font-size='16' fill='%2394a3b8' text-anchor='middle'%3EDesktop Screenshot Capture • 1920 × 1080%3C/text%3E%3C/svg%3E";
@@ -537,4 +498,3 @@ window.DC.state = {
   set isWindowPinned(v) { isWindowPinned = v; }
 };
 
-try { if (typeof __dcMark === 'function') __dcMark('scripts.ns.parsed'); } catch (e) {}

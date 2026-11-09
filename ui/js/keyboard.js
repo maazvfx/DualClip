@@ -1326,10 +1326,8 @@ window.addEventListener('pywebviewready', () => {
   // but the immediate boot fetch below already issued an identical get_clips when the
   // bridge was ready. Skip only if a *real* fetch is done or in-flight — mock/fallback
   // fetches at immediate-boot time (pywebview not yet ready) must still be upgraded.
-  try { if (typeof __dcMark === 'function') __dcMark('pywebviewready'); } catch (e) {}
   try {
     if (window.__dcBootRealDone || window.__dcBootRealInFlight) {
-      try { if (typeof __dcMark === 'function') __dcMark(window.__dcBootRealDone ? 'boot.fetch.duplicate.skipped.done' : 'boot.fetch.duplicate.skipped.inflight'); } catch (e) {}
     } else if (typeof loadClipsFromBackend === 'function') loadClipsFromBackend();
   } catch(e) { try { console.error('loadClips failed', e); } catch(_){} }
   setTimeout(() => {
@@ -1421,12 +1419,12 @@ try {
 } catch {}
 
 // Initial render and restore states
-try { if (typeof __dcMark === 'function') __dcMark('scripts.evaluated'); } catch (e) {}
+
 if (typeof applyCollectionsBarState === 'function') applyCollectionsBarState();
 if (typeof renderCollectionPills === 'function') renderCollectionPills();
 if (typeof syncHotkeyDisplay === 'function') syncHotkeyDisplay();
 window.__dcInitDone = true;
-try { if (typeof __dcMark === 'function') __dcMark('boot.fetch.kick'); } catch (e) {}
+
 if (typeof loadClipsFromBackend === 'function') loadClipsFromBackend();
 
 // Global & Namespace Exposure

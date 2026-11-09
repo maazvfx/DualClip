@@ -14,8 +14,6 @@
   <!-- SQUARE-CORNERS TOGGLE: loaded last so html/body/#appFrame win as 0. Remove this line to restore rounded. -->
   <link rel="stylesheet" href="css/square-corners.css?v=30">
   <script>
-    // Cold-start T0 for frontend boot marks (see __dcMark in namespace.js).
-    try { window.__dcHeadT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) {}
     // Early global JS error trap so WebView2 Chromium ReferenceErrors are logged with file:line:col + stack instead of generic "Script error."
     window.addEventListener('error', function(e) {
       try {
