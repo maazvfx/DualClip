@@ -1242,11 +1242,6 @@ function renderVirtualWindow() {
     if (mismatches.length > 0) {
       for (let m = 0; m < mismatches.length; m++) {
         const { el, it, flatIdx, fitted, delta, natural } = mismatches[m];
-        try {
-          if (typeof logLayoutDebug === 'function') {
-            logLayoutDebug(`[HEIGHT MISMATCH] thumb=${document.getElementById('appFrame')?.getAttribute('data-thumb-size') || 'unset'} layout=${document.documentElement.getAttribute('data-layout-preset') || 'unset'} dense=${document.body.classList.contains('density-dense')} details=${document.documentElement.getAttribute('data-clip-details') || 'unset'} isImage=${!!(it.clip && it.clip.is_image)} id=${it.clip?.id} natural=${natural} current=${it.height} -> fitted=${fitted} delta=${delta}`);
-          }
-        } catch (e) {}
         el.style.height = (fitted - rowGap) + 'px';
         it.height = fitted;
         if (it.clip && it.clip.id != null) {
@@ -1259,11 +1254,6 @@ function renderVirtualWindow() {
     }
 
     if (shift !== 0 && minModifiedIdx < currentFlatItems.length) {
-      try {
-        if (typeof logLayoutDebug === 'function') {
-          logLayoutDebug(`[LAYOUT SHIFT] thumb=${document.getElementById('appFrame')?.getAttribute('data-thumb-size') || 'unset'} layout=${document.documentElement.getAttribute('data-layout-preset') || 'unset'} total=${shift}px rowsRefitted=${refitCount} from flatIdx=${minModifiedIdx}`);
-        }
-      } catch (e) {}
       let runningTop = currentFlatItems[minModifiedIdx].top;
       for (let j = minModifiedIdx; j < currentFlatItems.length; j++) {
         currentFlatItems[j].top = runningTop;

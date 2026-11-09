@@ -57,6 +57,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+#if DEBUG
         if (args != null && args.Length > 0)
         {
             if (args.Any(a => a.Equals("--seed-demo", StringComparison.OrdinalIgnoreCase)))
@@ -78,6 +79,7 @@ internal static class Program
                 return;
             }
         }
+#endif
 
         bool hasHandle = false;
         using var mutex = new Mutex(false, MutexName);

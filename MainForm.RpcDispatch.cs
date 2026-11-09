@@ -2062,22 +2062,6 @@ public partial class MainForm
                     SendRpcResponse(rpcId, new { ok = true });
                     break;
 
-                case "write_debug_log":
-                    // TEMPORARY: image-row height calibration. Removed as soon as the
-                    // constants in render.js are set from measured values.
-                    try
-                    {
-                        if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0)
-                        {
-                            string logLine = args[0].GetString() ?? "";
-                            string logPath = Path.Combine(PathHelper.GetRootFolder(), "layout_debug.log");
-                            File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {logLine}{Environment.NewLine}");
-                        }
-                    }
-                    catch { }
-                    SendRpcResponse(rpcId, new { ok = true });
-                    break;
-
                 default:
                     SendRpcResponse(rpcId, new { ok = false, error = $"unhandled_method: {method}" });
                     break;

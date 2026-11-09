@@ -41,16 +41,6 @@ function __dcFlushBootMarks() {
 }
 
 
-function logLayoutDebug(msg) {
-  try {
-    if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.write_debug_log === 'function') {
-      window.pywebview.api.write_debug_log(msg);
-    } else if (window.chrome && window.chrome.webview) {
-      window.chrome.webview.postMessage({ id: 0, method: 'write_debug_log', args: [msg] });
-    }
-  } catch {}
-}
-window.logLayoutDebug = logLayoutDebug;
 const DEFAULT_THUMBNAIL_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='56' viewBox='0 0 92 56'%3E%3Crect width='92' height='56' fill='%23121520' rx='6'/%3E%3Cpath d='M10 44l20-22 15 15 22-26 15 33z' fill='%232563eb' opacity='0.7'/%3E%3Ccircle cx='30' cy='18' r='7' fill='%2360a5fa'/%3E%3C/svg%3E";
 const DEFAULT_HIGHRES_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360' viewBox='0 0 600 360'%3E%3Crect width='600' height='360' fill='%230e111a' rx='10'/%3E%3Cpath d='M50 300l140-160 100 110 160-190 100 240z' fill='%232563eb' opacity='0.75'/%3E%3Ccircle cx='200' cy='110' r='40' fill='%2360a5fa'/%3E%3Ctext x='300' y='335' font-family='sans-serif' font-size='16' fill='%2394a3b8' text-anchor='middle'%3EDesktop Screenshot Capture • 1920 × 1080%3C/text%3E%3C/svg%3E";
 window.SAMPLE_THUMBNAIL_SVG = DEFAULT_THUMBNAIL_SVG;

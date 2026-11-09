@@ -27,7 +27,6 @@
     open_external_url: { args: ['url'] },
     set_show_taskbar: { args: ['show'] },
     ui_ready: { args: [] },
-    write_debug_log: { args: ['message'] },
 
     // Clips & Content
     get_clip: { args: ['id'] },
