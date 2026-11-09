@@ -240,14 +240,6 @@ window.toggleRememberSizeSetting = toggleRememberSizeSetting;
 window.toggleRememberWindowSizeSetting = toggleRememberWindowSizeSetting;
 
 
-function toggleRememberCollectionSetting(el) {
-  const willBeOn = !el.classList.contains('on');
-  el.classList.toggle('on', willBeOn);
-  try { localStorage.setItem('dualclip_remember_collection', willBeOn ? '1' : '0'); } catch(e) {}
-  if (typeof showToast === 'function') showToast(willBeOn ? 'Collection memory: on — will remember last collection' : 'Collection memory: off — will open on All Clips');
-  notifySettingSaved('row_remember_collection');
-}
-
 function toggleRememberSelectedClipSetting(el) {
   const willBeOn = !el.classList.contains('on');
   el.classList.toggle('on', willBeOn);
@@ -256,17 +248,6 @@ function toggleRememberSelectedClipSetting(el) {
   notifySettingSaved('row_remember_selected_clip');
 }
 window.toggleRememberSelectedClipSetting = toggleRememberSelectedClipSetting;
-
-
-function toggleTaskbarSetting(el) {
-  const willBeOn = !el.classList.contains('on');
-  el.classList.toggle('on', willBeOn);
-  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_show_taskbar === 'function') {
-    window.pywebview.api.set_show_taskbar(willBeOn);
-  }
-  try { localStorage.setItem('dualclip_show_taskbar', willBeOn ? '1' : '0'); } catch(e) {}
-  notifySettingSaved('row_taskbar');
-}
 
 
 function toggleZebraSetting(el) {

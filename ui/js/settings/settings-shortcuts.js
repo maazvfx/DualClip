@@ -58,16 +58,6 @@ function openAboutLink(kind) {
 }
 window.openAboutLink = openAboutLink;
 
-function toggleSmartShortcutsSetting(el) {
-  const willBeOn = !el.classList.contains('on');
-  el.classList.toggle('on', willBeOn);
-  try { localStorage.setItem('dualclip_smart_shortcuts', willBeOn ? '1' : '0'); } catch(e) {}
-  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_smart_shortcuts === 'function') {
-    window.pywebview.api.set_smart_shortcuts(willBeOn);
-  }
-  notifySettingSaved('row_smart_shortcuts');
-}
-
 function getQuickNumberPasteSetting() {
   return localStorage.getItem('dualclip_quick_number_paste') === '1';
 }
@@ -312,10 +302,6 @@ function syncHotkeyDisplay() {
 }
 
 
-// Only plain 1-9 hotkeys (per request Ã¢â‚¬â€ modifiers removed)
-const HOTKEY_POP_GROUPS = [
-  { label: '1 – 9', prefix: '' }
-];
 function formatHotkeyLabel(value) {
   if (!value || value === 'none') return '';
   return String(value).split('+').map(p => p === 'ctrl' ? 'Ctrl' : p === 'shift' ? 'Shift' : p === 'alt' ? 'Alt' : p.toUpperCase()).join(' + ');
