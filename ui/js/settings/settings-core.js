@@ -385,9 +385,13 @@ function syncSettingsUiFromStorage() {
     const toastsTgl = document.getElementById('stToastsToggle');
     if (toastsTgl) toastsTgl.classList.toggle('on', toastsEnabled);
 
-    const recentSearchEnabled = (() => { try { return localStorage.getItem('dualclip_recent_search_enabled') === '1'; } catch(e) { return false; } })();
+    // Default ON: an unset key means enabled, matching isRecentSearchEnabled().
+    const recentSearchEnabled = (typeof isRecentSearchEnabled === 'function')
+      ? isRecentSearchEnabled()
+      : (() => { try { return localStorage.getItem('dualclip_recent_search_enabled') !== '0'; } catch(e) { return true; } })();
     const recentSearchTgl = document.getElementById('stRecentSearchToggle');
     if (recentSearchTgl) recentSearchTgl.classList.toggle('on', recentSearchEnabled);
+    try { document.documentElement.setAttribute('data-recent-search', recentSearchEnabled ? 'on' : 'off'); } catch (e) {}
 
     const ignoreBlocklist = localStorage.getItem('dualclip_ignore_blocklist') !== '0';
     isBlocklistEnabled = ignoreBlocklist;
@@ -859,9 +863,13 @@ function closeSettingsView() {
 }
 
 function toggleRecentSearchSetting(el) {
-  const willBeOn = el ? !el.classList.contains('on') : false;
+  const willBeOn = el ? !el.classList.contains('on') : !isRecentSearchEnabled();
   if (el) el.classList.toggle('on', willBeOn);
-  try { localStorage.setItem('dualclip_recent_search_enabled', willBeOn ? '1' : '0'); } catch(e) {}
+  try {
+    if (typeof setSetting === 'function') setSetting('dualclip_recent_search_enabled', willBeOn);
+    else localStorage.setItem('dualclip_recent_search_enabled', willBeOn ? '1' : '0');
+  } catch(e) {}
+  try { document.documentElement.setAttribute('data-recent-search', willBeOn ? 'on' : 'off'); } catch (e) {}
   if (!willBeOn && typeof closeRecentSearchesDropdown === 'function') {
     closeRecentSearchesDropdown();
   }

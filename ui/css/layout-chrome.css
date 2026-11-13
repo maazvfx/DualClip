@@ -83,10 +83,16 @@
     }
     html[data-layout-preset="compact"] #btnFilters,
     .layout-compact #btnFilters,
-    body.density-dense #btnFilters,
+    body.density-dense #btnFilters {
+      display: none !important;
+    }
+    /* Recent searches: no room for the panel in the small window, and the button
+       disappears entirely when the user turns the feature off. */
     html[data-layout-preset="compact"] #btnRecentSearches,
     .layout-compact #btnRecentSearches,
-    body.density-dense #btnRecentSearches {
+    body.density-dense #btnRecentSearches,
+    html[data-recent-search="off"] #btnRecentSearches,
+    html[data-recent-search="off"] #recentSearchesDropdown {
       display: none !important;
     }
     html[data-layout-preset="compact"] #btnViewModeToggleSearch,

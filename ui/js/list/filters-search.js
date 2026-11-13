@@ -614,6 +614,10 @@ function isRecentSearchEnabled() {
   }
 }
 
+// Publish the off state before the settings UI syncs, so the chevron button is
+// hidden from the first paint when the user turned the feature off.
+try { document.documentElement.setAttribute('data-recent-search', isRecentSearchEnabled() ? 'on' : 'off'); } catch (e) {}
+
 function getRecentSearches() {
   try {
     const raw = localStorage.getItem('dualclip_recent_searches');
@@ -737,6 +741,7 @@ function toggleRecentSearchesDropdown(e) {
     e.preventDefault();
     e.stopPropagation();
   }
+  if (!isRecentSearchEnabled()) return;
   const dropdown = document.getElementById('recentSearchesDropdown');
   if (!dropdown) return;
   const isVisible = dropdown.style.display === 'block';
@@ -1172,9 +1177,13 @@ let searchSeq = 0;
 const searchInputEl = document.getElementById('searchInput');
 if (searchInputEl) {
   searchInputEl.addEventListener('click', () => {
-    if (!searchInputEl.value.trim()) {
-      renderRecentSearches();
-    }
+    if (searchInputEl.value.trim()) return;
+    // The small window has no room for the panel, and the same rule already
+    // hides the chevron there; keep both in agreement.
+    if (typeof isCompactLayoutActive === 'function' ? isCompactLayoutActive()
+        : document.documentElement.getAttribute('data-layout-preset') === 'compact') return;
+    if (!isRecentSearchEnabled()) return;
+    renderRecentSearches();
   });
 
   searchInputEl.addEventListener('input', () => {
