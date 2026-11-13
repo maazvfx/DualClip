@@ -476,6 +476,13 @@
     body.row-hover-highlight .clip-row:hover:not(.selected):not(.dragging) {
       background: var(--row-hover) !important;
     }
+    /* Rows kept on screen while the backend search is still answering do not
+       match the query. Dim them and take them out of hit-testing so a click or a
+       shortcut can never act on a clip that is not a result. */
+    #listContainer.search-results-stale .clip-row {
+      opacity: 0.45;
+      pointer-events: none !important;
+    }
     .clip-row.dragging {
       opacity: 0.45;
       border: 1px dashed var(--accent) !important;

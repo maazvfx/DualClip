@@ -441,6 +441,11 @@ function setThumbSize(size, notify = true) {
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_thumb_size === 'function') {
     window.pywebview.api.set_thumb_size(normalized).catch(() => {});
   }
+  // Image rows are taller at 'md' than at 'sm' (getThumbRowHeight), so the cached
+  // row heights must be dropped and the list fully re-rendered, otherwise rows keep
+  // the previous size until something else triggers a full render.
+  if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache();
+  if (typeof renderList === 'function') renderList();
   if (notify) notifySettingSaved('row_thumb_size');
 }
 

@@ -802,6 +802,33 @@ function searchEverywhereFromEmpty() {
 }
 window.searchEverywhereFromEmpty = searchEverywhereFromEmpty;
 
+// Rows kept on screen while the backend search is still answering do NOT match
+// what is typed. They are dimmed and made inert so Enter/Space/Ctrl+C can never
+// paste, preview, or copy a clip that is not a result. The flag self-clears so a
+// backend that never answers cannot leave the list permanently unresponsive.
+const SEARCH_STALE_CAP_MS = 1200;
+let _searchResultsStaleAt = 0;
+let _searchStaleTimer = 0;
+
+function setSearchResultsStale(stale) {
+  if (_searchStaleTimer) { clearTimeout(_searchStaleTimer); _searchStaleTimer = 0; }
+  _searchResultsStaleAt = stale ? Date.now() : 0;
+  const lc = document.getElementById('listContainer');
+  if (lc) lc.classList.toggle('search-results-stale', !!stale);
+  if (stale) {
+    _searchStaleTimer = setTimeout(() => {
+      _searchResultsStaleAt = 0;
+      _searchStaleTimer = 0;
+      const el = document.getElementById('listContainer');
+      if (el) el.classList.remove('search-results-stale');
+    }, SEARCH_STALE_CAP_MS);
+  }
+}
+
+function isSearchResultsStale() {
+  return !!_searchResultsStaleAt;
+}
+
 function applyFilters() {
   // Capture the current selection by clip ID BEFORE filtering/sorting — indices
   // shift on re-filter, search, collection-switch, background captures, etc.
@@ -898,8 +925,11 @@ function applyFilters() {
   if (isBackendStale && filtered.length === 0 && Array.isArray(clips) && clips.length > 0) {
     // Backend search for `q` is pending/debouncing and local memory has 0 matches.
     // Retain existing clips to prevent premature flicker to blank / "No clips found".
+    // Those rows are labelled stale so action keys ignore them.
+    setSearchResultsStale(true);
   } else {
     clips = filtered;
+    setSearchResultsStale(false);
   }
 
   // Search results keep the backend order (recent use, plus the pin/favorite boosts).
@@ -1207,7 +1237,7 @@ if (searchInputEl) {
     //  - 2000ms of no typing, so a half-typed word is not remembered
     //  - cancelled when the box is cleared / emptied / abandoned (see cancelRecentSearchCapture)
     //  - skipped when the search matched nothing, because a typo is not worth remembering
-    // Live search above still runs at 280ms, so results appear while typing.
+    // Live search above still runs on a 50ms debounce, so results appear while typing.
     clearTimeout(recentSearchSaveTimer);
     recentSearchSaveTimer = setTimeout(() => {
       const val = searchInputEl.value.trim();
@@ -1215,6 +1245,12 @@ if (searchInputEl) {
       if (typeof isWindowHidden === 'function' && isWindowHidden()) return;
       const hasResults = Array.isArray(clips) && clips.length > 0;
       if (!hasResults) return;
+      // Retained stale rows look like results (see setSearchResultsStale), so a
+      // query that matched nothing could otherwise be remembered as a typo. Only
+      // save once the backend has answered this exact query.
+      if (isSearchResultsStale()) return;
+      const cleanLower = parseSearchQuery(val).cleanQuery.toLowerCase();
+      if (String(window._lastBackendQuery || '').toLowerCase() !== cleanLower) return;
       saveRecentSearch(val);
     }, 2000);
   });

@@ -441,6 +441,7 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
     }
     if (e.repeat) { e.preventDefault(); return; }
+    if (typeof isSearchResultsStale === 'function' && isSearchResultsStale()) return;
     if (selectedIndices.size === 1) {
       const onlyIndex = Array.from(selectedIndices)[0];
       if (typeof quickDeleteClip === 'function') quickDeleteClip(null, onlyIndex);
@@ -587,6 +588,8 @@ document.addEventListener('keydown', (e) => {
     // Spacebar QuickLook: open the in-app preview (detach via the pop-out button).
     // Closing an open preview with Space always works.
     e.preventDefault();
+    // Rows retained while the backend is still answering are not results.
+    if (typeof isSearchResultsStale === 'function' && isSearchResultsStale()) return;
     let targetIdx = (selectedIndex >= 0 && selectedIndex < clips.length) ? selectedIndex : -1;
     if (targetIdx < 0 && typeof selectedIndices !== 'undefined' && selectedIndices.size > 0) {
       try {
@@ -632,6 +635,8 @@ document.addEventListener('keydown', (e) => {
     // Shift+Enter: sequential paste — paste but keep DualClip open and focused.
     // Plain Enter: paste and hide (host default).
     if (e.repeat) return;
+    // Never paste a row that is not a search result (see isSearchResultsStale).
+    if (typeof isSearchResultsStale === 'function' && isSearchResultsStale()) return;
     const stayOpenPaste = e.shiftKey === true && !e.ctrlKey && !e.metaKey;
     if (selectedIndices.size > 1) {
       const sortedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
@@ -727,7 +732,7 @@ document.addEventListener('keydown', (e) => {
       } else {
         selectedIndex = Math.max(selectedIndex - 1, 0);
       }
-      const start = Math.min(lastAnchorIndex, selectedIndex);
+      const start = Math.max(0, Math.min(lastAnchorIndex, selectedIndex));
       const end = Math.max(lastAnchorIndex, selectedIndex);
       selectedIndices.clear();
       for (let i = start; i <= end; i++) selectedIndices.add(i);
@@ -764,7 +769,7 @@ document.addEventListener('keydown', (e) => {
     selectedIndex = e.key === 'Home' ? 0 : clips.length - 1;
     if (e.shiftKey) {
       // Shift+Home/End: extend the range from the anchor
-      const start = Math.min(lastAnchorIndex, selectedIndex);
+      const start = Math.max(0, Math.min(lastAnchorIndex, selectedIndex));
       const end = Math.max(lastAnchorIndex, selectedIndex);
       selectedIndices.clear();
       for (let i = start; i <= end; i++) selectedIndices.add(i);
@@ -786,7 +791,7 @@ document.addEventListener('keydown', (e) => {
     selectedIndex = e.key === 'PageDown' ? Math.min(selectedIndex + step, clips.length - 1) : Math.max(selectedIndex - step, 0);
     if (e.shiftKey) {
       // Shift+PgUp/PgDn: extend the range from the anchor
-      const start = Math.min(lastAnchorIndex, selectedIndex);
+      const start = Math.max(0, Math.min(lastAnchorIndex, selectedIndex));
       const end = Math.max(lastAnchorIndex, selectedIndex);
       selectedIndices.clear();
       for (let i = start; i <= end; i++) selectedIndices.add(i);
@@ -800,6 +805,7 @@ document.addEventListener('keydown', (e) => {
     // Ctrl + C / Ctrl + Shift + C: Copy highlighted clip (or multi-clip join)
     e.preventDefault();
     if (e.repeat) return;
+    if (typeof isSearchResultsStale === 'function' && isSearchResultsStale()) return;
     if (selectedIndices && selectedIndices.size > 1) {
       const sorted = Array.from(selectedIndices).sort((a,b)=>a-b);
       const hasImage = sorted.some(i => clips[i] && clips[i].is_image);
@@ -814,6 +820,12 @@ document.addEventListener('keydown', (e) => {
       if (joined) {
         if (typeof setClipboardTextSafely === 'function') setClipboardTextSafely(joined);
         if (typeof showToast === 'function') showToast(`Copied ${pieces.length} clips`);
+      } else {
+        // Every selected clip was an image (or had no text): nothing was copied,
+        // so say it instead of leaving the shortcut silent.
+        if (typeof showToast === 'function') {
+          showToast(hasImage ? 'Bulk copy: images skipped, nothing to copy' : 'Nothing to copy');
+        }
       }
       return;
     }
@@ -907,7 +919,9 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       e.stopPropagation();
 
-      const isMulti = typeof selectedIndices !== 'undefined' && selectedIndices.size > 0;
+      // Only a visible multi-selection is a batch. A single selected row (size 1)
+      // must move/pin just that row, not every stale index left in the set.
+      const isMulti = typeof selectedIndices !== 'undefined' && selectedIndices.size > 1;
       const targetIndices = isMulti ? Array.from(selectedIndices) : (selectedIndex >= 0 && selectedIndex < clips.length ? [selectedIndex] : [0]);
 
       if (targetCol.id === 'pins') {

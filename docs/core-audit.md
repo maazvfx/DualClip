@@ -1,4 +1,4 @@
-# Core audit — 14 Nov 2026
+| A6-1 | Fixed || A5-4 | Fixed || A5-2 | Fixed || A4-5 | Fixed || A4-3 | Fixed || A4-1 | Fixed || A3-3 | Fixed || A3-2 | Fixed || A3-1 | Fixed || A2-1 | Fixed |# Core audit — 14 Nov 2026
 
 Scope: only the core experience (clipboard list, window size/layout, search, shortcuts, list settings) and the safety of the virtual-list/caching layer.
 Method: read the live code, ran every JS invariant harness, ran the .NET suite, built Debug and Release. No code was changed for this note; each item names the file and line to fix.
@@ -180,3 +180,34 @@ All other harnesses pass: virtual rebuild 8/8, ui-bulk 9/9, auto-tier 6/6, mode 
 4. A4-1, A4-5, A4-3 — selection and copy correctness in the shortcut router.
 5. A6-1, A5-3, and the remaining low items as cleanup.
 6. Update the two stale harnesses (T-1) alongside whichever fix touches them.
+
+## Patch batch 2 — 14 Nov (code only, full verification deferred)
+
+Not yet built or harness-tested at the user's request; only `node --check` was run on
+the edited JS files. Fixes applied:
+
+- **A3-1** `filters-search.js`: rows retained while the backend answers are marked
+  stale (`setSearchResultsStale`). `isSearchResultsStale()` short-circuits Enter,
+  Space, Ctrl+C, and Delete in `keyboard.js`; the stale class dims the rows and
+  removes them from hit-testing. The flag self-clears after 1.2 s so a silent backend
+  cannot leave the list inert.
+- **A3-2** `filters-search.js`: recent-search capture now requires the backend to have
+  answered this exact clean query, so a typo with zero hits is not remembered.
+- **A3-3** `filters-search.js`: comment corrected to the real 50 ms debounce.
+- **A5-2** `settings-appearance.js`: `setThumbSize` drops the settings cache and calls
+  `renderList()`, so image rows adopt the new height immediately.
+- **A4-1** `keyboard.js`: all three shift-extend branches clamp the start at 0, so
+  index `-1` can no longer enter the selection.
+- **A4-3** `keyboard.js`: an all-image (or all-empty) bulk copy now says
+  "nothing to copy" instead of failing silently.
+- **A4-5** `keyboard.js`: Ctrl+1–9 uses the batch path only when the selection holds
+  more than one row.
+- **A5-4** `quick-view-menu.js`: the clip-details preference reads the live layout
+  attribute, matching the line beside it.
+- **A6-1** `render.js`: `renderVirtualWindow` now takes the same hidden/zero-height
+  guard as `renderList`.
+- **A2-1** `quick-view-menu.js`: the target zoom is applied before the window size, so
+  switching mode while zoomed no longer produces an oversized window.
+
+Still open: A2-2 (resize persistence), A2-3 (legacy alias), A4-2 (page step), A4-4
+(caret), A5-3/A6-2 (dead use-count badge), T-1 (two stale harnesses).

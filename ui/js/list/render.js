@@ -1162,6 +1162,12 @@ function invalidateHeights() {
 function renderVirtualWindow() {
   const container = document.getElementById('listContainer');
   if (!container) return;
+  // Same guard as renderList: while Settings is open the list is display:none and
+  // clientHeight measures 0, so laying out here wrote a bogus total height and an
+  // empty pool. closeSettingsView re-renders once the list is visible again.
+  try {
+    if (document.body.classList.contains('in-settings') || container.clientHeight === 0) return;
+  } catch (e) {}
   if (currentFlatItems.length === 0) {
     let __vSpacerEmpty = document.getElementById('virtualSpacer');
     let __vPoolEmpty = document.getElementById('virtualPool');

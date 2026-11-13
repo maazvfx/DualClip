@@ -104,7 +104,10 @@ const QUICK_VIEW_MENU_CONFIG = [
 function changeClipDetailsSetting(value, isProgrammatic = false) {
   try { localStorage.setItem('dualclip_clip_details', value); } catch (e) {}
   try {
-    const curPreset = localStorage.getItem('dualclip_layout_preset') || 'standard';
+    // Use the live layout (same source as the line below): during boot the stored
+    // preset and the applied one can disagree, which wrote the Compact value into
+    // the Standard preference.
+    const curPreset = (document.documentElement.getAttribute('data-layout-preset') || localStorage.getItem('dualclip_layout_preset') || 'standard');
     if (curPreset !== 'compact' && !isProgrammatic) {
       localStorage.setItem('dualclip_standard_clip_details', value);
     }
@@ -199,6 +202,10 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
       try { if (typeof renderList === 'function') renderList(); else if (typeof renderVirtualWindow === 'function') renderVirtualWindow(); } catch (e) {}
     }, 220);
   }
+  // Zoom first, then size: applyWindowSizePreset multiplies the preset by the
+  // current zoom, so sizing first while zoomed (e.g. 125%) produced an oversized
+  // window even though this same switch resets zoom to 100%.
+  try { if (typeof changeZoomSetting === 'function') changeZoomSetting(b.zoom, false); } catch (eZoom) {}
   try {
     if (typeof applyQuickViewWindowSize === 'function') applyQuickViewWindowSize(b.windowSize, animate === true);
     else if (typeof window.applyWindowSizePreset === 'function') window.applyWindowSizePreset(b.windowSize, animate === true);
@@ -232,7 +239,6 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
   let savedThumbSetting = 'sm';
   try { savedThumbSetting = localStorage.getItem('dualclip_thumb_size') || 'sm'; } catch (_) {}
   try { if (typeof setThumbSize === 'function') setThumbSize(savedThumbSetting, false); } catch (e5) {}
-  try { if (typeof changeZoomSetting === 'function') changeZoomSetting(b.zoom, false); } catch (e6) {}
   if (typeof syncQuickViewMenuValues === 'function') { try { syncQuickViewMenuValues(); } catch (e7) {} }
   if (animate !== true) {
     if (typeof renderList === 'function') { try { renderList(); } catch (e8) {} }
