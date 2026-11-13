@@ -400,34 +400,6 @@ function changeGroupingMode(mode, notify = true) {
 }
 window.changeGroupingMode = changeGroupingMode;
 
-function changeLabelStyleSetting(style, notify = true) {
-  const normStyle = (style === 'plain' || style === 'none' || style === 'text') ? 'plain' : (style === 'gray' ? 'gray' : 'pill');
-  try { localStorage.setItem('dualclip_label_style', normStyle); } catch(e) {}
-  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_label_style'); } catch (e) {}
-  document.documentElement.setAttribute('data-label-style', normStyle);
-  document.body.classList.toggle('label-style-plain', normStyle === 'plain');
-  const sel = document.getElementById('stLabelStyleSelect');
-  if (sel) {
-    sel.value = normStyle;
-    const wrap = sel.closest('.custom-select-wrap');
-    if (wrap) {
-      const selectedOpt = sel.options[sel.selectedIndex];
-      const label = wrap.querySelector('.custom-select-label');
-      if (label && selectedOpt) label.textContent = selectedOpt.textContent;
-      wrap.querySelectorAll('.opt-item').forEach(i => {
-        i.classList.toggle('selected', i.dataset.val === normStyle);
-      });
-    }
-  }
-  if (typeof renderVirtualWindow === 'function') {
-    renderVirtualWindow();
-  } else if (typeof renderList === 'function') {
-    renderList();
-  }
-  if (notify && typeof notifySettingSaved === 'function') notifySettingSaved('row_label_style');
-}
-window.changeLabelStyleSetting = changeLabelStyleSetting;
-
 function toggleAutofocusSearchSetting(el) {
   const willBeOn = el ? !el.classList.contains('on') : false;
   if (el) el.classList.toggle('on', willBeOn);

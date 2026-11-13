@@ -322,7 +322,6 @@ function invalidateMeasuredHeights() {
 window.invalidateMeasuredHeights = invalidateMeasuredHeights;
 
 let _cachedUseCountBadgePref = false;
-let _cachedLabelStylePref = 'pill';
 let _cachedQuickNumberPastePref = false;
 let _cachedIsActivelySearching = false;
 
@@ -339,7 +338,6 @@ function renderReadSetting(key, ttlMs) {
 function refreshCachedPreferences() {
   try {
     _cachedUseCountBadgePref = renderReadSetting('dualclip_show_use_count_badge', 1000) === 'true';
-    _cachedLabelStylePref = renderReadSetting('dualclip_label_style', 1000) || 'pill';
     _cachedQuickNumberPastePref = (typeof getQuickNumberPasteSetting === 'function')
       ? getQuickNumberPasteSetting()
       : (renderReadSetting('dualclip_quick_number_paste', 1000) === '1');
@@ -351,8 +349,6 @@ try {
   window.addEventListener('storage', (e) => {
     if (e.key === 'dualclip_show_use_count_badge') {
       _cachedUseCountBadgePref = e.newValue === 'true';
-    } else if (e.key === 'dualclip_label_style') {
-      _cachedLabelStylePref = e.newValue || 'pill';
     } else if (e.key === 'dualclip_quick_number_paste') {
       _cachedQuickNumberPastePref = e.newValue === '1';
     }
@@ -1818,8 +1814,9 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     try { row.style.height = '48px'; } catch {}
   }
 
-  const labelStyle = _cachedLabelStylePref || 'pill';
-  const badgeClass = labelStyle === 'plain' ? 'style-plain' : (labelStyle === 'pill' ? 'style-blue' : 'style-gray');
+  // Tag chips always use the single Blue Accent Pill style (the alternate tag
+  // styles and their setting were removed).
+  const badgeClass = 'style-blue';
 
   // Tag badges render from the clip's real tag assignments (`tags`), falling
   // back to the nickname label only for clips that have no assigned tags yet.

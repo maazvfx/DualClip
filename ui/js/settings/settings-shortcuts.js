@@ -499,7 +499,6 @@ const SETTINGS_SEARCH_INDEX = [
   { id: 'row_zebra', tab: 'theme', label: 'Alternating Row Colors', desc: 'Alternating row background patterns for high density reading', keywords: 'zebra striping pattern alternating row subtle slate depth' },
   { id: 'row_clip_details', tab: 'theme', label: 'Clip Details', desc: 'Choose which information appears on clip cards (source app, time, or none)', keywords: 'clip details source app icon name time hidden metadata' },
   { id: 'row_preview_font', tab: 'theme', label: 'Preview Font', desc: 'Choose the font family used for the large preview popover', keywords: 'preview font typography monospace code serif sans inter font family' },
-  { id: 'row_label_style', tab: 'theme', label: 'Tag Display Style', desc: 'Choose how tags appear in the list', keywords: 'tag display style badges chips dots label tags pill gray plain' },
   { id: 'row_line_display', tab: 'theme', label: 'Lines Per Clip', desc: 'Controls maximum visible text lines per clip before truncating', keywords: 'lines per clip line clamp limit truncate text rows auto 1 2 3' },
   { id: 'row_zoom', tab: 'theme', label: 'Interface Zoom', desc: 'Scale UI elements to fit more content or improve readability', keywords: 'zoom scale interface text size readability 90 100 110 125 compact small' },
   { id: 'row_thumb_size', tab: 'theme', label: 'Image Preview Size', desc: 'Choose how large image previews appear in the list', keywords: 'thumbnail size height preview image small large row height' },

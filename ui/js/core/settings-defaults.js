@@ -35,7 +35,6 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_grouping_mode: { def: 'time', type: 'enum', values: ['time', 'date', 'app', 'format', 'priority', 'none'] },
   dualclip_section_click_mode: { def: 'chevron_only', type: 'enum', values: ['chevron_only', 'full_row'] },
   dualclip_app_source_display: { def: 'both', type: 'enum', values: ['both', 'icon_only', 'name_only', 'hidden'] },
-  dualclip_label_style: { def: 'pill', type: 'enum', values: ['pill', 'gray', 'plain'] },
   dualclip_text_power: { def: 'full', type: 'enum', values: ['full', 'soft', 'dim'] },
   dualclip_show_use_count_badge: { def: false, type: 'bool' },
 

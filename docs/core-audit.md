@@ -20,7 +20,7 @@ Status of area 1 (clipboard list core): verified and already committed (`0bc76dc
 | A4-3 | Medium | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
 | A4-4 | Low | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
 | A4-5 | Medium | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
-| A5-1 | High | List settings | Changing Label Style does not change the list until something else re-renders |
+| A5-1 | Resolved | List settings | The tag-style setting was removed; chips are always Blue Accent Pill |
 | A5-2 | Medium | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
 | A5-3 | Medium | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
 | A5-4 | Low | List settings | Clip-details preference reads the stored layout preset, not the live one |
@@ -117,13 +117,13 @@ Fix: use the multi path only when the group is visibly selected (size > 1), othe
 
 ## Area 5 — settings that change the list
 
-### A5-1 (High) Label Style change does not paint
+### A5-1 (Resolved) Label Style change did not paint
 
-`changeLabelStyleSetting` calls `renderVirtualWindow()` (`ui/js/settings/settings-appearance.js:415-419`). Row markup reads a preference cache, `_cachedLabelStylePref` (`ui/js/list/render.js:1821`), which is refreshed only in `renderList` (`:855`). `renderVirtualWindow` (`:1166`) never refreshes it and never refreshes the height signature either.
+Original defect: `changeLabelStyleSetting` called `renderVirtualWindow()`, but row markup read a preference cache (`_cachedLabelStylePref`) that only `renderList` refreshed, so picking a style changed nothing until an unrelated full render.
 
-Result: switching Pill → Plain → Gray does not change the list until some other action triggers a full render (typing in search, reopening the window). Row heights also stay keyed to the old signature.
+Resolution (14 Nov): the setting was removed by product decision. Only the Blue Accent Pill chip remains, hard-coded in `ui/js/list/render.js`, so there is no style left to repaint and no stale preference to read. Removed with it: the Settings row, the setter, the settings-search entry, the default entry, the alternate CSS, and the two boot-time hydrations.
 
-Fix: call `refreshCachedPreferences()`, `refreshHeightSignature()`, and `pruneMeasuredHeights()` at the start of `renderVirtualWindow`, or route the label-style change through `renderList`.
+Still true for other callers: `renderVirtualWindow` does not refresh the preference cache or the height signature, so any future setting that changes row markup must go through `renderList` (see A5-2 and A6-1).
 
 ### A5-2 (Medium) Thumbnail size change does not re-render
 

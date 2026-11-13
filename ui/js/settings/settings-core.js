@@ -51,9 +51,6 @@
       document.documentElement.classList.add('row-hover-highlight');
     }
 
-
-    const savedLabelStyle = localStorage.getItem('dualclip_label_style') || 'pill';
-    document.documentElement.setAttribute('data-label-style', savedLabelStyle);
   } catch (e) {}
 })();
 
@@ -85,23 +82,6 @@ function syncSettingsUiFromStorage() {
     const savedAppSource = localStorage.getItem('dualclip_app_source_display') || 'both';
     document.documentElement.setAttribute('data-app-source-display', savedAppSource);
     if (typeof syncUnifiedClipDetailsSelect === 'function') { try { syncUnifiedClipDetailsSelect(); } catch (e) {} }
-
-    const savedLabelStyle = localStorage.getItem('dualclip_label_style') || 'pill';
-    document.documentElement.setAttribute('data-label-style', savedLabelStyle);
-    const labelStyleSel = document.getElementById('stLabelStyleSelect');
-    if (labelStyleSel) {
-      labelStyleSel.value = savedLabelStyle;
-      const wrap = labelStyleSel.closest('.custom-select-wrap');
-      if (wrap) {
-        const selectedOpt = labelStyleSel.options[labelStyleSel.selectedIndex];
-        const label = wrap.querySelector('.custom-select-label');
-        if (label && selectedOpt) label.textContent = selectedOpt.textContent;
-        wrap.querySelectorAll('.opt-item').forEach(i => {
-          i.classList.toggle('selected', i.dataset.val === savedLabelStyle);
-        });
-      }
-    }
-    document.body.classList.toggle('label-style-plain', savedLabelStyle === 'plain');
 
     const showCountBadge = localStorage.getItem('dualclip_show_use_count_badge') === 'true';
     const countBadgeTgl = document.getElementById('stShowUseCountBadgeToggle');
@@ -1364,7 +1344,7 @@ function restoreCurrentTabDefaults() {
     if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(false, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
-    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_label_style', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
+    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
   } else if (tab === 'window') {
     // Reset hotkey to Ctrl+Shift+V, Double click: paste, Open at: near, Window size: default, Remember size: on
     resetDefaultHotkey();
