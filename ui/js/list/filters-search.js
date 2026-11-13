@@ -1068,6 +1068,14 @@ function selectTopRowAfterSearchClear() {
 }
 
 function getFormatTag(text) {
+  const __key = text == null ? '' : String(text);
+  if (!getFormatTag._cache) getFormatTag._cache = new Map();
+  const __cache = getFormatTag._cache;
+  // Only cache reasonably small payloads. A clipboard clip can be megabytes; keeping
+  // 128 full copies as cache keys would pin hundreds of MB just to save a regex pass.
+  const __cacheable = __key.length <= 4096;
+  if (__cacheable && __cache.has(__key)) return __cache.get(__key);
+  function __classify(text) {
   if (!text) return 'TEXT';
   const fullTrimmed = text.trim();
   if (!fullTrimmed) return 'TEXT';
@@ -1146,6 +1154,16 @@ function getFormatTag(text) {
   if (/^(?:#{1,6}\s+|[-*+]\s+|\d+\.\s+|>\s+|```)/m.test(sample)) return 'MD';
 
   return 'TEXT';
+  }
+  const __value = __classify(text);
+  if (__cacheable) {
+    if (__cache.size >= 128) {
+      const __oldest = __cache.keys().next().value;
+      if (__oldest !== undefined) __cache.delete(__oldest);
+    }
+    __cache.set(__key, __value);
+  }
+  return __value;
 }
 
 let searchDebounceTimer = null;

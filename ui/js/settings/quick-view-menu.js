@@ -141,6 +141,7 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
   let previousPreset = 'standard';
   try { previousPreset = localStorage.getItem('dualclip_layout_preset') || 'standard'; } catch (_) {}
   try { localStorage.setItem('dualclip_layout_preset', value); } catch (e) {}
+  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_layout_preset'); } catch (e) {}
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_layout_preset === 'function') {
     try { window.pywebview.api.set_layout_preset(value); } catch (_) {}
   }
@@ -271,7 +272,12 @@ function resetQuickViewSettings() {
     try { localStorage.setItem('dualclip_visual_style', 'linear'); } catch (e) {}
     try { localStorage.setItem('dualclip_size_preset', 'default'); } catch (e) {}
     try { localStorage.setItem('dualclip_zoom', '100'); } catch (e) {}
-    try { localStorage.setItem('dualclip_layout_preset', 'standard'); } catch (e) {}
+    // Route the write through setSetting so the shared read cache is invalidated; a raw
+    // setItem here left getEffectiveViewMode() serving the pre-reset preset for up to 1s.
+    try {
+      if (typeof setSetting === 'function') setSetting('dualclip_layout_preset', 'standard');
+      else localStorage.setItem('dualclip_layout_preset', 'standard');
+    } catch (e) {}
     document.documentElement.setAttribute('data-theme', 'dark');
     document.documentElement.setAttribute('data-layout-preset', 'standard');
     if (typeof applyWindowSizePreset === 'function') applyWindowSizePreset('default');

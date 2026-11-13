@@ -1,6 +1,11 @@
 // DualClip JS Module: settings-core.js
 // Auto-split from settings.js - complete functions, no mid-function cuts
 
+// The shared localStorage read cache (cachedSettingsRead / invalidateSettingsReadCache)
+// lives in core/settings-defaults.js so there is exactly one cache and one invalidation
+// path. These startup hydrators read storage directly: they are one-shot, not hot, and a
+// read must always observe a write made earlier in the same boot.
+
 // --- DualClip Settings Views, Preferences & Hotkey Recording ---
 
 // Immediate theme & zoom bootstrap to eliminate flash
@@ -356,7 +361,10 @@ function syncSettingsUiFromStorage() {
 
     // Backward compatibility: legacy stored 'dense' preview -> 'compact' layout preset
     if (localStorage.getItem('dualclip_density_preview') === 'dense' && !localStorage.getItem('dualclip_layout_preset')) {
-      try { localStorage.setItem('dualclip_layout_preset', 'compact'); } catch (e) {}
+      try {
+        if (typeof setSetting === 'function') setSetting('dualclip_layout_preset', 'compact');
+        else localStorage.setItem('dualclip_layout_preset', 'compact');
+      } catch (e) {}
     }
     const savedLayout = localStorage.getItem('dualclip_layout_preset') || 'standard';
     if (typeof changeQuickViewLayoutPreset === 'function') {
@@ -781,11 +789,11 @@ function openSettingsView() {
   try { if (typeof refreshStorageStats === 'function') refreshStorageStats(); } catch(e){}
   try { if (typeof loadUsageStats === 'function') loadUsageStats(); } catch(e){}
   try { if (typeof syncSupporterBadge === 'function') syncSupporterBadge(); } catch(e){}
-  // Settings opens at user's adjusted/reset size (default 970x730), independent of History.
+  // Settings opens at user's adjusted/reset size, independent of History.
   // Direct native call — deliberately NOT persisted as the user preset.
   // Saved sizes smaller than the default are ignored so the pane never opens too short to show its first section.
-  const SETTINGS_DEFAULT_W = 780;
-  const SETTINGS_DEFAULT_H = 580;
+  const SETTINGS_DEFAULT_W = DUALCLIP_WINDOW_SIZES.standard.width;
+  const SETTINGS_DEFAULT_H = DUALCLIP_WINDOW_SIZES.standard.height;
   let settingsW = SETTINGS_DEFAULT_W;
   let settingsH = SETTINGS_DEFAULT_H;
   try {

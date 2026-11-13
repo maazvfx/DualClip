@@ -6,7 +6,7 @@ namespace DualClip.Services;
 /// Pure show-time size policy for the clipboard popup. Decides, before the window is
 /// revealed, which bounds a summon should restore — so the native side never waits for an
 /// <c>onWindowShow</c> round-trip to discover its own size (that round-trip is what made
-/// Compact summons flash at the 970x730 default before shrinking to 360x260).
+/// Compact summons flash before shrinking).
 ///
 /// Authority rules, in order:
 ///   1. RememberWindowSize ON — the persisted WindowWidth/Height always wins (explicit
@@ -14,13 +14,13 @@ namespace DualClip.Services;
 ///   2. RememberWindowSize OFF — the frontend's last explicitly-applied size wins
 ///      (LastWindowWidth/Height mirror: the active layout preset's dimensions), so a
 ///      Compact summon appears at Compact dimensions on the very first frame.
-///      0/unknown mirror falls back to the 970x730 default.
+///      0/unknown mirror falls back to the default.
 ///   3. The result is clamped to the physical working area of the target display; a
 ///      display smaller than the preset shrinks it, never below the app minimum.
 ///
 /// Reset is layout-aware: <see cref="ResetSizeFor"/> returns the base size of the
-/// active layout mode, so "Reset Window Size" in Compact restores 360x260 instead
-/// of jumping to Standard.
+/// active layout mode, so "Reset Window Size" in Compact restores the compact base
+/// instead of jumping to Standard.
 ///
 /// Kept free of any WinForms dependency (mirror-image of <see cref="WindowPlacement"/>)
 /// so the policy can be unit tested without constructing a window or touching a display.
@@ -34,10 +34,10 @@ public static class WindowSizePolicy
     public const int DefaultHeight = 580;
 
     /// <summary>Compact preset base (matches applyWindowSizePreset 'compact').</summary>
-    public const int CompactWidth = 360;
+    public const int CompactWidth = 300;
 
     /// <summary>Compact preset base (matches applyWindowSizePreset 'compact').</summary>
-    public const int CompactHeight = 260;
+    public const int CompactHeight = 240;
 
     /// <summary>Standard preset base (matches applyWindowSizePreset 'default').</summary>
     public const int StandardWidth = 780;

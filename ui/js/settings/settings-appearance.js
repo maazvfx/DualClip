@@ -108,19 +108,19 @@ function applyWindowSizePreset(preset, animate = false) {
   // Legacy Large values fall back to Default (Large mode removed).
   else if (preset === 'expanded' || preset === 'large') canonicalVal = 'default';
 
-  let w = 780, h = 580;
+  let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;
   if (canonicalVal === 'compact') {
-    w = 360; h = 260;
+    w = DUALCLIP_WINDOW_SIZES.compact.width; h = DUALCLIP_WINDOW_SIZES.compact.height;
     const savedW = parseInt(localStorage.getItem('dualclip_compact_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_compact_height'), 10);
-    if (savedW >= 300) w = savedW;
-    if (savedH >= 240) h = savedH;
-  } else if (canonicalVal === 'default') { w = 780; h = 580; }
+    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) w = savedW;
+    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) h = savedH;
+  } else if (canonicalVal === 'default') { w = DUALCLIP_WINDOW_SIZES.standard.width; h = DUALCLIP_WINDOW_SIZES.standard.height; }
   if (canonicalVal === 'default') {
     const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_standard_height'), 10);
-    if (savedW >= 300) w = savedW;
-    if (savedH >= 240) h = savedH;
+    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) w = savedW;
+    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) h = savedH;
   }
   else if (['medium', 'tall', 'wide', 'ultrawide'].includes(canonicalVal)) { canonicalVal = 'default'; }
   
@@ -191,7 +191,7 @@ function resetWindowSizeCurrentMode() {
     || (document.documentElement.getAttribute('data-layout-preset') === 'compact'));
   const targetMode = isCompact ? 'compact' : 'standard';
 
-  // Settings and History now share one size (970x730), so a reset while Settings is open
+  // Settings and History now share one size, so a reset while Settings is open
   // would only shrink the shared window and overwrite the History size. Do nothing instead.
   if (isSettings) {
     if (typeof showToast === 'function') {
@@ -403,6 +403,7 @@ window.changeGroupingMode = changeGroupingMode;
 function changeLabelStyleSetting(style, notify = true) {
   const normStyle = (style === 'plain' || style === 'none' || style === 'text') ? 'plain' : (style === 'gray' ? 'gray' : 'pill');
   try { localStorage.setItem('dualclip_label_style', normStyle); } catch(e) {}
+  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_label_style'); } catch (e) {}
   document.documentElement.setAttribute('data-label-style', normStyle);
   document.body.classList.toggle('label-style-plain', normStyle === 'plain');
   const sel = document.getElementById('stLabelStyleSelect');

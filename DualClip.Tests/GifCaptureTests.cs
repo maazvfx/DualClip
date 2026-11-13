@@ -64,7 +64,7 @@ public class GifCaptureTests
 
     [Fact]
     [Trait("Category", "Core")]
-    public void DefaultWindowHeight_IsUnifiedTo730()
+    public void DefaultWindowHeight_IsUnifiedTo580()
     {
         // One number for the default preset, so the window never opens at three different heights.
         Assert.Equal(580, new AppSettingsData().WindowHeight);
@@ -75,14 +75,14 @@ public class GifCaptureTests
 
         // Remember-OFF show-time default now lives in the pure policy (ShowWindow replays
         // the frontend's last applied preset size via the LastWindow* mirror; the hard
-        // 970x730 reset lives on as the policy fallback + layout-aware reset_window_size).
+        // the hard reset lives on as the policy fallback + layout-aware reset_window_size).
         string policy = SourceFile(Path.Combine("Services", "WindowSizePolicy.cs"));
         Assert.Contains("DefaultWidth = 780;", policy);
         Assert.Contains("DefaultHeight = 580;", policy);
 
         string appearance = UiFile(Path.Combine("js", "settings", "settings-appearance.js"));
-        Assert.Contains("let w = 780, h = 580;", appearance);
-        Assert.Contains("else if (canonicalVal === 'default') { w = 780; h = 580; }", appearance);
+        Assert.Contains("let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;", appearance);
+        Assert.Contains("else if (canonicalVal === 'default') { w = DUALCLIP_WINDOW_SIZES.standard.width; h = DUALCLIP_WINDOW_SIZES.standard.height; }", appearance);
     }
 
     private static string UiFile(string relativePath)

@@ -755,8 +755,8 @@ function closePreviewModal(event, force = false) {
   try {
     if (_compactPreviewExpanded) {
       _compactPreviewExpanded = false;
-      const restoreW = _compactPreExpandSize && _compactPreExpandSize.w ? _compactPreExpandSize.w : 360;
-      const restoreH = _compactPreExpandSize && _compactPreExpandSize.h ? _compactPreExpandSize.h : 260;
+      const restoreW = _compactPreExpandSize && _compactPreExpandSize.w ? _compactPreExpandSize.w : 300;
+      const restoreH = _compactPreExpandSize && _compactPreExpandSize.h ? _compactPreExpandSize.h : 240;
       _compactPreExpandSize = null;
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
         // Restoring is a real, persisting size: it puts the window back on the mode's preset.

@@ -7,7 +7,7 @@ namespace DualClip.Tests;
 // window: instant startup reveal (WinForms ctor) and CSS-only presentation
 // rules (badge hiding, Compact menu scaling). Behavioral twins cover what
 // runs in Node: WindowSizePolicyTests + mode-switch-invariants.js pin the
-// 360x260 geometry on both sides, and the compact clamp test pins menu
+// 300x240 geometry on both sides, and the compact clamp test pins menu
 // positioning. These tests pin the source contract so silent regressions
 // (re-adding an opacity gate, dropping a CSS rule) fail loudly.
 public class UiStaticInvariantTests
@@ -67,12 +67,12 @@ public class UiStaticInvariantTests
         var wMatch = Regex.Match(policy, @"CompactWidth\s*=\s*(\d+)");
         var hMatch = Regex.Match(policy, @"CompactHeight\s*=\s*(\d+)");
         Assert.True(wMatch.Success && hMatch.Success);
-        Assert.Equal("360", wMatch.Groups[1].Value);
-        Assert.Equal("260", hMatch.Groups[1].Value);
+        Assert.Equal("300", wMatch.Groups[1].Value);
+        Assert.Equal("240", hMatch.Groups[1].Value);
 
-        Assert.Contains("360", appearance);
-        Assert.Contains("260", appearance);
-        Assert.Matches(new Regex(@"compact['""]?\s*[\)\]:\s{]*\{?\s*w\s*=\s*360\s*;\s*h\s*=\s*260|w\s*=\s*360\s*;\s*h\s*=\s*260"), appearance);
+        Assert.Contains("DUALCLIP_WINDOW_SIZES.compact.width", appearance);
+        Assert.Contains("DUALCLIP_WINDOW_SIZES.compact.height", appearance);
+        Assert.Matches(new Regex(@"w\s*=\s*DUALCLIP_WINDOW_SIZES\.compact\.width\s*;\s*h\s*=\s*DUALCLIP_WINDOW_SIZES\.compact\.height"), appearance);
     }
 
     [Fact]

@@ -73,7 +73,7 @@ function createHighlightedFragment(text, query) {
   return frag;
 }
 
-function formatAppDisplayName(processName) {
+function _formatAppDisplayNameImpl(processName) {
   if (!processName || processName.toLowerCase() === 'clipboard' || processName.toLowerCase() === 'dualclip') return 'DualClip';
   const p = processName.toLowerCase().replace(/\.exe$/i, '');
   if (p === 'code' || p === 'cursor' || p === 'devenv') return 'VS Code';
@@ -100,7 +100,7 @@ function formatAppDisplayName(processName) {
   return processName.replace(/\.exe$/i, '');
 }
 
-function getAppIconSvg(processName, appIconDataUrl) {
+function _getAppIconSvgImpl(processName, appIconDataUrl) {
   const p = (processName || '').toLowerCase().replace(/\.exe$/i, '');
   const isDualClip = p === 'dualclip' || p === 'clipboard' || p === 'manual' || p === 'manual entry' || p === '';
 
@@ -259,6 +259,9 @@ function cardsRowGap() {
   return 0;
 }
 let lastVirtualTotalH = -1;
+// scrollTop of the last completed virtual render — lets the scroll listener skip a rebuild
+// for a position that is already on screen.
+let _lastRenderedScrollTop = -1;
 // Measured row heights are keyed by clip AND by the layout inputs that decide the height
 // (preview size, layout, lines, zoom, details, density). Image rows are not a single
 // constant — a wider thumbnail squeezes the text and changes how the row wraps — so each
@@ -268,6 +271,7 @@ let lastVirtualTotalH = -1;
 const _measuredClipHeights = new Map();
 let _heightSig = '';
 
+// Cache key shape is clipId|signature|contentFingerprint; keep pruneMeasuredHeights in sync.
 function refreshHeightSignature() {
   const frame = document.getElementById('appFrame');
   const density = document.body.classList.contains('density-dense') ? 'dense'
@@ -280,18 +284,33 @@ function refreshHeightSignature() {
   return _heightSig;
 }
 
-function measuredHeightKey(clipId) {
+// Height depends on more than the layout: renaming a clip, giving it a nickname or adding
+// a tag re-wraps its text. Fingerprinting the actual values (not their lengths) keeps a
+// measurement from being reused for content that no longer matches it — e.g. renaming
+// "Build log" to "Deploy now" must re-measure instead of keeping the old row height.
+function clipHeightFingerprint(clip) {
+  if (!clip || typeof clip !== 'object') return '';
+  const title = clip.custom_title == null ? '' : String(clip.custom_title);
+  const nickname = clip.nickname == null ? '' : String(clip.nickname);
+  const tags = Array.isArray(clip.tags)
+    ? clip.tags.map(t => (t && typeof t === 'object' ? String(t.name || '') : String(t == null ? '' : t))).join('\u001f')
+    : '';
+  return title + '\u001f' + nickname + '\u001f' + tags;
+}
+function measuredHeightKey(clipOrId) {
   if (!_heightSig) refreshHeightSignature();
-  return clipId + '|' + _heightSig;
+  const isClip = Boolean(clipOrId) && typeof clipOrId === 'object';
+  const id = isClip ? clipOrId.id : clipOrId;
+  return id + '|' + _heightSig + '|' + clipHeightFingerprint(isClip ? clipOrId : null);
 }
 
 // Keeps memory bounded without ever dropping the current combination's entries.
 function pruneMeasuredHeights() {
   if (_measuredClipHeights.size <= 3000) return;
-  const suffix = '|' + _heightSig;
+  const segment = '|' + _heightSig + '|';
   const keep = [];
   _measuredClipHeights.forEach((value, key) => {
-    if (key.endsWith(suffix)) keep.push([key, value]);
+    if (key.indexOf(segment) !== -1) keep.push([key, value]);
   });
   _measuredClipHeights.clear();
   keep.forEach(([key, value]) => _measuredClipHeights.set(key, value));
@@ -307,13 +326,23 @@ let _cachedLabelStylePref = 'pill';
 let _cachedQuickNumberPastePref = false;
 let _cachedIsActivelySearching = false;
 
+// Reads a raw setting string through the shared cache owned by core/settings-defaults.js.
+// Falls back to a direct read when that file is not present (unit harnesses, early boot),
+// so this module never declares a second cache that could drift from the real one.
+function renderReadSetting(key, ttlMs) {
+  if (typeof window !== 'undefined' && typeof window.cachedSettingsRead === 'function') {
+    try { return window.cachedSettingsRead(key, ttlMs); } catch (e) {}
+  }
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+
 function refreshCachedPreferences() {
   try {
-    _cachedUseCountBadgePref = localStorage.getItem('dualclip_show_use_count_badge') === 'true';
-    _cachedLabelStylePref = localStorage.getItem('dualclip_label_style') || 'pill';
+    _cachedUseCountBadgePref = renderReadSetting('dualclip_show_use_count_badge', 1000) === 'true';
+    _cachedLabelStylePref = renderReadSetting('dualclip_label_style', 1000) || 'pill';
     _cachedQuickNumberPastePref = (typeof getQuickNumberPasteSetting === 'function')
       ? getQuickNumberPasteSetting()
-      : (localStorage.getItem('dualclip_quick_number_paste') === '1');
+      : (renderReadSetting('dualclip_quick_number_paste', 1000) === '1');
   } catch (_) {}
 }
 
@@ -326,6 +355,11 @@ try {
       _cachedLabelStylePref = e.newValue || 'pill';
     } else if (e.key === 'dualclip_quick_number_paste') {
       _cachedQuickNumberPastePref = e.newValue === '1';
+    }
+    // A write from another document bypasses setSetting(); drop the cached raw value so
+    // this window never renders a key that already changed elsewhere.
+    if (e.key && typeof window.invalidateSettingsReadCache === 'function') {
+      try { window.invalidateSettingsReadCache(e.key); } catch (_) {}
     }
   });
 } catch (_) {}
@@ -405,6 +439,35 @@ function getCachedUsableWidth() {
   } catch { w = _cachedUsableWidth || 520; }
   return w;
 }
+const _formatAppDisplayNameCache = new Map();
+const _getAppIconSvgCache = new Map();
+const _APP_ICON_CACHE_LIMIT = 128;
+function _evictOldest(cache) {
+  if (cache.size >= _APP_ICON_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+}
+function formatAppDisplayName(processName) {
+  const key = processName == null ? '' : String(processName);
+  if (_formatAppDisplayNameCache.has(key)) return _formatAppDisplayNameCache.get(key);
+  const value = _formatAppDisplayNameImpl(processName);
+  _evictOldest(_formatAppDisplayNameCache);
+  _formatAppDisplayNameCache.set(key, value);
+  return value;
+}
+function getAppIconSvg(processName, appIconDataUrl) {
+  const p = (processName || '').toLowerCase().replace(/\.exe$/i, '');
+  const isDualClip = p === 'dualclip' || p === 'clipboard' || p === 'manual' || p === 'manual entry' || p === '';
+  const dualIcon = (isDualClip && typeof window !== 'undefined' && window.DUALCLIP_APP_ICON) ? window.DUALCLIP_APP_ICON : '';
+  const key = String(processName == null ? '' : processName) + '\u0000' + String(appIconDataUrl == null ? '' : appIconDataUrl) + '\u0000' + dualIcon;
+  if (_getAppIconSvgCache.has(key)) return _getAppIconSvgCache.get(key);
+  const value = _getAppIconSvgImpl(processName, appIconDataUrl);
+  _evictOldest(_getAppIconSvgCache);
+  _getAppIconSvgCache.set(key, value);
+  return value;
+}
+
 function invalidateUsableWidthCache() {
   _cachedUsableWidth = 0;
   _cachedAvgCharWidth = 0;
@@ -416,10 +479,10 @@ function getAdaptiveTier(clip) {
   if (!text) return 1;
   const newlineCount = (text.match(/\n/g) || []).length;
   // Preserve explicit newlines: 2+ newlines take 3 lines; 1 newline takes 2 lines
-  if (newlineCount >= 2) return 3;
-  if (newlineCount === 1) return 2;
+  if (newlineCount >= 2) return DUALCLIP_TIERS.triple;
+  if (newlineCount === 1) return DUALCLIP_TIERS.double;
   // Single-line text strictly stays in compact 1-line tier
-  return 1;
+  return DUALCLIP_TIERS.single;
 }
 function getAdaptiveHeight(clip) {
   if (clip && clip.is_image) return getThumbRowHeight();
@@ -431,8 +494,8 @@ function getAdaptiveHeight(clip) {
   return t === 1 ? ROW_HEIGHT_AUTO_1 : t === 3 ? ROW_HEIGHT_AUTO_3 : ROW_HEIGHT_AUTO_2;
 }
 function getRowHeight(clip) {
-  if (clip && clip.id != null && _measuredClipHeights.has(measuredHeightKey(clip.id))) {
-    return _measuredClipHeights.get(measuredHeightKey(clip.id));
+  if (clip && clip.id != null && _measuredClipHeights.has(measuredHeightKey(clip))) {
+    return _measuredClipHeights.get(measuredHeightKey(clip));
   }
   const isHidden = isClipDetailsHidden();
 
@@ -489,6 +552,19 @@ function getRowHeight(clip) {
   return isHidden ? ROW_HEIGHT_HIDDEN_NORMAL : ROW_HEIGHT_NORMAL;
 }
 
+function syncSelectionDom() {
+  try {
+    const pool = document.getElementById('virtualPool');
+    if (!pool) return;
+    pool.querySelectorAll('.clip-row').forEach((row) => {
+      const idx = parseInt(row.getAttribute('data-idx'), 10);
+      const isSelected = Number.isFinite(idx) && typeof selectedIndices !== 'undefined' && selectedIndices.has(idx);
+      row.classList.toggle('selected', !!isSelected);
+    });
+  } catch (e) {}
+}
+window.syncSelectionDom = syncSelectionDom;
+
 window.cycleSelection = function(dir) {
   if (!clips || clips.length === 0) return;
   if (selectedIndex < 0) selectedIndex = 0;
@@ -500,7 +576,7 @@ window.cycleSelection = function(dir) {
   selectedIndices.clear();
   selectedIndices.add(selectedIndex);
   lastAnchorIndex = selectedIndex;
-  renderList();
+  syncSelectionDom();
   scrollIndexIntoView(selectedIndex);
   if (typeof syncLivePreview === 'function') syncLivePreview();
 };
@@ -1116,6 +1192,7 @@ function renderVirtualWindow() {
       __ov.innerHTML = getEmptyStateHtml(Boolean(query));
       container.appendChild(__ov);
     }
+    _lastRenderedScrollTop = container.scrollTop;
     return;
   }
 
@@ -1225,6 +1302,9 @@ function renderVirtualWindow() {
       const flatIdx = startIdx + k;
       const it = currentFlatItems[flatIdx];
       if (!el || !it || it.type !== 'clip') continue;
+      // Reuse an already-measured height for this clip + layout combination so the
+      // self-correction pass does not force another scrollHeight read/reflow.
+      if (it.clip && it.clip.id != null && _measuredClipHeights.has(measuredHeightKey(it.clip))) continue;
       const natural = el.scrollHeight;
       if (!natural || natural <= 0) continue;
       // it.height includes the cards gap; scrollHeight excludes margins, so compare gap-aware
@@ -1234,6 +1314,9 @@ function renderVirtualWindow() {
       else if (naturalBucket < it.height - 1) fitted = Math.max(1 + rowGap, Math.floor(naturalBucket));
       if (fitted !== it.height) {
         mismatches.push({ el, it, flatIdx, fitted, delta: fitted - it.height, natural });
+      } else if (it.clip && it.clip.id != null) {
+        // Confirmed fit: cache it so this clip skips the scrollHeight read on later renders.
+        _measuredClipHeights.set(measuredHeightKey(it.clip), (it.height - (it.type === 'clip' ? rowGap : 0)));
       }
     }
 
@@ -1244,7 +1327,7 @@ function renderVirtualWindow() {
         el.style.height = (fitted - rowGap) + 'px';
         it.height = fitted;
         if (it.clip && it.clip.id != null) {
-          _measuredClipHeights.set(measuredHeightKey(it.clip.id), fitted - (it.type === 'clip' ? rowGap : 0));
+          _measuredClipHeights.set(measuredHeightKey(it.clip), fitted - (it.type === 'clip' ? rowGap : 0));
         }
         shift += delta;
         refitCount++;
@@ -1275,6 +1358,8 @@ function renderVirtualWindow() {
       loadNextClipPage();
     }
   } catch (e) {}
+
+  _lastRenderedScrollTop = container.scrollTop;
 }
 
 function clearAllDraggingState() {
@@ -1415,6 +1500,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
           window.removeEventListener('pointercancel', onUp);
           try { rowEl.releasePointerCapture(e.pointerId); } catch {}
           rowEl._suppressClickUntil = Date.now() + 500;
+           try { window._dualclipSuppressClickUntil = Date.now() + 500; } catch {}
 
           // Optimistically bump dragged clip(s) to the top of the list
           if (Array.isArray(dragIds) && dragIds.length > 0) {
@@ -1469,6 +1555,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
         const wasActiveDrag = dragState.active;
         if (wasActiveDrag) {
           rowEl._suppressClickUntil = Date.now() + 350;
+           try { window._dualclipSuppressClickUntil = Date.now() + 350; } catch {}
         }
 
         // Drop detection: check nearest pill within forgiving distance or via direct elementFromPoint (including sidebar nav)
@@ -1609,6 +1696,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   // Multi-Select & Single-Select Click Handler
   row.onclick = (e) => {
     try { if (window._pillDropSuppressUntil && Date.now() < window._pillDropSuppressUntil) return; } catch {}
+    try { if (window._dualclipSuppressClickUntil && Date.now() < window._dualclipSuppressClickUntil) { delete window._dualclipSuppressClickUntil; return; } } catch {}
     if (row._suppressClickUntil && Date.now() < row._suppressClickUntil) {
       delete row._suppressClickUntil;
       return;
@@ -1623,7 +1711,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
       selectedIndices.clear();
       selectedIndices.add(idx);
       lastAnchorIndex = idx;
-      renderVirtualWindow();
+      syncSelectionDom();
       if (typeof openFullPreviewModal === 'function') {
         openFullPreviewModal(clip);
       }
@@ -1656,10 +1744,19 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
       lastAnchorIndex = safeAnchor;
     } else {
       // Normal Single Click
-      selectedIndices.clear();
-      selectedIndices.add(idx);
-      selectedIndex = idx;
-      lastAnchorIndex = idx;
+      // Clicking an already-selected item that is part of a multi-selection
+      // must keep the whole batch selected so the group can be dragged without
+      // collapsing to a single item. Only a click on an unselected item (or a
+      // lone selection) resets to a single selection.
+      if (selectedIndices.size > 1 && selectedIndices.has(idx)) {
+        selectedIndex = idx;
+        lastAnchorIndex = idx;
+      } else {
+        selectedIndices.clear();
+        selectedIndices.add(idx);
+        selectedIndex = idx;
+        lastAnchorIndex = idx;
+      }
     }
 
     if (typeof syncSelectedIds === 'function') syncSelectedIds();
@@ -1670,7 +1767,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
       if (ae && ae !== document.body) ae.blur();
     } catch {}
 
-    renderVirtualWindow();
+    syncSelectionDom();
     if (typeof syncLivePreview === 'function') syncLivePreview();
   };
 
@@ -1899,8 +1996,14 @@ function scrollIndexIntoView(targetIdx) {
 
   if (Math.abs(newScrollTop - scrollTop) > 1) {
     container.scrollTop = newScrollTop;
+    // The visible range genuinely moved, so the rows have to be rebuilt for it.
+    renderVirtualWindow();
+  } else {
+    // Same scrollTop means the same visible range: the item set and row heights did not
+    // change, so the only thing a caller can have altered is the selection. Patch that in
+    // place instead of rebuilding every visible row.
+    syncSelectionDom();
   }
-  renderVirtualWindow();
 }
 
 const listScrollContainer = document.getElementById('listContainer');
@@ -1943,6 +2046,9 @@ if (listScrollContainer) {
     if (_scrollRafId !== null) return;
     _scrollRafId = requestAnimationFrame(() => {
       _scrollRafId = null;
+      // A programmatic scroll (scrollIndexIntoView) already painted this position
+      // synchronously; rebuilding again for the same scrollTop changes nothing.
+      if (listScrollContainer.scrollTop === _lastRenderedScrollTop) return;
       renderVirtualWindow();
     });
   }, { passive: true });
@@ -2252,7 +2358,7 @@ function syncLivePreview() {
 function getEffectiveViewMode() {
   let preset = 'standard';
   try {
-    preset = localStorage.getItem('dualclip_layout_preset') || 'standard';
+    preset = renderReadSetting('dualclip_layout_preset', 1000) || 'standard';
   } catch (e) {}
   if (preset === 'compact') return 'compact';
   return 'standard';
@@ -2314,7 +2420,7 @@ function applyViewMode(mode) {
     if (typeof changeQuickViewLayoutPreset === 'function') {
       changeQuickViewLayoutPreset('compact', false, animate);
     }
-    // Auto-close left sidebar view in compact mode (window is only 360px wide)
+    // Auto-close left sidebar view in compact mode (narrow window)
     if (typeof getSidebarLayoutSetting === 'function' && getSidebarLayoutSetting() === 'sidebar') {
       if (typeof applySidebarLayout === 'function') {
         applySidebarLayout('standard');

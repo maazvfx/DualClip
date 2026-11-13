@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DualClip - Compact Layout Size (Shipped Default)</title>
+  <style>
+    :root { --bg:#090a0f; --card:#12141c; --border:#232736; --text:#e2e8f0; --muted:#8391a5; --accent:#6366f1; }
+    * { box-sizing:border-box; margin:0; padding:0; border-radius:0 !important; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:24px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+    h1 { font-size:20px; font-weight:700; margin-bottom:6px; }
+    p.sub { font-size:13px; color:var(--muted); margin-bottom:20px; }
+    .window-frame { background:var(--card); border:1px solid #384259; box-shadow:0 12px 40px rgba(0,0,0,.85); display:flex; flex-direction:column; flex-shrink:0; }
+    .win-header { height:30px; background:#0d0f17; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 10px; font-size:11px; font-weight:700; color:#94a3b8; }
+    .win-search { padding:8px 10px; border-bottom:1px solid var(--border); background:#10121a; }
+    .search-box { height:28px; border:1px solid var(--border); background:#161924; display:flex; align-items:center; padding:0 8px; font-size:11px; color:#64748b; }
+    .win-list { flex:1; padding:6px 10px; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
+    .compact-row { height:32px; background:#161924; border-left:3px solid var(--accent); border-bottom:1px solid rgba(255,255,255,.04); display:flex; align-items:center; justify-content:space-between; padding:0 8px; font-size:11px; color:#cbd5e1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  </style>
+</head>
+<body>
+  <h1>DualClip Compact Layout</h1>
+  <p class="sub">Shipped default: 300 &times; 240 px.</p>
+  <div class="window-frame" style="width:300px; height:240px;">
+    <div class="win-header"><span>DUALCLIP COMPACT (300 &times; 240)</span><span>&times;</span></div>
+    <div class="win-search"><div class="search-box">&#128269; Search...</div></div>
+    <div class="win-list">
+      <div class="compact-row"><span>https://github.com/dualclip</span><span style="opacity:.5;font-size:10px;">10:45</span></div>
+      <div class="compact-row"><span>meeting notes for sprint</span><span style="opacity:.5;font-size:10px;">9:30</span></div>
+      <div class="compact-row"><span>const layout = resolve();</span><span style="opacity:.5;font-size:10px;">Yest</span></div>
+    </div>
+  </div>
+</body>
+</html>

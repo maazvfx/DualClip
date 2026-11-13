@@ -48,8 +48,8 @@ public class AppSettingsData
     public int WindowHeight { get; set; } = 580;
     public int StandardWidth { get; set; } = 780;
     public int StandardHeight { get; set; } = 580;
-    public int CompactWidth { get; set; } = 360;
-    public int CompactHeight { get; set; } = 260;
+    public int CompactWidth { get; set; } = 300;
+    public int CompactHeight { get; set; } = 240;
     // Mirror of the last size the frontend applied through a persisting resize
     // (set_window_size persist=true, a persisting bounds morph, or a drag-resize).
     public int LastWindowWidth { get; set; } = 0;

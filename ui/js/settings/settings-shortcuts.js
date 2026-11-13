@@ -66,6 +66,7 @@ function applyQuickNumberPasteSetting(enabled, notify = true) {
   const isEnabled = !!enabled;
   try {
     localStorage.setItem('dualclip_quick_number_paste', isEnabled ? '1' : '0');
+    try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_quick_number_paste'); } catch (e) {}
   } catch(e) {}
 
   const toggleEl = document.getElementById('stQuickNumberPasteToggle');

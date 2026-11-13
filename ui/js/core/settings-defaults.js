@@ -114,6 +114,34 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_used_marker: { def: '', type: 'string' }
 });
 
+// Shared short-lived read cache for the raw localStorage strings that the list renderer
+// and the settings UI re-read on every paint. Single owner: this file loads first, and
+// every writer funnels through setSetting() or calls invalidateSettingsReadCache(), so a
+// cached value can never outlive the write that changed it.
+const _settingsReadCache = new Map();
+function cachedSettingsRead(key, ttlMs) {
+  ttlMs = (typeof ttlMs === 'number' && ttlMs > 0) ? ttlMs : 1000;
+  const now = Date.now();
+  const entry = _settingsReadCache.get(key);
+  if (entry && (now - entry.t) < ttlMs) return entry.v;
+  let v = null;
+  try { v = localStorage.getItem(key); } catch (e) { v = null; }
+  if (_settingsReadCache.size >= 128) {
+    const oldest = _settingsReadCache.keys().next().value;
+    if (oldest !== undefined) _settingsReadCache.delete(oldest);
+  }
+  _settingsReadCache.set(key, { v: v, t: now });
+  return v;
+}
+function invalidateSettingsReadCache(key) {
+  if (key) _settingsReadCache.delete(key);
+  else _settingsReadCache.clear();
+}
+if (typeof window !== 'undefined') {
+  window.cachedSettingsRead = cachedSettingsRead;
+  window.invalidateSettingsReadCache = invalidateSettingsReadCache;
+}
+
 function getSetting(key) {
   const meta = SETTING_DEFAULTS[key];
   if (!meta) {
@@ -156,6 +184,7 @@ function setSetting(key, value) {
   } catch (e) {
     console.error('Failed to persist setting', key, e);
   }
+  try { invalidateSettingsReadCache(key); } catch (e) {}
   return serialized;
 }
 

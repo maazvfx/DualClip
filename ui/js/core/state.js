@@ -1,8 +1,60 @@
 // --- DualClip State Management & Backend Event Handlers ---
 
 // Optimistic Mutation Shields: prevent in-flight background fetches from clobbering user pin/fav actions
-const pendingPinOverrides = new Map();
-const pendingFavOverrides = new Map();
+class BoundedTtlMap extends Map {
+  constructor(ttlMs, maxSize) {
+    super();
+    this._ttlMs = (typeof ttlMs === 'number' && ttlMs > 0) ? ttlMs : 30000;
+    this._maxSize = (typeof maxSize === 'number' && maxSize > 0) ? maxSize : 1000;
+  }
+  _prune(now) {
+    if (typeof now !== 'number') now = Date.now();
+    for (const [key, value] of this) {
+      const ts = (value && typeof value.timestamp === 'number') ? value.timestamp : 0;
+      if (!ts || (now - ts) > this._ttlMs) this.delete(key);
+    }
+    while (this.size > this._maxSize) {
+      const oldest = this.keys().next().value;
+      if (oldest === undefined) break;
+      this.delete(oldest);
+    }
+  }
+  set(key, value) {
+    if (value && typeof value.timestamp !== 'number') {
+      try { value.timestamp = Date.now(); } catch (e) {}
+    }
+    this._prune();
+    if (this.size >= this._maxSize && !this.has(key)) {
+      const oldest = this.keys().next().value;
+      if (oldest !== undefined) this.delete(oldest);
+    }
+    return super.set(key, value);
+  }
+  get(key) {
+    const value = super.get(key);
+    if (value) {
+      const ts = (value && typeof value.timestamp === 'number') ? value.timestamp : 0;
+      if (ts && (Date.now() - ts) > this._ttlMs) {
+        this.delete(key);
+        return undefined;
+      }
+    }
+    return value;
+  }
+  has(key) {
+    const value = super.get(key);
+    if (value) {
+      const ts = (value && typeof value.timestamp === 'number') ? value.timestamp : 0;
+      if (ts && (Date.now() - ts) > this._ttlMs) {
+        this.delete(key);
+        return false;
+      }
+    }
+    return super.has(key);
+  }
+}
+const pendingPinOverrides = new BoundedTtlMap(30000, 1000);
+const pendingFavOverrides = new BoundedTtlMap(30000, 1000);
 if (typeof window !== 'undefined') {
   window.pendingPinOverrides = pendingPinOverrides;
   window.pendingFavOverrides = pendingFavOverrides;
@@ -27,6 +79,8 @@ if (typeof window !== 'undefined') {
   window.calcClipTimeGroup = calcClipTimeGroup;
 }
 
+var _metaJsonCache = null;
+
 function formatClipForUI(c) {
   if (!c) return null;
   const isImg = Boolean(c.is_image);
@@ -35,9 +89,28 @@ function formatClipForUI(c) {
   let appIcon = c.app_icon || '';
   try {
     if (c.meta_json) {
-      const meta = typeof c.meta_json === 'string' ? JSON.parse(c.meta_json) : c.meta_json;
-      if (!srcApp && meta.src_process) srcApp = meta.src_process;
-      if (!appIcon && meta.app_icon) appIcon = meta.app_icon;
+      let meta = null;
+      const clipId = (c && c.id != null) ? c.id : null;
+      if (clipId != null) {
+        if (!_metaJsonCache) _metaJsonCache = new Map();
+        const cached = _metaJsonCache.get(clipId);
+        if (cached && cached.raw === c.meta_json) {
+          meta = cached.parsed;
+        } else {
+          meta = typeof c.meta_json === 'string' ? JSON.parse(c.meta_json) : c.meta_json;
+          if (_metaJsonCache.size >= 256) {
+            const oldest = _metaJsonCache.keys().next().value;
+            if (oldest !== undefined) _metaJsonCache.delete(oldest);
+          }
+          _metaJsonCache.set(clipId, { raw: c.meta_json, parsed: meta });
+        }
+      } else {
+        meta = typeof c.meta_json === 'string' ? JSON.parse(c.meta_json) : c.meta_json;
+      }
+      if (meta) {
+        if (!srcApp && meta.src_process) srcApp = meta.src_process;
+        if (!appIcon && meta.app_icon) appIcon = meta.app_icon;
+      }
     }
   } catch(e) {}
   if (!srcApp) srcApp = isImg ? 'Image' : 'Clipboard';

@@ -369,8 +369,8 @@ document.addEventListener('keydown', (e) => {
         lastAnchorIndex = selectedIndex;
       }
       if (typeof syncSelectedIds === 'function') syncSelectedIds();
-      if (typeof renderVirtualWindow === 'function') renderVirtualWindow();
-      else if (typeof renderList === 'function') renderList();
+      // Selection-only change: patch the visible rows instead of rebuilding the window.
+      syncSelectionDom();
       return;
     }
 
@@ -420,7 +420,8 @@ document.addEventListener('keydown', (e) => {
     }
     if (typeof syncSelectedIds === 'function') syncSelectedIds();
     if (typeof syncLivePreview === 'function') syncLivePreview();
-    if (typeof renderVirtualWindow === 'function') renderVirtualWindow();
+    // Selection-only change: patch the visible rows instead of rebuilding the window.
+    syncSelectionDom();
   } else if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B') && !e.shiftKey && !isInputActive && !isModalOrSettingsOpen) {
     // Ctrl + B: Toggle Pin to Top (Sticky Zone)
     e.preventDefault();

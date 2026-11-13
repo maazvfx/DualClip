@@ -142,6 +142,9 @@ global.getEffectiveViewMode = () => htmlAttrs['data-layout-preset'];
 // reset between checks instead.
 function loadUi() {
   vm.runInThisContext(
+    fs.readFileSync(path.join(REPO, 'ui', 'js', 'core', 'namespace.js'), 'utf8'),
+    { filename: 'namespace.js' });
+  vm.runInThisContext(
     fs.readFileSync(path.join(REPO, 'ui', 'js', 'settings', 'settings-appearance.js'), 'utf8'),
     { filename: 'settings-appearance.js' });
   vm.runInThisContext(
@@ -210,10 +213,10 @@ const switchDoesNotThrow = () => check(
 );
 
 // --- Part B: each mode applies its own window size -------------------------
-// Presets: standard 970x730, compact 360x260 (Large mode removed).
+// Presets: standard 780x580, compact 300x240 (Large mode removed).
 const EXPECTED_SIZE = {
-  standard: [970, 730],
-  compact: [360, 260]
+  standard: [780, 580],
+  compact: [300, 240]
 };
 
 const sizePerMode = () => check(

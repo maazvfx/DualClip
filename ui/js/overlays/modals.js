@@ -1586,8 +1586,8 @@ window.getTagStats = getTagStats;
           const openModals = Array.from(document.querySelectorAll('.modal-overlay')).filter(mEl => mEl && mEl.style && mEl.style.display === 'flex');
           if (openModals.length === 0 && window.__compactModalExpanded) {
             window.__compactModalExpanded = false;
-            const restoreW = window.__compactPreModalSize && window.__compactPreModalSize.w ? window.__compactPreModalSize.w : 360;
-            const restoreH = window.__compactPreModalSize && window.__compactPreModalSize.h ? window.__compactPreModalSize.h : 260;
+            const restoreW = window.__compactPreModalSize && window.__compactPreModalSize.w ? window.__compactPreModalSize.w : 300;
+            const restoreH = window.__compactPreModalSize && window.__compactPreModalSize.h ? window.__compactPreModalSize.h : 240;
             window.__compactPreModalSize = null;
             if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
               // persist=true: the restore returns the window to the user's preset size.

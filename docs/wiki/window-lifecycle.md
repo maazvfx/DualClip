@@ -17,7 +17,7 @@
 
 | Preset | Size |
 | :--- | :--- |
-| Standard (`default`, `large`, `expanded`) | `970 × 730` |
+| Standard (`default`, `large`, `expanded`) | `780 × 580` |
 | Compact | `360 × 260` |
 
 Compact is `360 × 260`, **not** `380 × 580` as earlier revisions of this page claimed. `Large` mode was removed; `ResetSizeFor` falls back to Standard for any unrecognized or null layout (`WindowSizePolicy.cs:54-61`).
@@ -29,10 +29,10 @@ Compact is `360 × 260`, **not** `380 × 580` as earlier revisions of this page 
 `WindowSizePolicy.Resolve` decides bounds **before the window is revealed**, in this order:
 
 1. **`RememberWindowSize` ON** → the persisted `WindowWidth`/`WindowHeight` always win (an explicit user choice to keep a size).
-2. **`RememberWindowSize` OFF** → the frontend's `LastWindowWidth`/`LastWindowHeight` mirror wins, so a Compact summon appears at Compact dimensions on the first frame. A `0`/unknown mirror falls back to `970 × 730`.
+2. **`RememberWindowSize` OFF** → the frontend's `LastWindowWidth`/`LastWindowHeight` mirror wins, so a Compact summon appears at Compact dimensions on the first frame. A `0`/unknown mirror falls back to `780 × 580`.
 3. The result is clamped to the target display's working area, never below the app minimum.
 
-This ordering is the fix for the Compact summon flicker: waiting for an `onWindowShow` round-trip made the window appear at `970 × 730` before shrinking to `360 × 260`. Covered by `WindowSizePolicyTests`.
+This ordering is the fix for the Compact summon flicker: waiting for an `onWindowShow` round-trip made the window appear at `780 × 580` before shrinking to `300 × 240`. Covered by `WindowSizePolicyTests`.
 
 ---
 
@@ -72,7 +72,7 @@ Morph transitions between sizes run over `MorphDurationMs = 180ms` (`MainForm.cs
 ## 🧪 Invariant Tests
 - `WindowSizePolicyTests` — size resolution and layout-aware reset.
 - `WindowPlacementTests` — multi-monitor, taskbar offsets, mixed DPI, screen clamps.
-- `GifCaptureTests` — asserts the `970`/`730` constants in both the policy and the JS preset.
+- `GifCaptureTests` — asserts the `780`/`580` constants in both the policy and the JS preset.
 - `CompactAndSearchInteractionTests` — compact expand/collapse.
 
 See [testing-matrix.md](testing-matrix.md).

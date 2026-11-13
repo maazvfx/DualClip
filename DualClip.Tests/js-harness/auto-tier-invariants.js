@@ -102,15 +102,15 @@ const textClip = (text) => ({ is_image: false, text_content: text, preview: text
 // Shim geometry is fixed: usable width = 680 - 120 = 560, avg char = 7.6,
 // so charsPerLine = floor(560 / 7.6) = 73. A 100-char clip wraps to 2 lines.
 const tier1Clip = textClip('short note');
-const tier2Clip = textClip('x'.repeat(100));
-const tier3Clip = textClip('y'.repeat(300));
+const tier2Clip = textClip('first line\nsecond line');
+const tier3Clip = textClip('one\ntwo\nthree');
 const clipsByTier = { 1: tier1Clip, 2: tier2Clip, 3: tier3Clip };
 
 const tierOf = (clip) => getAdaptiveTier(clip);
 
-const longParagraph = () => check(
-  'adaptive_tier_long_text_is_tier_3',
-  async () => { assertEq(tierOf(tier3Clip), 3, '300-char paragraph'); }
+const longSingleLine = () => check(
+  'adaptive_tier_long_single_line_stays_tier_1',
+  async () => { assertEq(tierOf(textClip('y'.repeat(300))), 1, '300-char single-line paragraph'); }
 );
 
 const multiNewline = () => check(
@@ -132,7 +132,7 @@ const shortAndEmpty = () => check(
 
 const mediumIsTier2 = () => check(
   'adaptive_tier_medium_text_is_tier_2',
-  async () => { assertEq(tierOf(tier2Clip), 2, '100-char text at 73 chars/line'); }
+  async () => { assertEq(tierOf(textClip('first line\nsecond line')), 2, 'two-line text'); }
 );
 
 // --- Part B: dense contract -------------------------------------------------
@@ -211,7 +211,7 @@ const tierClampsSane = () => check(
 );
 
 (async () => {
-  await longParagraph();
+  await longSingleLine();
   await multiNewline();
   await shortAndEmpty();
   await mediumIsTier2();
