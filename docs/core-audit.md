@@ -1,0 +1,182 @@
+# Core audit — 14 Nov 2026
+
+Scope: only the core experience (clipboard list, window size/layout, search, shortcuts, list settings) and the safety of the virtual-list/caching layer.
+Method: read the live code, ran every JS invariant harness, ran the .NET suite, built Debug and Release. No code was changed for this note; each item names the file and line to fix.
+
+Status of area 1 (clipboard list core): verified and already committed (`0bc76dc` fix, `5e2cfc8` regression test). No open bug there.
+
+## Summary
+
+| ID | Severity | Area | One-line symptom |
+|----|----------|------|------------------|
+| A2-1 | Medium | Window size | Switching to Compact while zoomed produces a wrong-size window that then sticks |
+| A2-2 | Medium | Window size | Every app-driven resize is saved as the user's "custom" size, overriding presets |
+| A2-3 | Low | Window size | Legacy preset names ignore the saved custom Standard size |
+| A3-1 | High | Search | Pressing Enter while a search is settling pastes a clip that does not match the query |
+| A3-2 | Medium | Search | A query with zero hits can be saved as a recent search |
+| A3-3 | Low | Search | Comment says 280 ms live search; code fires every 50 ms |
+| A4-1 | Medium | Shortcuts | Shift+Home/End can put a phantom `-1` into the selection |
+| A4-2 | Low | Shortcuts | Page Up/Down step uses a hard-coded 48 px row |
+| A4-3 | Medium | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
+| A4-4 | Low | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
+| A4-5 | Medium | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
+| A5-1 | High | List settings | Changing Label Style does not change the list until something else re-renders |
+| A5-2 | Medium | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
+| A5-3 | Medium | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
+| A5-4 | Low | List settings | Clip-details preference reads the stored layout preset, not the live one |
+| A6-1 | Medium | Caching/virtual list | One render path can paint against a hidden zero-height list |
+| A6-2 | Low | Caching | A boolean setting is read as `'true'` while its schema writes `'1'` |
+| T-1 | Medium | Tests | Two harnesses fail on stale expectations (they fail before recent work too) |
+| B-1 | Info | Build | Release copy blocked while the app is running |
+
+## Area 2 — window size and layout
+
+### A2-1 (Medium) Mode switch sizes the window before it resets the zoom
+
+`changeQuickViewLayoutPreset` applies the window size first (`ui/js/settings/quick-view-menu.js:203`) and resets zoom afterwards (`:235`). `applyWindowSizePreset` multiplies the preset by the current zoom (`ui/js/settings/settings-appearance.js:128-130`).
+
+So switching Standard → Compact while the user is at 125% gives `300 × 1.25 = 375` px wide compact window, even though the same switch then sets zoom back to 100%. The window is one step too large and content is no longer scaled to match.
+
+Worse, the resize listener then persists that accidental size (A2-2), so compact stays oversized across restarts.
+
+Fix: set zoom before applying the size in `changeQuickViewLayoutPreset`, or pass an explicit zoom into `applyWindowSizePreset` instead of reading the module variable.
+
+### A2-2 (Medium) App-driven resizes are saved as user custom sizes
+
+`ui/js/list/actions.js:1306-1316` (drag resize end) and `:1345-1360` (debounced `resize` listener) write `window.innerWidth/innerHeight` into `dualclip_<layout>_width/height` on every resize, including preset changes and display clamping.
+
+`applyWindowSizePreset` prefers those saved values whenever they are at or above the minimum (`ui/js/settings/settings-appearance.js:114-123`). Consequences:
+
+- After one mode switch, the preset can no longer return to its intended size.
+- A large custom size is silently shrunk to the working area on a small screen, and the shrunk size becomes permanent.
+
+Fix: only persist sizes that come from a user gesture (drag handle end, or a resize the app did not initiate), and keep the preset base intact.
+
+### A2-3 (Low) Legacy preset aliases skip the saved custom size
+
+`ui/js/settings/settings-appearance.js:125` maps `medium/tall/wide/ultrawide` to `default` only after the saved-size branch has already been skipped, so a legacy value opens at the base 780×580 rather than the user's saved Standard size. Harmless for new installs, wrong for upgraded ones.
+
+## Area 3 — search and filters
+
+### A3-1 (High) Stale rows stay active while the backend search is pending
+
+`ui/js/list/filters-search.js:893` deliberately keeps the previous rows when the local list has zero matches and the backend query has not answered yet.
+
+That prevents a blank flash, but the kept rows are still fully interactive:
+
+- Enter pastes the top stale clip (it does not match what is typed).
+- Space opens it in QuickLook.
+- Ctrl+C copies it.
+- The selection shown is not a search result.
+
+Since the debounce is 50 ms plus backend time, this is a real window on every keystroke that zeroes out.
+
+Fix: keep the rows for visual continuity but mark the list "searching" and short-circuit paste/copy/QuickLook for that moment, or show the empty state and only keep the previous rows dimmed and inert.
+
+### A3-2 (Medium) A zero-hit query can be saved as a recent search
+
+The 2 s recent-search capture checks only `clips.length > 0` (`ui/js/list/filters-search.js:1207`). Because of A3-1, that array can hold retained stale rows, so the guard passes for a query that matched nothing — exactly the case the comment above it says must be skipped.
+
+Fix: gate on "the backend answered this exact query" (the same `_lastBackendQuery` check that `applyFilters` already uses) plus a non-zero match count.
+
+### A3-3 (Low) Comment and code disagree on the live-search delay
+
+`ui/js/list/filters-search.js:1201` says 280 ms; the timer above it is 50 ms. The sequence guard prevents out-of-order results, so this is documentation drift and backend chatter, not a correctness bug.
+
+## Area 4 — keyboard shortcuts
+
+### A4-1 (Medium) Shift-extend can select index `-1`
+
+`lastAnchorIndex` becomes `-1` when the list is empty (`ui/js/keyboard.js:717-722`). The extend branches compute `Math.min(lastAnchorIndex, selectedIndex)` (`:730`, `:767`, `:789`) and then add every index in that range, so `-1` enters `selectedIndices` whenever the first shift-extend happens before a normal move resets the anchor.
+
+Downstream, `clips[-1]` is `undefined`; delete/paste paths then compute anchors from `-1`.
+
+Fix: clamp the start at 0 (`Math.max(0, Math.min(...))`) in all three extend branches.
+
+### A4-2 (Low) Page step ignores real row heights
+
+`ui/js/keyboard.js:783` assumes 48 px rows. Dense, card, and image rows are 65–101 px (see `getThumbRowHeight`), so Page Up/Down moves the wrong number of clips depending on settings.
+
+Fix: derive the step from the measured height of the first visible row.
+
+### A4-3 (Medium) Copying an all-image multi-selection is a silent no-op
+
+`ui/js/keyboard.js:809` filters out images and joins the rest. If every selected clip is an image, `joined` is empty, nothing is copied, and no message is shown — the read path even skips the "images skipped" toast because that toast only covers the mixed case.
+
+Fix: when the result is empty, show the existing "images skipped" toast (or route to image copy).
+
+### A4-4 (Low) Type-to-search ignores the caret
+
+`ui/js/keyboard.js:1064-1074` appends `e.key` to `searchInput.value`. With text already present and the caret in the middle, the character lands at the end. Minor, but it makes correcting a typed query feel broken.
+
+### A4-5 (Medium) Ctrl+1–9 treats any selection as a multi-selection
+
+`const isMulti = selectedIndices.size > 0` (`ui/js/keyboard.js:910`) is always true when a row is selected, so the move applies to every index in the set. If the set is stale relative to the current filter (a known risk after filtering), clips the user never marked are moved to a collection.
+
+Fix: use the multi path only when the group is visibly selected (size > 1), otherwise move `selectedIndex`.
+
+## Area 5 — settings that change the list
+
+### A5-1 (High) Label Style change does not paint
+
+`changeLabelStyleSetting` calls `renderVirtualWindow()` (`ui/js/settings/settings-appearance.js:415-419`). Row markup reads a preference cache, `_cachedLabelStylePref` (`ui/js/list/render.js:1821`), which is refreshed only in `renderList` (`:855`). `renderVirtualWindow` (`:1166`) never refreshes it and never refreshes the height signature either.
+
+Result: switching Pill → Plain → Gray does not change the list until some other action triggers a full render (typing in search, reopening the window). Row heights also stay keyed to the old signature.
+
+Fix: call `refreshCachedPreferences()`, `refreshHeightSignature()`, and `pruneMeasuredHeights()` at the start of `renderVirtualWindow`, or route the label-style change through `renderList`.
+
+### A5-2 (Medium) Thumbnail size change does not re-render
+
+`setThumbSize` (`ui/js/settings/settings-appearance.js:460-472`) sets `data-thumb-size` and notifies the host, but never renders on the JS side. Image rows use a different height per size (`getThumbRowHeight`), so the list keeps the old heights until the next full render.
+
+Fix: call `renderList()` at the end, as the density and line-count setters already do.
+
+### A5-3 (Medium) The use-count badge setting is unreachable
+
+`ui/js/list/render.js:341` reads `dualclip_show_use_count_badge`, and `ui/js/settings/settings-core.js:106-108` tries to sync an element with id `stShowUseCountBadgeToggle`. A full search of `ui/` finds no writer for the key and no element with that id. The badge branch at `render.js:1895` can therefore never turn on.
+
+Fix: either restore the toggle element and a setter (through `setSetting`) or delete the read path so the dead feature stops implying a control exists.
+
+### A5-4 (Low) Clip-details preference uses the wrong source of truth on one line
+
+`changeClipDetailsSetting` (`ui/js/settings/quick-view-menu.js:107`) decides whether to save the value as the Standard preference using `localStorage.dualclip_layout_preset`, while the very next line resolves the layout from the live `data-layout-preset` attribute. During boot these can disagree, and the Standard preference is then written from Compact.
+
+### A5-5 (Low) Density setter bypasses the shared cache
+
+`switchDensityPreview` (`ui/js/settings/settings-appearance.js:318`) writes localStorage directly without `invalidateSettingsReadCache`. It is safe today only because it calls `renderList`, which refreshes preferences; the same pattern in a future setter would serve a stale cached value for up to 1 s.
+
+## Area 6 — caching and virtual-list safety
+
+### A6-1 (Medium) One render path has no hidden-list guard
+
+`renderList` returns early when the Settings view is open or the list has zero height (`ui/js/list/render.js:846-851`). `renderVirtualWindow` has no such guard (`:1166`), yet several settings call it directly (label style, and the search clear path). While Settings is open the list is `display:none`, so the window can be computed against `clientHeight === 0`, writing a bogus total height and an empty pool before the real render on return.
+
+Fix: give `renderVirtualWindow` the same guard, or make sure only `renderList` is called while Settings is open.
+
+### A6-2 (Low) Boolean setting schema and reader disagree
+
+`SETTING_DEFAULTS` declares `dualclip_show_use_count_badge` as `bool` (`ui/js/core/settings-defaults.js:40`), which `setSetting` serializes as `'1'`. The reader compares to `'true'` (`ui/js/list/render.js:341`). Any future writer that uses the shared setter will store a value the reader cannot see. Pick one representation.
+
+## Test and build observations
+
+### T-1 (Medium) Two invariant harnesses fail on stale expectations
+
+- `ui-interaction-invariants.js` 18/19 — expects the localStorage key `dualclip_collapsed_groups`; the app now stores per-collection state in `dualclip_collapsed_groups_by_collection` (`ui/js/list/render.js:680-687`). Test needs updating, product is fine.
+- `ui-navigation-invariants.js` 12/13 — expects a zero-hit query to empty the list, but `filters-search.js:893` intentionally retains the previous rows while the backend answers. The test never simulates the backend response. This is the same behaviour as A3-1; if A3-1 is fixed, this expectation should be rewritten against the new rule.
+
+Both fail identically at `0bc76dc^` in a clean worktree, so they are not caused by recent work.
+
+All other harnesses pass: virtual rebuild 8/8, ui-bulk 9/9, auto-tier 6/6, mode switch 8/8, pagination 7/7, group count 6/6, rpc bridge 7/7, about links 9/9.
+
+### B-1 (Info) Release build blocked by the running app
+
+`dotnet build -c Release` cannot copy `DualClip.exe` while the app is running (PID 14468 during this audit). Compiling to a temporary output directory succeeds with 0 warnings and 0 errors. Close the app before rebuilding the desktop binary.
+
+## Suggested order of work
+
+1. A5-1 and A5-2 — two core settings that visibly do nothing; both are small, contained fixes.
+2. A3-1 — the only issue here that can paste the wrong content into another app.
+3. A2-1 then A2-2 — the size chain that makes Compact wrong and then permanent.
+4. A4-1, A4-5, A4-3 — selection and copy correctness in the shortcut router.
+5. A6-1, A5-3, and the remaining low items as cleanup.
+6. Update the two stale harnesses (T-1) alongside whichever fix touches them.
