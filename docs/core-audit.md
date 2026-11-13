@@ -10,23 +10,23 @@ Status of area 1 (clipboard list core): verified and already committed (`0bc76dc
 | ID | Severity | Area | One-line symptom |
 |----|----------|------|------------------|
 | A2-1 | Medium | Window size | Switching to Compact while zoomed produces a wrong-size window that then sticks |
-| A2-2 | Medium | Window size | Every app-driven resize is saved as the user's "custom" size, overriding presets |
+| A2-2 | Fixed | Window size | Every app-driven resize is saved as the user's "custom" size, overriding presets |
 | A2-3 | Low | Window size | Legacy preset names ignore the saved custom Standard size |
 | A3-1 | High | Search | Pressing Enter while a search is settling pastes a clip that does not match the query |
 | A3-2 | Medium | Search | A query with zero hits can be saved as a recent search |
 | A3-3 | Low | Search | Comment says 280 ms live search; code fires every 50 ms |
 | A4-1 | Medium | Shortcuts | Shift+Home/End can put a phantom `-1` into the selection |
-| A4-2 | Low | Shortcuts | Page Up/Down step uses a hard-coded 48 px row |
+| A4-2 | Fixed | Shortcuts | Page Up/Down step uses a hard-coded 48 px row |
 | A4-3 | Medium | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
 | A4-4 | Low | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
 | A4-5 | Medium | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
 | A5-1 | Resolved | List settings | The tag-style setting was removed; chips are always Blue Accent Pill |
 | A5-2 | Medium | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
-| A5-3 | Medium | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
+| A5-3 | Fixed | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
 | A5-4 | Low | List settings | Clip-details preference reads the stored layout preset, not the live one |
 | A6-1 | Medium | Caching/virtual list | One render path can paint against a hidden zero-height list |
-| A6-2 | Low | Caching | A boolean setting is read as `'true'` while its schema writes `'1'` |
-| T-1 | Medium | Tests | Two harnesses fail on stale expectations (they fail before recent work too) |
+| A6-2 | Fixed | Caching | A boolean setting is read as `'true'` while its schema writes `'1'` |
+| T-1 | Fixed | Tests | Two harnesses fail on stale expectations (they fail before recent work too) |
 | B-1 | Info | Build | Release copy blocked while the app is running |
 
 ## Area 2 — window size and layout
@@ -209,5 +209,18 @@ the edited JS files. Fixes applied:
 - **A2-1** `quick-view-menu.js`: the target zoom is applied before the window size, so
   switching mode while zoomed no longer produces an oversized window.
 
-Still open: A2-2 (resize persistence), A2-3 (legacy alias), A4-2 (page step), A4-4
-(caret), A5-3/A6-2 (dead use-count badge), T-1 (two stale harnesses).
+- **A2-2** `settings-appearance.js` + `list/actions.js`: an app-initiated resize sets
+  `window._suppressResizePersistenceUntil` (1.5 s after a preset switch, 2 s after boot),
+  and the debounced resize listener skips saving inside that window. Only a drag-resize
+  end still writes a custom size.
+- **A4-2** `keyboard.js`: Page Up/Down measures the first rendered row (falling back to
+  `getThumbRowHeight`, then 48 px) instead of assuming 48 px.
+- **A5-3 / A6-2** The paste-count badge is reachable again: a "Paste Count Badge" row in
+  Appearance writes through `setSetting` (bool -> `1`/`0`), and both readers now accept
+  `1` and `true`, so the toggle and the row can never disagree. Toggling re-renders.
+- **T-1** Both harnesses updated: `ui-interaction` checks
+  `dualclip_collapsed_groups_by_collection`; `ui-navigation` now documents the stale-row
+  rule (rows retained while the backend is pending, list empty once it answers).
+  `ui-navigation` is 13/13 and `ui-interaction` is 19/19.
+
+Still open: A2-3 (legacy alias), A4-4 (caret).

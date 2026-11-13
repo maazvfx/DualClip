@@ -254,7 +254,19 @@ const incrementalSearchNarrows = () => check(
     assertIds(setQuery('alpha'), [1, 3, 4], 'query "alpha"');
     assertIds(setQuery('alpha retro'), [3], 'narrowed query "alpha retro"');
     assertIds(setQuery('gamma'), [5], 'query "gamma"');
-    assertIds(setQuery('zzz-no-match'), [], 'query with no hits');
+    // A query with no local match keeps the previous rows on screen while the backend
+    // is still answering, but marks them stale so Enter/Space/Ctrl+C/Delete ignore them.
+    assertIds(setQuery('zzz-no-match'), [5], 'pending zero-hit query retains previous rows');
+    assertEq(global.isSearchResultsStale(), true, 'retained rows are flagged stale');
+    // Once the backend answers this exact query, the retained rows are replaced by the
+    // real (empty) result and the stale flag clears.
+    // Emulate the backend answering: it replaces allClips with the real (empty) result
+    // and records the query it answered.
+    global.window._lastBackendQuery = 'zzz-no-match';
+    global.allClips = [];
+    global.applyFilters();
+    assertIds(global.clips.map((c) => c.id), [], 'backend-answered zero-hit query empties the list');
+    assertEq(global.isSearchResultsStale(), false, 'stale flag clears after the backend answers');
   }
 );
 

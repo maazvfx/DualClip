@@ -498,6 +498,7 @@ const SETTINGS_SEARCH_INDEX = [
   { id: 'row_theme_mode', tab: 'theme', label: 'Theme', desc: 'Match your Windows system settings or lock to Light or Dark', keywords: 'theme dark light system mode appearance style color' },
   { id: 'row_visual_style', tab: 'theme', label: 'Visual Style', desc: 'Choose the look, contrast, and accent style of the window', keywords: 'visual style modern slate oled black frosted glass indigo design' },
   { id: 'row_zebra', tab: 'theme', label: 'Alternating Row Colors', desc: 'Alternating row background patterns for high density reading', keywords: 'zebra striping pattern alternating row subtle slate depth' },
+  { id: 'row_show_use_count_badge', tab: 'theme', label: 'Paste Count Badge', desc: 'Show how many times a clip has been pasted on its row', keywords: 'paste count usage badge times used frequency counter row' },
   { id: 'row_clip_details', tab: 'theme', label: 'Clip Details', desc: 'Choose which information appears on clip cards (source app, time, or none)', keywords: 'clip details source app icon name time hidden metadata' },
   { id: 'row_preview_font', tab: 'theme', label: 'Preview Font', desc: 'Choose the font family used for the large preview popover', keywords: 'preview font typography monospace code serif sans inter font family' },
   { id: 'row_line_display', tab: 'theme', label: 'Lines Per Clip', desc: 'Controls maximum visible text lines per clip before truncating', keywords: 'lines per clip line clamp limit truncate text rows auto 1 2 3' },

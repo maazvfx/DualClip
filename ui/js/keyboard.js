@@ -781,11 +781,21 @@ document.addEventListener('keydown', (e) => {
     if (typeof scrollIndexIntoView === 'function') scrollIndexIntoView(selectedIndex);
   } else if ((e.key === 'PageDown' || e.key === 'PageUp') && !isInputActive && !isModalOrSettingsOpen && clips && clips.length > 0) {
     e.preventDefault();
-    // Viewport-aware step: visible rows (min 1), not a hard-coded 8.
+    // Viewport-aware step: page by the rows actually on screen. Row height varies
+    // with density, preview size and details (48-101 px), so measure the first row
+    // instead of assuming one fixed height.
     let step = 8;
     try {
       const listCont = document.getElementById('listContainer');
-      const rowH = 48;
+      let rowH = 0;
+      try {
+        const firstRow = listCont && listCont.querySelector ? listCont.querySelector('.clip-row') : null;
+        rowH = firstRow && firstRow.getBoundingClientRect ? firstRow.getBoundingClientRect().height : 0;
+      } catch (_) { rowH = 0; }
+      if (!(rowH > 0) && typeof getThumbRowHeight === 'function') {
+        try { rowH = getThumbRowHeight(); } catch (_) { rowH = 0; }
+      }
+      if (!(rowH > 0)) rowH = 48;
       if (listCont && listCont.clientHeight > 0) step = Math.max(1, Math.floor(listCont.clientHeight / rowH));
     } catch (_) {}
     selectedIndex = e.key === 'PageDown' ? Math.min(selectedIndex + step, clips.length - 1) : Math.max(selectedIndex - step, 0);

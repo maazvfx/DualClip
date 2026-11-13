@@ -500,10 +500,16 @@ const groupCollapsePersists = () => check(
     reset();
     global.toggleGroupCollapse('today');
     assertEq(global.collapsedGroups.today, true, 'collapsed after first toggle');
-    assertEq(JSON.parse(storage.get('dualclip_collapsed_groups')).today, true, 'persisted collapse');
+    // Collapse state is stored per collection (dualclip_collapsed_groups_by_collection);
+    // the flat dualclip_collapsed_groups key is no longer written.
+    const collapsedStore = JSON.parse(storage.get('dualclip_collapsed_groups_by_collection'));
+    const collapsedForCollection = collapsedStore.all || collapsedStore[Object.keys(collapsedStore)[0]] || {};
+    assertEq(collapsedForCollection.today, true, 'persisted collapse');
     global.toggleGroupCollapse('today');
     assertEq(global.collapsedGroups.today, false, 'expanded after second toggle');
-    assertEq(JSON.parse(storage.get('dualclip_collapsed_groups')).today, false, 'persisted expand');
+    const expandedStore = JSON.parse(storage.get('dualclip_collapsed_groups_by_collection'));
+    const expandedForCollection = expandedStore.all || expandedStore[Object.keys(expandedStore)[0]] || {};
+    assertEq(expandedForCollection.today, false, 'persisted expand');
   }
 );
 

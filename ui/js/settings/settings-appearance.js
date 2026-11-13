@@ -137,6 +137,12 @@ function applyWindowSizePreset(preset, animate = false) {
     try { window.__deferredSizePreset = canonicalVal; } catch(e) {}
   }
 
+  // A resize the app asks for is not the user's custom size. Suppress the window
+  // resize listener's save for a moment, otherwise a preset switch (or the host
+  // clamping to the working area) overwrites the saved custom size and the preset
+  // can never return to its intended dimensions.
+  try { window._suppressResizePersistenceUntil = Date.now() + 1500; } catch (e) {}
+
   if (!inSettingsView && window.pywebview && window.pywebview.api) {
     if (typeof window.pywebview.api.set_window_size === 'function') {
       window.pywebview.api.set_window_size(targetW, targetH, animate === true);
@@ -256,6 +262,30 @@ function toggleZebraSetting(el) {
   changeZebraStyle(next);
 }
 window.toggleZebraSetting = toggleZebraSetting;
+
+// Paste-count badge. The row markup and the render cache already existed but no
+// control was ever on the page, so the badge could not be turned on. Writes go
+// through the shared setter (bool -> '1'/'0') so the reader and the schema agree.
+function isUseCountBadgeEnabled() {
+  try {
+    const val = localStorage.getItem('dualclip_show_use_count_badge');
+    return val === '1' || val === 'true';
+  } catch (e) { return false; }
+}
+
+function toggleShowUseCountBadgeSetting(el) {
+  const willBeOn = el ? !el.classList.contains('on') : !isUseCountBadgeEnabled();
+  if (el) el.classList.toggle('on', willBeOn);
+  try {
+    if (typeof setSetting === 'function') setSetting('dualclip_show_use_count_badge', willBeOn);
+    else localStorage.setItem('dualclip_show_use_count_badge', willBeOn ? '1' : '0');
+  } catch (e) {}
+  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_show_use_count_badge'); } catch (e) {}
+  // Row markup changes with the setting, so a full render is required.
+  try { if (typeof renderList === 'function') renderList(); } catch (e) {}
+  if (typeof notifySettingSaved === 'function') notifySettingSaved('row_show_use_count_badge');
+}
+window.toggleShowUseCountBadgeSetting = toggleShowUseCountBadgeSetting;
 
 
 

@@ -337,7 +337,9 @@ function renderReadSetting(key, ttlMs) {
 
 function refreshCachedPreferences() {
   try {
-    _cachedUseCountBadgePref = renderReadSetting('dualclip_show_use_count_badge', 1000) === 'true';
+    // setSetting() serialises booleans as '1'/'0'; 'true' is kept for older/manual values.
+    const badgePref = renderReadSetting('dualclip_show_use_count_badge', 1000);
+    _cachedUseCountBadgePref = badgePref === '1' || badgePref === 'true';
     _cachedQuickNumberPastePref = (typeof getQuickNumberPasteSetting === 'function')
       ? getQuickNumberPasteSetting()
       : (renderReadSetting('dualclip_quick_number_paste', 1000) === '1');
@@ -348,7 +350,7 @@ refreshCachedPreferences();
 try {
   window.addEventListener('storage', (e) => {
     if (e.key === 'dualclip_show_use_count_badge') {
-      _cachedUseCountBadgePref = e.newValue === 'true';
+      _cachedUseCountBadgePref = e.newValue === '1' || e.newValue === 'true';
     } else if (e.key === 'dualclip_quick_number_paste') {
       _cachedQuickNumberPastePref = e.newValue === '1';
     }

@@ -83,7 +83,14 @@ function syncSettingsUiFromStorage() {
     document.documentElement.setAttribute('data-app-source-display', savedAppSource);
     if (typeof syncUnifiedClipDetailsSelect === 'function') { try { syncUnifiedClipDetailsSelect(); } catch (e) {} }
 
-    const showCountBadge = localStorage.getItem('dualclip_show_use_count_badge') === 'true';
+    // The shared setter stores booleans as '1'/'0'; older or manual values may be
+    // 'true'. Accept both so the toggle never disagrees with the row's badge.
+    const showCountBadge = (() => {
+      try {
+        const val = localStorage.getItem('dualclip_show_use_count_badge');
+        return val === '1' || val === 'true';
+      } catch (e) { return false; }
+    })();
     const countBadgeTgl = document.getElementById('stShowUseCountBadgeToggle');
     if (countBadgeTgl) countBadgeTgl.classList.toggle('on', showCountBadge);
 

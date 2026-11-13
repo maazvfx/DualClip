@@ -1338,6 +1338,10 @@ function quickDeleteClip(event, idx) {
     attach();
   }
 
+  // Sizes at startup come from the host applying the saved preset and clamping it to
+  // the working area, not from the user dragging. Do not record those.
+  try { window._suppressResizePersistenceUntil = Date.now() + 2000; } catch (e) {}
+
   let resizeDebounceTimer = null;
   window.addEventListener('resize', function() {
     if (document.body && document.body.classList.contains('in-settings')) return;
@@ -1346,6 +1350,8 @@ function quickDeleteClip(event, idx) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (w < 300 || h < 240) return;
+      // Only a resize the user caused (drag handle) may overwrite the saved size.
+      if (Date.now() < (window._suppressResizePersistenceUntil || 0)) return;
       const layout = document.documentElement.getAttribute('data-layout-preset') || localStorage.getItem('dualclip_layout_preset') || 'standard';
       if (layout === 'compact') {
         localStorage.setItem('dualclip_compact_width', String(w));
