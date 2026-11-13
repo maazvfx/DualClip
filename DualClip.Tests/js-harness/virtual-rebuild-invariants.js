@@ -362,6 +362,27 @@ check('empty_list_needs_no_rebuild_for_selection', () => {
   assertEq(calls.patch, 0, 'patches on an empty list');
 });
 
+check('click_on_selected_row_keeps_multi_selection_for_drag', () => {
+  // Batch drag reads selectedIndices on pointerdown. If a plain click on a row
+  // that is already part of the group collapses the selection to that row, the
+  // drag can only ever carry one clip.
+  seed();
+  selectedIndices.clear();
+  selectedIndices.add(0);
+  selectedIndices.add(2);
+  global.renderVirtualWindow();
+  const row = pool().children.find((r) => r.getAttribute('data-idx') === '2');
+  assert(row, 'row 2 must be rendered');
+  row.onclick({ target: { closest: () => null }, ctrlKey: false, shiftKey: false, altKey: false });
+  assertEq(Array.from(selectedIndices).sort((a, b) => a - b), [0, 2], 'selection after clicking a selected row');
+  assertEq(selectedIndex, 2, 'selectedIndex follows the clicked row');
+
+  // A click on an unselected row still resets to that single row.
+  const other = pool().children.find((r) => r.getAttribute('data-idx') === '1');
+  other.onclick({ target: { closest: () => null }, ctrlKey: false, shiftKey: false, altKey: false });
+  assertEq(Array.from(selectedIndices), [1], 'selection after clicking an unselected row');
+});
+
 const failed = results.filter((r) => !r.ok).length;
 console.log('');
 console.log('SUMMARY ' + (results.length - failed) + '/' + results.length + ' invariants hold');
