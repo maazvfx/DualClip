@@ -1047,6 +1047,7 @@ async function executeSaveNickname() {
         ? clipObj.nickname.split(/[,，]/).map(t => t.trim()).filter(Boolean)
         : [];
       let finalNick = '';
+      let finalTags = [];
       if (currentTagBatchMode === 'add') {
         const lowerExisting = new Set(existingTags.map(t => t.toLowerCase()));
         const updated = [...existingTags];
@@ -1061,19 +1062,24 @@ async function executeSaveNickname() {
           }
         });
         finalNick = updated.join(', ');
+        finalTags = updated;
       } else {
         const toRemove = new Set(currentModalTags.map(t => t.toLowerCase()));
         const updated = existingTags.filter(t => !toRemove.has(t.toLowerCase()));
         finalNick = updated.join(', ');
+        finalTags = updated;
       }
       successCount++;
+      // The row renders chips from clip.tags first, so the local list must carry
+      // the new tags; otherwise the row keeps showing the pre-edit tags until a
+      // backend reload.
       if (Array.isArray(clips)) {
         const c = clips.find(x => x && x.id === clipId);
-        if (c) c.nickname = finalNick;
+        if (c) { c.nickname = finalNick; c.tags = finalTags.slice(); }
       }
       if (Array.isArray(allClips)) {
         const ac = allClips.find(x => x && x.id === clipId);
-        if (ac) ac.nickname = finalNick;
+        if (ac) { ac.nickname = finalNick; ac.tags = finalTags.slice(); }
       }
     }
   } else {
@@ -1092,13 +1098,15 @@ async function executeSaveNickname() {
     } else {
       successCount++;
     }
+    // Keep the local tag list in step with what the row paints (see the multi
+    // branch above): chips read clip.tags before falling back to the nickname.
     if (Array.isArray(clips)) {
       const c = clips.find(x => x && x.id === clipId);
-      if (c) c.nickname = finalNick;
+      if (c) { c.nickname = finalNick; c.tags = currentModalTags.slice(); }
     }
     if (Array.isArray(allClips)) {
       const ac = allClips.find(x => x && x.id === clipId);
-      if (ac) ac.nickname = finalNick;
+      if (ac) { ac.nickname = finalNick; ac.tags = currentModalTags.slice(); }
     }
   }
 
@@ -1145,11 +1153,11 @@ function executeClearNickname() {
     }
     if (Array.isArray(clips)) {
       const c = clips.find(x => x && x.id === clipId);
-      if (c) c.nickname = '';
+      if (c) { c.nickname = ''; c.tags = []; }
     }
     if (Array.isArray(allClips)) {
       const found = allClips.find(c => c && c.id === clipId);
-      if (found) found.nickname = '';
+      if (found) { found.nickname = ''; found.tags = []; }
     }
   });
   if (typeof renderList === 'function') renderList();
@@ -1327,11 +1335,18 @@ async function renameTagEverywhere(oldTag, clipIds) {
   for (const cid of clipIds) {
     const clipObj = (Array.isArray(allClips) && allClips.find(c => c && c.id === cid)) ||
                     (Array.isArray(clips) && clips.find(c => c && c.id === cid));
-    if (clipObj && clipObj.nickname) {
-      let tags = clipObj.nickname.split(/[,，]/).map(t => t.trim()).filter(Boolean);
-      tags = tags.map(t => t.toLowerCase() === oldLower ? cleanNew : t);
-      const unique = Array.from(new Set(tags));
-      clipObj.nickname = unique.join(', ');
+    if (clipObj) {
+      // Work from the real tag list when there is one; the nickname is only the
+      // legacy mirror. Both must be rewritten, or the row keeps painting the old chip.
+      const eff = (Array.isArray(clipObj.tags) && clipObj.tags.length > 0)
+        ? clipObj.tags.slice()
+        : (clipObj.nickname ? clipObj.nickname.split(/[,，]/).map(t => t.trim()).filter(Boolean) : []);
+      if (eff.length > 0) {
+        const tags = eff.map(t => String(t).toLowerCase() === oldLower ? cleanNew : t);
+        const unique = Array.from(new Set(tags));
+        clipObj.tags = unique.slice();
+        clipObj.nickname = unique.join(', ');
+      }
     }
   }
 
@@ -1362,10 +1377,15 @@ async function deleteTagEverywhere(tagToDelete, clipIds) {
   for (const cid of clipIds) {
     const clipObj = (Array.isArray(allClips) && allClips.find(c => c && c.id === cid)) ||
                     (Array.isArray(clips) && clips.find(c => c && c.id === cid));
-    if (clipObj && clipObj.nickname) {
-      let tags = clipObj.nickname.split(/[,，]/).map(t => t.trim()).filter(Boolean);
-      tags = tags.filter(t => t.toLowerCase() !== targetLower);
-      clipObj.nickname = tags.join(', ');
+    if (clipObj) {
+      const eff = (Array.isArray(clipObj.tags) && clipObj.tags.length > 0)
+        ? clipObj.tags.slice()
+        : (clipObj.nickname ? clipObj.nickname.split(/[,，]/).map(t => t.trim()).filter(Boolean) : []);
+      if (eff.length > 0) {
+        const tags = eff.filter(t => String(t).toLowerCase() !== targetLower);
+        clipObj.tags = tags.slice();
+        clipObj.nickname = tags.join(', ');
+      }
     }
   }
 
