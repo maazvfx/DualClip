@@ -182,10 +182,13 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
     } catch (_) {}
   }
 
-  // Macro bundle (prototype parity): one preset drives density + window + lines + meta + thumbs + zoom
+  // Macro bundle (prototype parity): one preset drives density + window + lines + meta + thumbs.
+  // Zoom is deliberately NOT part of the bundle — it is the user's own display preference
+  // (Settings > Main Display Zoom) and must survive Compact/Standard switches, exactly like
+  // line display, thumb size and clip details already do (TASK-002).
   const bundles = {
-    standard: { density: 'default', windowSize: 'default', lines: 'auto', meta: 'app-time', thumb: 'sm', zoom: '100' },
-    compact: { density: 'dense', windowSize: 'compact', lines: '1', meta: 'hidden', thumb: 'sm', zoom: '100' }
+    standard: { density: 'default', windowSize: 'default', lines: 'auto', meta: 'app-time', thumb: 'sm' },
+    compact: { density: 'dense', windowSize: 'compact', lines: '1', meta: 'hidden', thumb: 'sm' }
   };
   const b = bundles[value] || bundles.standard;
   // Line density is decoupled from mode switching (TASK-002): the user's line
@@ -203,9 +206,15 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
     }, 220);
   }
   // Zoom first, then size: applyWindowSizePreset multiplies the preset by the
-  // current zoom, so sizing first while zoomed (e.g. 125%) produced an oversized
-  // window even though this same switch resets zoom to 100%.
-  try { if (typeof changeZoomSetting === 'function') changeZoomSetting(b.zoom, false); } catch (eZoom) {}
+  // current zoom, so sizing before the scale is known produces a window that no
+  // longer matches the content. Re-apply the stored level (not 100%) so a user at
+  // 125% keeps 125% and still gets a correctly sized window.
+  let targetZoom = '100';
+  try {
+    targetZoom = localStorage.getItem('dualclip_zoom') || '100';
+    if (!['100', '110', '125'].includes(targetZoom)) targetZoom = '100';
+  } catch (_) {}
+  try { if (typeof changeZoomSetting === 'function') changeZoomSetting(targetZoom, false); } catch (eZoom) {}
   try {
     if (typeof applyQuickViewWindowSize === 'function') applyQuickViewWindowSize(b.windowSize, animate === true);
     else if (typeof window.applyWindowSizePreset === 'function') window.applyWindowSizePreset(b.windowSize, animate === true);

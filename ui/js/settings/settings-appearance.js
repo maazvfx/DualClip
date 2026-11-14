@@ -109,25 +109,28 @@ function applyWindowSizePreset(preset, animate = false) {
   else if (preset === 'expanded' || preset === 'large') canonicalVal = 'default';
 
   let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;
+  // A saved size is already a physical pixel measurement (it was captured from the
+  // live window), so it must not be scaled by zoom a second time.
+  let customW = false, customH = false;
   if (canonicalVal === 'compact') {
     w = DUALCLIP_WINDOW_SIZES.compact.width; h = DUALCLIP_WINDOW_SIZES.compact.height;
     const savedW = parseInt(localStorage.getItem('dualclip_compact_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_compact_height'), 10);
-    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) w = savedW;
-    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) h = savedH;
+    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
+    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
   } else if (canonicalVal === 'default') { w = DUALCLIP_WINDOW_SIZES.standard.width; h = DUALCLIP_WINDOW_SIZES.standard.height; }
   if (canonicalVal === 'default') {
     const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_standard_height'), 10);
-    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) w = savedW;
-    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) h = savedH;
+    if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
+    if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
   }
   else if (['medium', 'tall', 'wide', 'ultrawide'].includes(canonicalVal)) { canonicalVal = 'default'; }
   
   
   const zoom = typeof currentZoomLevel !== 'undefined' ? currentZoomLevel : 1.0;
-  const targetW = Math.round(w * zoom);
-  const targetH = Math.round(h * zoom);
+  const targetW = Math.round(w * (customW ? 1 : zoom));
+  const targetH = Math.round(h * (customH ? 1 : zoom));
   
   // Settings isolation: while the Settings view is open, never resize the
   // shared OS window — persist the choice and apply it on return to History.

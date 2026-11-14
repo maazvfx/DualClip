@@ -377,6 +377,52 @@ const settingsViewNotResized = () => check(
   }
 );
 
+// --- Part I: the user's zoom level survives a layout switch ----------------
+// The layout bundle used to write zoom back to 100% on every Compact/Standard
+// switch, silently discarding a preference that lives in its own Settings row.
+// The window preset must still be sized against the zoom actually in use.
+const zoomSurvivesModeSwitch = () => check(
+  'user_zoom_survives_mode_switch',
+  async () => {
+    const scales = { '100': 1.0, '110': 1.1, '125': 1.25 };
+    for (const level of Object.keys(scales)) {
+      for (const target of ['compact', 'standard']) {
+        reset();
+        storage.set('dualclip_zoom', level);
+        global.currentZoomLevel = scales[level];
+        changeQuickViewLayoutPreset(target, false, false);
+        assertEq(storage.get('dualclip_zoom'), level,
+          'zoom after switching to ' + target + ' (user had ' + level + ')');
+        assertEq(global.currentZoomLevel, scales[level],
+          'window-sizing zoom multiplier after switching to ' + target);
+        const call = lastRpc('set_window_size');
+        assert(call, target + ': expected a set_window_size RPC');
+        const [w, h] = EXPECTED_SIZE[target];
+        assertEq(call.args[0], Math.round(w * scales[level]), target + ' width at ' + level + '% zoom');
+        assertEq(call.args[1], Math.round(h * scales[level]), target + ' height at ' + level + '% zoom');
+      }
+    }
+  }
+);
+
+// --- Part J: a saved custom size is already physical pixels -----------------
+// It is captured from the live window, so zoom must not be applied a second time.
+const customSizeNotDoubleScaled = () => check(
+  'saved_custom_size_is_not_scaled_by_zoom',
+  async () => {
+    reset();
+    storage.set('dualclip_zoom', '125');
+    global.currentZoomLevel = 1.25;
+    storage.set('dualclip_standard_width', '900');
+    storage.set('dualclip_standard_height', '640');
+    changeQuickViewLayoutPreset('standard', false, false);
+    const call = lastRpc('set_window_size');
+    assert(call, 'expected a set_window_size RPC');
+    assertEq(call.args[0], 900, 'saved custom width');
+    assertEq(call.args[1], 640, 'saved custom height');
+  }
+);
+
 (async () => {
   await switchDoesNotThrow();
   await sizePerMode();
@@ -386,6 +432,8 @@ const settingsViewNotResized = () => check(
   await hydrateIsInert();
   await metaPerMode();
   await settingsViewNotResized();
+  await zoomSurvivesModeSwitch();
+  await customSizeNotDoubleScaled();
 
   const failed = results.filter((r) => !r.ok).length;
   console.log('');
