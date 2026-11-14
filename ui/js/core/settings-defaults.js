@@ -108,7 +108,8 @@ const SETTING_DEFAULTS = Object.freeze({
   // Internal State & Security Registers (audit S-P3)
   dualclip_deleted_collections: { def: '[]', type: 'string' },
   dualclip_colkey_migrated: { def: false, type: 'bool' },
-  dualclip_remote_links: { def: '[]', type: 'string' },
+  // Always stored as a JSON object of link kinds; the old '[]' default implied an array.
+  dualclip_remote_links: { def: '{}', type: 'string' },
   dualclip_suppress_in_fullscreen: { def: false, type: 'bool' },
   dualclip_used_marker: { def: '', type: 'string' }
 });

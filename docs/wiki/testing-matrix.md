@@ -24,6 +24,7 @@ Run from the repo root. These load real source via `vm.runInThisContext`, so a t
 | `mode-switch-invariants.js` | `changeQuickViewLayoutPreset()` for Standard / Compact / Expanded |
 | `pagination-invariants.js` | `loadNextClipPage()` index clamping and viewport chunking |
 | `about-links-invariants.js` | About, Website, and Tip links: fallback URLs, cached remote links, and the supporter prompt |
+| `virtual-rebuild-invariants.js` | Virtual list rebuild rule: a selection-only move patches rows in place, a viewport move rebuilds exactly once, both end in the same state as a fresh rebuild |
 
 Run one:
 ```powershell
@@ -100,6 +101,7 @@ dotnet test DualClip.Tests/DualClip.Tests.csproj
 | `ModeSwitchInvariantTests` | View-mode switch flow + RPC surface |
 | `GroupCountPaginationTests` | Group counts + pagination fixes |
 | `QuickNumberPasteTests` | Quick-number paste stepping |
+| `VirtualRebuildInvariantTests` | Virtual list rebuild vs. in-place patch (runs the real `render.js` in Node and counts rebuilds) |
 
 ### Hotkeys & security
 | Suite | Asserts |

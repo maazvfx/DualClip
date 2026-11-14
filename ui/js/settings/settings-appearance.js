@@ -102,14 +102,10 @@ window.toggleSoftSelection = toggleSoftenTintSetting;
 
 
 function applyWindowSizePreset(preset, animate = false) {
-  let canonicalVal = preset;
-  if (preset === 'normal') canonicalVal = 'default';
-  else if (preset === 'standard') canonicalVal = 'default';
-  // Legacy Large values fall back to Default (Large mode removed).
-  else if (preset === 'expanded' || preset === 'large') canonicalVal = 'default';
-  // A2-3: legacy aliases must be normalized BEFORE the size branches, otherwise
-  // they skipped the saved custom Standard size and opened at the base 780x580.
-  else if (['medium', 'tall', 'wide', 'ultrawide'].includes(preset)) canonicalVal = 'default';
+  // Only two layouts exist now (Large was removed). Every legacy alias
+  // (standard/normal/expanded/large/medium/tall/wide/ultrawide) means Standard, and it
+  // is normalized BEFORE the size branches so those aliases still use the saved size.
+  const canonicalVal = preset === 'compact' ? 'compact' : 'default';
 
   let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;
   // A saved size is already a physical pixel measurement (it was captured from the
@@ -121,19 +117,17 @@ function applyWindowSizePreset(preset, animate = false) {
     const savedH = parseInt(localStorage.getItem('dualclip_compact_height'), 10);
     if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
     if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
-  }
-  if (canonicalVal === 'default') {
+  } else {
     const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_standard_height'), 10);
     if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
     if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
   }
-  
-  
+
   const zoom = typeof currentZoomLevel !== 'undefined' ? currentZoomLevel : 1.0;
   const targetW = Math.round(w * (customW ? 1 : zoom));
   const targetH = Math.round(h * (customH ? 1 : zoom));
-  
+
   // Settings isolation: while the Settings view is open, never resize the
   // shared OS window — persist the choice and apply it on return to History.
   let inSettingsView = false;

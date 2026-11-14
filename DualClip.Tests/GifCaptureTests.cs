@@ -82,10 +82,11 @@ public class GifCaptureTests
 
         string appearance = UiFile(Path.Combine("js", "settings", "settings-appearance.js"));
         Assert.Contains("let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;", appearance);
-        // The duplicate default-branch assignment was removed as dead code; the real
-        // 780x580 sizing is pinned at runtime by mode-switch-invariants.js
+        // The duplicate default-branch assignment was removed as dead code, so the only
+        // remaining branch must read the saved Standard size; the real 780x580 sizing is
+        // pinned at runtime by mode-switch-invariants.js
         // (each_mode_applies_its_documented_window_size).
-        Assert.Contains("if (canonicalVal === 'default') {", appearance);
+        Assert.Contains("const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);", appearance);
     }
 
     private static string UiFile(string relativePath)

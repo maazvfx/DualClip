@@ -74,8 +74,8 @@
 
 **Coverage highlights of the NEW `about-links-invariants.js`:** pins the full `openAboutLink` pipeline end-to-end — fallback URL via bridge, cached-remote-link override without blocking, `http` cached links ignored (https enforced), corrupted-JSON local cache safety, tip-vs-website supporter prompt arming, background fetch success/failure isolation, and the full `pywebview`-bridge fallback chain (chrome.webview → pywebview.api → window.open).
 
-**Previously identified blind spots (still valid, tracked):**
-- `mode-switch-invariants.js` pywebview stub returns `{ok:true}` without `details`, so the harness cannot see the `syncQuickViewMenuValues()` localStorage-stomp that reports "clip details revert on Compact→Standard" — the bug has been live-confirmed by the user; proposed fix in `ui/js/settings/quick-view-menu.js` lines 325–347 remains **NOT applied** (needs product decision; the bug is cosmetic-only, not data-loss).
+**Previously identified blind spots (updated 2026-11-15):**
+- The clip-details revert on Compact→Standard **has been fixed**: clip details, line display, thumb size and zoom are now preserved across layout switches by `changeQuickViewLayoutPreset`, and `mode-switch-invariants.js` pins that behaviour (11/11). The old note describing it as unfixed is obsolete.
 - Escape-hierarchy audit (Layer-1 transient sweep) remains analysis-only at the user's direction.
 
 ---
@@ -97,7 +97,7 @@
 
 **Edge findings worth noting for users:**
 - `SearchConstants.MaxClampedLimit = 500` — the search engine deliberately clamps any request to 500 rows; anything larger must page via `offset`. This is a **designed** performance guard, not a bug.
-- Preview-stomping / settings reconciliation bug (clip-details revert) remains the **one known user-visible issue**, tracked with a proposed fix in `quick-view-menu.js`.
+- Preview-stomping / settings reconciliation (clip-details revert) is fixed and pinned by the mode-switch harness; no known user-visible issue remains from this snapshot.
 
 ---
 
@@ -112,7 +112,7 @@
 
 ### 5.2 Config mismatch: `dualclip_remote_links` default is `'[]'` (array) but the code always stores a JSON object
 - A cosmetic inconsistency — `openAboutLink` never reads the value as an array; defaults are never consulted for this key.
-- Risk of a future maintainer assuming array shape. One-line fix: change `def: '[]'` → `def: '{}'` in `ui/js/core/settings-defaults.js:110`. **Deferred with a note; low priority.**
+- Risk of a future maintainer assuming array shape. **Fixed 15 Nov:** the default is now `'{}'` in `ui/js/core/settings-defaults.js`.
 
 ### 5.3 No fixes were forced into production code in this mission
 The verification revealed no test-blocking defects. All shipped fixes were additive tests/harnesses:
@@ -129,7 +129,7 @@ Total net-new tests: **21 executions across 3 files**, all green.
 
 **Recommended next steps (priority order):**
 1. **Decide** whether "admin-disabled about-links" is still a supported feature; either restore the `isDisabled` guard in `ui/js/settings/settings-shortcuts.js` or remove the concept from the remote links spec. Flip the pinned harness assertions if the guard returns.
-2. **Apply** the quick-view-menu preserve-guard fix (one-line, in `ui/js/settings/quick-view-menu.js` ~line 325–347) to eliminate the clip-details revert; extend `mode-switch-invariants.js` with a `details`-returning stub so the bug cannot come back silently.
-3. Change `dualclip_remote_links` default from `'[]'` → `'{}'` in `settings-defaults.js:110`.
+2. ~~Apply the quick-view-menu preserve-guard fix~~ — **done 15 Nov**: clip details, line display, thumb size and zoom all survive a layout switch, pinned by `mode-switch-invariants.js`.
+3. ~~Change `dualclip_remote_links` default from `'[]'` → `'{}'`~~ — **done 15 Nov** in `settings-defaults.js`.
 4. For public release of the Main repo: run the agreed squash plan before pushing public (Main's git history contains `C:\Users\Maaz\Documents\AgentSkills\…` strings in old commits; the tip itself is clean).
 5. Run `scripts/check-docs-freshness.ps1` after any doc edits (was passing clean pre-mission).

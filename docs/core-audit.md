@@ -12,20 +12,20 @@ Status of area 1 (clipboard list core): verified and already committed (`0bc76dc
 | A2-1 | Fixed | Window size | Switching layout reset the user's zoom to 100% |
 | A2-2 | Fixed | Window size | Every app-driven resize is saved as the user's "custom" size, overriding presets |
 | A2-3 | Fixed | Window size | Legacy preset names ignore the saved custom Standard size |
-| A3-1 | High | Search | Pressing Enter while a search is settling pastes a clip that does not match the query |
-| A3-2 | Medium | Search | A query with zero hits can be saved as a recent search |
-| A3-3 | Low | Search | Comment says 280 ms live search; code fires every 50 ms |
-| A4-1 | Medium | Shortcuts | Shift+Home/End can put a phantom `-1` into the selection |
+| A3-1 | Fixed | Search | Pressing Enter while a search is settling pastes a clip that does not match the query |
+| A3-2 | Fixed | Search | A query with zero hits can be saved as a recent search |
+| A3-3 | Fixed | Search | Comment says 280 ms live search; code fires every 50 ms |
+| A4-1 | Fixed | Shortcuts | Shift+Home/End can put a phantom `-1` into the selection |
 | A4-2 | Fixed | Shortcuts | Page Up/Down step uses a hard-coded 48 px row |
-| A4-3 | Medium | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
+| A4-3 | Fixed | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
 | A4-4 | Fixed | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
-| A4-5 | Medium | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
+| A4-5 | Fixed | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
 | A5-1 | Resolved | List settings | The tag-style setting was removed; chips are always Blue Accent Pill |
-| A5-2 | Medium | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
+| A5-2 | Fixed | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
 | A5-3 | Fixed | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
 | A5-4 | Fixed | List settings | Clip-details preference reads the stored layout preset, not the live one |
 | A5-5 | Fixed | List settings | Density setter bypasses the shared settings read cache |
-| A6-1 | Medium | Caching/virtual list | One render path can paint against a hidden zero-height list |
+| A6-1 | Fixed | Caching/virtual list | One render path can paint against a hidden zero-height list |
 | A6-2 | Fixed | Caching | A boolean setting is read as `'true'` while its schema writes `'1'` |
 | T-1 | Fixed | Tests | Two harnesses fail on stale expectations (they fail before recent work too) |
 | B-1 | Info | Build | Release copy blocked while the app is running |
@@ -178,19 +178,11 @@ succeeds with 0 warnings and 0 errors, and the web files are still copied into
 `bin/Release/net10.0-windows/ui`, so only the executable itself stays stale until the app
 is closed and rebuilt.
 
-## Suggested order of work
+Every item above is closed; nothing in this audit is waiting on a decision.
 
-1. A5-1 and A5-2 — two core settings that visibly do nothing; both are small, contained fixes.
-2. A3-1 — the only issue here that can paste the wrong content into another app.
-3. A2-1 then A2-2 — the size chain that makes Compact wrong and then permanent.
-4. A4-1, A4-5, A4-3 — selection and copy correctness in the shortcut router.
-5. A6-1, A5-3, and the remaining low items as cleanup.
-6. Update the two stale harnesses (T-1) alongside whichever fix touches them.
+## Patch batch 2 — 14 Nov (verified 15 Nov)
 
-## Patch batch 2 — 14 Nov (code only, full verification deferred)
-
-Not yet built or harness-tested at the user's request; only `node --check` was run on
-the edited JS files. Fixes applied:
+All fixes below were built, harness-tested and covered by the full .NET suite on 15 Nov.
 
 - **A3-1** `filters-search.js`: rows retained while the backend answers are marked
   stale (`setSearchResultsStale`). `isSearchResultsStale()` short-circuits Enter,
@@ -243,6 +235,12 @@ the edited JS files. Fixes applied:
   pixels, so zoom is no longer multiplied into it a second time.
 - Tests: `mode-switch-invariants.js` is 11/11 (zoom survives, legacy alias uses the saved
   size, custom size is not double-scaled). All other harnesses pass; .NET suite passes.
+
+- **5.2 doc item** `settings-defaults.js`: the `dualclip_remote_links` default is now `'{}'`,
+  matching the object shape the code always writes (it used to advertise an array).
+- **Trim** `settings-appearance.js`: the legacy preset alias chain collapsed into one
+  two-way mapping (`compact` or `default`), and the duplicated Standard branch merged.
+  Behaviour is unchanged; the behavioural harness still passes.
 
 No open items remain from this audit. Rows marked Fixed were re-checked against the live
 code on 15 Nov, not taken from the earlier notes.
