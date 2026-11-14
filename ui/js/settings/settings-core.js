@@ -1349,6 +1349,10 @@ function restoreCurrentTabDefaults() {
     changeZoomSetting('100', false);
     switchDesignStyle('linear', false);
     changeZebraStyle('off', false);
+    const countBadgeTgl = document.getElementById('stShowUseCountBadgeToggle');
+    if (countBadgeTgl && countBadgeTgl.classList.contains('on') && typeof toggleShowUseCountBadgeSetting === 'function') {
+      toggleShowUseCountBadgeSetting(countBadgeTgl);
+    }
     changeLineDisplay('auto', false);
     changeImageDisplayMode('thumbnail_only', false);
     setThumbSize('sm', false);
@@ -1359,7 +1363,7 @@ function restoreCurrentTabDefaults() {
     if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(false, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
-    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
+    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_show_use_count_badge', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
   } else if (tab === 'window') {
     // Reset hotkey to Ctrl+Shift+V, Double click: paste, Open at: near, Window size: default, Remember size: on
     resetDefaultHotkey();
