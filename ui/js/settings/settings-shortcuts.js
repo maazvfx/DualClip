@@ -34,8 +34,10 @@ function openAboutLink(kind) {
     const cached = localStorage.getItem('dualclip_remote_links');
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (parsed && isValid(parsed[kind])) {
-        url = parsed[kind];
+      if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, kind)) {
+        // An empty value is an intentional switch-off from the links file: do nothing.
+        if (parsed[kind] === '') return;
+        if (isValid(parsed[kind])) url = parsed[kind];
       }
     }
   } catch (e) {}

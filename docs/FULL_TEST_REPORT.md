@@ -103,12 +103,12 @@
 
 ## 5. Issues & Fixes Applied
 
-### 5.1 Regression found: admin-disabled about-links now open defaults (REGRESSION, fix deferred)
+### 5.1 Regression found: admin-disabled about-links now open defaults (FIXED 2026-11-15)
 - **Pre-refactor behaviour:** if a remote `links.json` set `""` for a kind, that click was intentionally **inert** (admin-disabled button, nothing opens).
 - **Post-refactor (`f29346c`):** the `isDisabled` check was dropped. An admin-disabled link now silently falls back to the **default URL** and opens it.
 - **Impact:** cosmetic / minor-experience only (no security, no data loss, no crash). The owner's remote links file currently doesn't use the `""` disable convention, so no user is affected today.
-- **Why no code change:** this is a product decision, not an obvious omission — the "instant open" refactor simplified the flow; restoring `isDisabled` is a one-line revert inside `openAboutLink`. **Deferred rather than fixed** because flipping behavior invisibly during a verification mission is worse than documenting it.
-- **Mitigation shipped:** the new `about-links-invariants.js` harness *documents* the shipped behavior in its header and pins all nine other invariants so nothing else regresses while a decision is pending.
+- **Resolution (2026-11-15, user decision):** an empty value for a kind is a deliberate switch-off again. `openAboutLink` returns before opening anything (no bridge call, no `window.open`, no tip prompt). A kind that is absent from the file, or holds an invalid non-empty value, still opens the default.
+- **Pinned by tests:** `about-links-invariants.js` now asserts the inert behavior and the absent-key fallback (11/11).
 
 ### 5.2 Config mismatch: `dualclip_remote_links` default is `'[]'` (array) but the code always stores a JSON object
 - A cosmetic inconsistency — `openAboutLink` never reads the value as an array; defaults are never consulted for this key.
@@ -128,7 +128,7 @@ Total net-new tests: **21 executions across 3 files**, all green.
 **Sign-off:** The automated evidence supports a green light for the current scoped feature set. Test infrastructure is unusual for a solo project — real behavioral coverage against real SQLite, real JS executed in Node, adversarial sub-system tests, and an RPC contract drift-guard in BOTH directions.
 
 **Recommended next steps (priority order):**
-1. **Decide** whether "admin-disabled about-links" is still a supported feature; either restore the `isDisabled` guard in `ui/js/settings/settings-shortcuts.js` or remove the concept from the remote links spec. Flip the pinned harness assertions if the guard returns.
+1. ~~Decide whether "admin-disabled about-links" is still a supported feature~~ — **done 15 Nov**: an empty link value is inert again, and the harness pins it.
 2. ~~Apply the quick-view-menu preserve-guard fix~~ — **done 15 Nov**: clip details, line display, thumb size and zoom all survive a layout switch, pinned by `mode-switch-invariants.js`.
 3. ~~Change `dualclip_remote_links` default from `'[]'` → `'{}'`~~ — **done 15 Nov** in `settings-defaults.js`.
 4. For public release of the Main repo: run the agreed squash plan before pushing public (Main's git history contains `C:\Users\Maaz\Documents\AgentSkills\…` strings in old commits; the tip itself is clean).

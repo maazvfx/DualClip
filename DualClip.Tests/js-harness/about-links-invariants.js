@@ -16,14 +16,10 @@
 //  9. pywebview environments get the api.open_external_url call.
 // 10. With no bridge at all, window.open is used (plain-browser dev mode).
 //
-// KNOWN GAP (regression candidate, recorded here deliberately):
-// The pre-refactor code honored an admin-disabled link (cached value ""
-// for a kind meant "stay inert, open nothing"). The refactored
-// openAboutLink dropped that check: a disabled link now silently falls
-// back to the DEFAULT url and still opens it. This harness PINS the
-// shipped behaviour so the regression is at least documented and visible;
-// if the admin-disable feature is meant to survive, restore the isDisabled
-// guard and flip assertions 11/12 to the inert behaviour.
+// 11. An empty cached value ("") for a kind means the links file switched that
+//     button off: nothing opens at all (no bridge call, no window.open, no tip
+//     prompt). An invalid non-empty value still falls back to the default.
+// 12. A kind that is absent from the links file still opens the default.
 //
 // Run:  node DualClip.Tests/js-harness/about-links-invariants.js
 // Exit: 0 = all invariants hold, 1 = at least one regressed.
@@ -227,12 +223,33 @@ const noBridgeUsesWindowOpen = () => check(
   }
 );
 
-// --- 11/12: GAP PINS — admin-disabled links currently NOT inert -------------
-// The pre-refactor feature: cached value "" for a kind meant "this button is
-// admin-disabled, open nothing". The refactor dropped that check, so today a
-// disabled link silently opens the DEFAULT. These two checks pin that shipped
-// behaviour; flip them if the isDisabled guard is ever restored.
-// (See harness header note for the full rationale.)
+// --- 11: an empty cached link is inert --------------------------------------
+const emptyLinkOpensNothing = () => check(
+  'empty_cached_link_opens_nothing',
+  async () => {
+    reset();
+    storageBacking.set('dualclip_remote_links', JSON.stringify({ website: '', tip: '' }));
+    await global.openAboutLink('website');
+    assertEq(rpcCalls.length, 0, 'no bridge call for a switched-off link');
+    assertEq(windowOpens.length, 0, 'no window.open for a switched-off link');
+
+    await global.openAboutLink('tip');
+    assertEq(rpcCalls.length, 0, 'no bridge call for a switched-off tip');
+    assertEq(storageBacking.get('dualclip_pending_tip_check'), undefined, 'tip prompt not armed');
+  }
+);
+
+// --- 12: a link absent from the file still uses the default -----------------
+const missingKindUsesFallback = () => check(
+  'link_absent_from_file_uses_fallback',
+  async () => {
+    reset();
+    storageBacking.set('dualclip_remote_links', JSON.stringify({ tip: 'https://example.com/tip' }));
+    await global.openAboutLink('website');
+    assertEq(rpcCalls.length, 1, 'fallback still opens');
+    assertEq(rpcCalls[0].args[0], URLS.website, 'fallback url used when the kind is absent');
+  }
+);
 
 (async () => {
   await fallbackOpenViaBridge();
@@ -244,6 +261,8 @@ const noBridgeUsesWindowOpen = () => check(
   await failedFetchLeavesCache();
   await pywebviewUsesApi();
   await noBridgeUsesWindowOpen();
+  await emptyLinkOpensNothing();
+  await missingKindUsesFallback();
 
   const failed = results.filter((r) => !r.ok).length;
   console.log('');
