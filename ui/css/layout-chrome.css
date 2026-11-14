@@ -148,14 +148,12 @@
     body:not(.in-settings) #titlebarMain {
       display: flex !important;
     }
-    .brand {
+    /* Left-hand titlebar controls (layout, preview, view mode). The brand mark was
+       removed so both titlebar sides carry the same number of icons. */
+    .titlebar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      letter-spacing: -0.2px;
+      gap: 4px;
     }
     .paused-pill {
       width: 8px;
@@ -245,6 +243,10 @@
 
     body.zoomed-10 .paused-pill {
       font-size: 10px;
+    }
+
+    body.zoomed-10 .titlebar-actions {
+      gap: 4px;
     }
 
     .titlebar-right {
