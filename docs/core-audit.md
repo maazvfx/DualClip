@@ -167,11 +167,16 @@ Fix: give `renderVirtualWindow` the same guard, or make sure only `renderList` i
 
 Both fail identically at `0bc76dc^` in a clean worktree, so they are not caused by recent work.
 
-All other harnesses pass: virtual rebuild 8/8, ui-bulk 9/9, auto-tier 6/6, mode switch 8/8, pagination 7/7, group count 6/6, rpc bridge 7/7, about links 9/9.
+All harnesses pass as of 15 Nov: virtual rebuild 8/8, ui-bulk 9/9, auto-tier 6/6,
+mode switch 11/11, pagination 7/7, group count 6/6, rpc bridge 7/7, about links 9/9,
+ui-interaction 19/19, ui-navigation 13/13.
 
 ### B-1 (Info) Release build blocked by the running app
 
-`dotnet build -c Release` cannot copy `DualClip.exe` while the app is running (PID 14468 during this audit). Compiling to a temporary output directory succeeds with 0 warnings and 0 errors. Close the app before rebuilding the desktop binary.
+`dotnet build -c Release` cannot copy `DualClip.exe` while the app is running. Compiling
+succeeds with 0 warnings and 0 errors, and the web files are still copied into
+`bin/Release/net10.0-windows/ui`, so only the executable itself stays stale until the app
+is closed and rebuilt.
 
 ## Suggested order of work
 

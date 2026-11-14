@@ -211,8 +211,8 @@ function changeQuickViewLayoutPreset(value, hydrateOnly = false, animate) {
   // 125% keeps 125% and still gets a correctly sized window.
   let targetZoom = '100';
   try {
-    targetZoom = localStorage.getItem('dualclip_zoom') || '100';
-    if (!['100', '110', '125'].includes(targetZoom)) targetZoom = '100';
+    const storedZoom = localStorage.getItem('dualclip_zoom');
+    if (storedZoom === '110' || storedZoom === '125') targetZoom = storedZoom;
   } catch (_) {}
   try { if (typeof changeZoomSetting === 'function') changeZoomSetting(targetZoom, false); } catch (eZoom) {}
   try {

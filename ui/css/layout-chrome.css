@@ -124,7 +124,7 @@
     #titlebarMain {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       width: 100%;
     }
     #titlebarSettings {
@@ -245,9 +245,6 @@
       font-size: 10px;
     }
 
-    body.zoomed-10 .titlebar-actions {
-      gap: 4px;
-    }
 
     .titlebar-right {
       display: flex;
@@ -308,14 +305,6 @@
     .tb-btn:focus-visible {
       outline: none !important;
       box-shadow: none !important;
-    }
-
-    .tb-divider {
-      width: 1px;
-      height: 14px;
-      background: var(--border);
-      margin: 0 2px;
-      flex-shrink: 0;
     }
 
     .tb-btn {

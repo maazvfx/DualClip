@@ -121,7 +121,7 @@ function applyWindowSizePreset(preset, animate = false) {
     const savedH = parseInt(localStorage.getItem('dualclip_compact_height'), 10);
     if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
     if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
-  } else if (canonicalVal === 'default') { w = DUALCLIP_WINDOW_SIZES.standard.width; h = DUALCLIP_WINDOW_SIZES.standard.height; }
+  }
   if (canonicalVal === 'default') {
     const savedW = parseInt(localStorage.getItem('dualclip_standard_width'), 10);
     const savedH = parseInt(localStorage.getItem('dualclip_standard_height'), 10);

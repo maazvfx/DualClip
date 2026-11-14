@@ -1,6 +1,6 @@
 # Full Automated Testing & Verification Report (Frontend & Backend, A-to-Z)
 
-> **Archived snapshot — 2026-10-09.** Kept for history. Current counts and status: see `docs/STATE.md` and `docs/ARCHITECTURE.md` (325 tests, 319 pass on 2026-11-09).
+> **Archived snapshot — 2026-10-09.** Kept for history. Current counts and status: see `docs/STATE.md` and `docs/ARCHITECTURE.md` (326 tests, all passing on 2026-11-15; 11 JS harness suites green).
 **Scope snapshot:** commit `f29346c` (snapshot taken before edits); base lineage `6db05cc` → `f2d8c1c`
 **Mission source:** [prompt.md](../prompt.md)
 
