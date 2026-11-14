@@ -1,4 +1,4 @@
-| A6-1 | Fixed || A5-4 | Fixed || A5-2 | Fixed || A4-5 | Fixed || A4-3 | Fixed || A4-1 | Fixed || A3-3 | Fixed || A3-2 | Fixed || A3-1 | Fixed || A2-1 | Fixed |# Core audit — 14 Nov 2026
+# Core audit — 14 Nov 2026
 
 Scope: only the core experience (clipboard list, window size/layout, search, shortcuts, list settings) and the safety of the virtual-list/caching layer.
 Method: read the live code, ran every JS invariant harness, ran the .NET suite, built Debug and Release. No code was changed for this note; each item names the file and line to fix.
@@ -9,21 +9,22 @@ Status of area 1 (clipboard list core): verified and already committed (`0bc76dc
 
 | ID | Severity | Area | One-line symptom |
 |----|----------|------|------------------|
-| A2-1 | Medium | Window size | Switching to Compact while zoomed produces a wrong-size window that then sticks |
+| A2-1 | Fixed | Window size | Switching layout reset the user's zoom to 100% |
 | A2-2 | Fixed | Window size | Every app-driven resize is saved as the user's "custom" size, overriding presets |
-| A2-3 | Low | Window size | Legacy preset names ignore the saved custom Standard size |
+| A2-3 | Fixed | Window size | Legacy preset names ignore the saved custom Standard size |
 | A3-1 | High | Search | Pressing Enter while a search is settling pastes a clip that does not match the query |
 | A3-2 | Medium | Search | A query with zero hits can be saved as a recent search |
 | A3-3 | Low | Search | Comment says 280 ms live search; code fires every 50 ms |
 | A4-1 | Medium | Shortcuts | Shift+Home/End can put a phantom `-1` into the selection |
 | A4-2 | Fixed | Shortcuts | Page Up/Down step uses a hard-coded 48 px row |
 | A4-3 | Medium | Shortcuts | Ctrl+C on a selection of only images does nothing, with no feedback |
-| A4-4 | Low | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
+| A4-4 | Fixed | Shortcuts | Typing into a non-empty search box appends at the end, ignoring the caret |
 | A4-5 | Medium | Shortcuts | Ctrl+1–9 moves the whole multi-selection whenever one exists |
 | A5-1 | Resolved | List settings | The tag-style setting was removed; chips are always Blue Accent Pill |
 | A5-2 | Medium | List settings | Changing preview/thumbnail size leaves old row heights until the next full render |
 | A5-3 | Fixed | List settings | The "use count badge" setting is dead: nothing writes it and its toggle is missing |
-| A5-4 | Low | List settings | Clip-details preference reads the stored layout preset, not the live one |
+| A5-4 | Fixed | List settings | Clip-details preference reads the stored layout preset, not the live one |
+| A5-5 | Fixed | List settings | Density setter bypasses the shared settings read cache |
 | A6-1 | Medium | Caching/virtual list | One render path can paint against a hidden zero-height list |
 | A6-2 | Fixed | Caching | A boolean setting is read as `'true'` while its schema writes `'1'` |
 | T-1 | Fixed | Tests | Two harnesses fail on stale expectations (they fail before recent work too) |
@@ -223,4 +224,20 @@ the edited JS files. Fixes applied:
   rule (rows retained while the backend is pending, list empty once it answers).
   `ui-navigation` is 13/13 and `ui-interaction` is 19/19.
 
-Still open: A2-3 (legacy alias), A4-4 (caret).
+## Patch batch 3 — 15 Nov
+
+- **A2-1 reworked** `quick-view-menu.js`: the earlier fix still reset zoom to 100% on
+  every layout switch. Zoom is a standalone preference, so it is now preserved across
+  Compact/Standard switches (like line display, thumb size and clip details), and the
+  window preset is sized against the zoom actually in use.
+- **A2-3** `settings-appearance.js`: legacy size aliases (`medium/tall/wide/ultrawide`)
+  are normalized before the saved-size branch, so they use the custom Standard size.
+- **A4-4** `keyboard.js`: type-to-search inserts at the caret instead of the end.
+- **A5-5** `settings-appearance.js`: the density setter invalidates the settings cache.
+- **New guard** `settings-appearance.js`: a saved custom window size is already physical
+  pixels, so zoom is no longer multiplied into it a second time.
+- Tests: `mode-switch-invariants.js` is 11/11 (zoom survives, legacy alias uses the saved
+  size, custom size is not double-scaled). All other harnesses pass; .NET suite passes.
+
+No open items remain from this audit. Rows marked Fixed were re-checked against the live
+code on 15 Nov, not taken from the earlier notes.

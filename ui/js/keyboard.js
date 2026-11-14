@@ -1090,7 +1090,14 @@ document.addEventListener('keydown', (e) => {
     if (searchInput) {
       e.preventDefault();
       searchInput.focus();
-      searchInput.value += e.key;
+      // A4-4: insert at the caret instead of always appending, so correcting a
+      // typed query in the middle no longer drops the character at the end.
+      const val = searchInput.value || '';
+      const selStart = (typeof searchInput.selectionStart === 'number') ? searchInput.selectionStart : val.length;
+      const selEnd = (typeof searchInput.selectionEnd === 'number') ? searchInput.selectionEnd : selStart;
+      searchInput.value = val.slice(0, selStart) + e.key + val.slice(selEnd);
+      const caret = selStart + e.key.length;
+      try { searchInput.setSelectionRange(caret, caret); } catch (_) {}
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }

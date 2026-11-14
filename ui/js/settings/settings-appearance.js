@@ -107,6 +107,9 @@ function applyWindowSizePreset(preset, animate = false) {
   else if (preset === 'standard') canonicalVal = 'default';
   // Legacy Large values fall back to Default (Large mode removed).
   else if (preset === 'expanded' || preset === 'large') canonicalVal = 'default';
+  // A2-3: legacy aliases must be normalized BEFORE the size branches, otherwise
+  // they skipped the saved custom Standard size and opened at the base 780x580.
+  else if (['medium', 'tall', 'wide', 'ultrawide'].includes(preset)) canonicalVal = 'default';
 
   let w = DUALCLIP_WINDOW_SIZES.standard.width, h = DUALCLIP_WINDOW_SIZES.standard.height;
   // A saved size is already a physical pixel measurement (it was captured from the
@@ -125,7 +128,6 @@ function applyWindowSizePreset(preset, animate = false) {
     if (savedW >= DUALCLIP_WINDOW_SIZES.minimum.width) { w = savedW; customW = true; }
     if (savedH >= DUALCLIP_WINDOW_SIZES.minimum.height) { h = savedH; customH = true; }
   }
-  else if (['medium', 'tall', 'wide', 'ultrawide'].includes(canonicalVal)) { canonicalVal = 'default'; }
   
   
   const zoom = typeof currentZoomLevel !== 'undefined' ? currentZoomLevel : 1.0;
@@ -356,6 +358,9 @@ function switchDensityPreview(val) {
     document.body.classList.add(`density-${val}`);
   }
   try { localStorage.setItem('dualclip_density_preview', val); } catch(e) {}
+  // A5-5: keep the shared read cache honest; a raw write here used to serve the
+  // previous density for up to 1s to any reader that used the cache.
+  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_density_preview'); } catch(e) {}
   const sel = document.getElementById('densityPreviewSelect');
   if (sel && sel.value !== val) sel.value = val;
   const qvSel = document.getElementById('qvDensity');

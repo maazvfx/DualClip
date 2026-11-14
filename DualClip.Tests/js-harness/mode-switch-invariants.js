@@ -405,6 +405,23 @@ const zoomSurvivesModeSwitch = () => check(
   }
 );
 
+// --- Part K: legacy size aliases still honour the saved Standard size ------
+// A2-3: the alias was normalized to 'default' only after the saved-size branch,
+// so an upgraded install opened at the base size instead of its custom one.
+const legacyAliasUsesSavedSize = () => check(
+  'legacy_size_alias_keeps_saved_standard_size',
+  async () => {
+    reset();
+    storage.set('dualclip_standard_width', '900');
+    storage.set('dualclip_standard_height', '640');
+    applyWindowSizePreset('wide', false);
+    const call = lastRpc('set_window_size');
+    assert(call, 'expected a set_window_size RPC');
+    assertEq(call.args[0], 900, 'legacy alias width uses the saved Standard size');
+    assertEq(call.args[1], 640, 'legacy alias height uses the saved Standard size');
+  }
+);
+
 // --- Part J: a saved custom size is already physical pixels -----------------
 // It is captured from the live window, so zoom must not be applied a second time.
 const customSizeNotDoubleScaled = () => check(
@@ -433,6 +450,7 @@ const customSizeNotDoubleScaled = () => check(
   await metaPerMode();
   await settingsViewNotResized();
   await zoomSurvivesModeSwitch();
+  await legacyAliasUsesSavedSize();
   await customSizeNotDoubleScaled();
 
   const failed = results.filter((r) => !r.ok).length;
