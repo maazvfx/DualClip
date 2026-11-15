@@ -28,5 +28,8 @@
 - **2026-11-15 | Core Audit Closed**: All tracked issues fixed and re-checked against the
   live code; zoom now survives layout switches, the titlebar is brand-free with three
   icons on each side, and the full suite is green (326/326, 11/11 harnesses).
+- **2026-11-15 | DB Lock & Integrity Hardening**: Single `_gate` for all DB + backup
+  operations (removed `_backupGate`), deep self-healing startup repair (orphan rows,
+  missing-image clips, orphan files, FTS reconciliation), and logged failures.
 - **2026-10-10 | Dead-Code Cleanup & Stability Hardening**: Successfully completed Phase 0 disk/git compression, Phase 1 dead code pruning, Phase 2-3 bridge fixes, search index completion, and window resize handle fix. All 280 tests verified passing.
 - **2026-10-09 | v1.0.0 Release**: Sanitized repository into dual-repo architecture (Curated public release on `DualClip`, private developer vault on `DualClip-Dev`). Single-file portable package and installer built.
