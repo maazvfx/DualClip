@@ -872,11 +872,11 @@ public partial class DatabaseService
             var whereSql = where.Count > 0 ? "WHERE " + string.Join(" AND ", where) : "";
 
             var toGc = new List<string>();
+            using var conn = new SqliteConnection(_connectionString);
+            conn.Open();
             try
             {
-                using var preConn = new SqliteConnection(_connectionString);
-                preConn.Open();
-                using var q = preConn.CreateCommand();
+                using var q = conn.CreateCommand();
                 var preWhereSql = string.IsNullOrEmpty(whereSql)
                     ? "WHERE image_path IS NOT NULL AND TRIM(image_path) != ''"
                     : whereSql + " AND image_path IS NOT NULL AND TRIM(image_path) != ''";
@@ -891,11 +891,13 @@ public partial class DatabaseService
                     var path = r.IsDBNull(0) ? null : r.GetString(0);
                     if (!string.IsNullOrWhiteSpace(path)) toGc.Add(path);
                 }
+                r.Close();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                DualClipLog.Write("DatabaseService", ex, "ClearHistoryAdvanced image-path pre-query failed");
+            }
 
-            using var conn = new SqliteConnection(_connectionString);
-            conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = $"DELETE FROM clips {whereSql}";
             foreach (var param in p)

@@ -1,0 +1,51 @@
+# DualClip — Progress & Audit Tracker
+
+> Living document. Updated after every step. Primary source of truth alongside
+> `docs/STATE.md` and `docs/wiki/INDEX.md`.
+
+## 0. Status
+- **Last updated:** 2026-11-15
+- **Branch:** master
+- **Build:** Debug clean (0 errors). Release compiles; .exe copy blocked while app runs.
+- **Tests:** .NET 326/326 pass; JS harnesses 11/11 pass.
+- **Current focus:** Tier 1 core clipboard hardening.
+
+## 1. Resolved (this session)
+- Image preview double-scaling in Compact (CSS + JS transform both scaled). Fixed: transform is sole scaler.
+- Virtual list skips height self-correction when all rows cached (prevents scroll jumps).
+- Admin-disabled about-links: empty value now does nothing.
+- Logged swallowed errors via `Services/DualClipLog.cs`.
+- Capture queue capacity 50 → 256.
+- `InitWebViewAsync` wrapped in try/catch + log.
+- DB locks: removed `_backupGate`, single `_gate` everywhere; `RestoreFromBackup` no nested lock.
+- Deep startup integrity repair (orphan rows, missing-image clips, orphan files, FTS reconcile).
+- About-links settings UI + harness invariants.
+
+## 2. Open bugs / edge cases
+- [ ] Release .exe overwrite blocked while app running (environmental, not code).
+- [ ] Escape-to-close not verified for preview modal in host WebView2.
+- [ ] No "Fill/cover" zoom mode exists (only Fit + 1:1). Feature, not bug.
+- [ ] DB read methods (GetClipById, GetClipsLegacy, etc.) do not take `_gate`; rely on SQLite busy_timeout + WAL. Acceptable for reads; revisit if races observed.
+- [x] ClearHistoryAdvanced pre-query now reuses single connection (race fixed).
+- [ ] FTS backfill runs outside `_gate`; concurrent schema changes possible. Low risk (separate _ftsBackfillGate).
+- [ ] Flaky concurrency test `Burst_SameTextFromManyThreads_ProducesExactlyOneRow` occasionally fails under full parallel load; passes in isolation and on re-run. Likely environmental disk contention.
+
+## 3. Performance / optimization ideas
+- [ ] Increase search debounce 50 → 80-100ms; cancel in-flight searches.
+- [ ] Virtual list: recycle DOM nodes instead of rebuild.
+- [ ] ReaderWriterLockSlim for read-heavy DB paths.
+- [ ] Raise capture queue or memory-cap unbounded.
+- [ ] Startup integrity: FTS sample check already; extend to image row refs.
+
+## 4. Secondary features (not yet touched this pass)
+- Settings pages, tray menu, import/export, collections CRUD.
+
+## 5. Test matrix
+| Suite | Count | Status |
+| .NET XUnit | 326 | pass |
+| JS harnesses | 11 | pass |
+| Browser preview (Compact) | manual | Fit/1:1 verified |
+
+## 6. Change log (reverse chronological)
+- 2026-11-15: DB lock audit + deep startup integrity repair.
+- 2026-11-15: Core audit closed; image preview, virtual list, about-links.
