@@ -47,6 +47,16 @@
   virtual-list row appends via DocumentFragment (single reflow).
 - Tier 3 (secondary): fast pass — no changes; suites green.
 
+## 7. Live E2E test results (2026-11-15)
+- Launched Debug build; app started cleanly after forced kill (taskkill /F) — startup
+  integrity repair ran, no crash, no data loss.
+- Capture: single text capture works; rapid back-to-back writes (ms apart) collapse to
+  the final state by design (fast D->X swap handling) — not a bug.
+- Spaced copies (≥2s) all captured correctly.
+- Diagnostics log: no new errors on clean restart.
+- Preview modal (Compact): not exercised via host (no automation); browser-preview
+  verification remains the proxy. Escape-to-close in host WebView2 still unverified.
+
 ## 5. Test matrix
 | Suite | Count | Status |
 | .NET XUnit | 326 | pass |
