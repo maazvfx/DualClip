@@ -56,6 +56,11 @@
 - Diagnostics log: no new errors on clean restart.
 - Preview modal (Compact): not exercised via host (no automation); browser-preview
   verification remains the proxy. Escape-to-close in host WebView2 still unverified.
+- Image capture: verified end-to-end (64×64 PNG → is_image=1, dims, file on disk).
+- Rich text capture: verified (HTML Format stored in rich_text).
+- FTS: clips=fts_clips count match; user_version=1.
+- Backups: startup + crash_recovery backups present; restore tested in unit tests.
+- Tags schema present and populated.
 
 ## 5. Test matrix
 | Suite | Count | Status |
