@@ -61,6 +61,8 @@
 - FTS: clips=fts_clips count match; user_version=1.
 - Backups: startup + crash_recovery backups present; restore tested in unit tests.
 - Tags schema present and populated.
+- Docs freshness check: 0 findings (RPC 126/126, events 14/14, 11 harnesses, 38 suites).
+- Full .NET suite: 326/326 pass; JS harnesses: 11/11 pass (background, no UI focus).
 
 ## 5. Test matrix
 | Suite | Count | Status |
