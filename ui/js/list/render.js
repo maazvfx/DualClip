@@ -1275,7 +1275,10 @@ function renderVirtualWindow() {
   if (__ovHide) __ovHide.style.display = 'none';
   // vSpacer.style.height is NEVER mutated here — immutable during scroll
   vPool.style.transform = `translateY(${offsetY}px)`;
-  vPool.innerHTML = '';
+  // replaceChildren is faster than innerHTML='' (no HTML parse, single reflow);
+  // fall back for older/limited DOM shims.
+  if (typeof vPool.replaceChildren === 'function') vPool.replaceChildren();
+  else vPool.innerHTML = '';
 
   const searchInputEl = document.getElementById('searchInput');
   _cachedIsActivelySearching = Boolean(searchInputEl && searchInputEl.value.trim().length > 0);
@@ -1289,11 +1292,15 @@ function renderVirtualWindow() {
     }
   }
 
-  // Height self-correction: the inline lock above keeps scroll math stable, but zoom levels,
-  // badges, thumbnails, or font scaling can make natural content taller or shorter than the
-  // estimate — taller used to chop the bottom metadata footer, shorter left an empty gap.
-  // Fit only mismatched rows to their measured height and shift following offsets + spacer.
-  try {
+  // Height self-correction: skipped entirely when every visible row already has a cached
+  // measured height for this layout/zoom combination — nothing can mismatch then.
+  let __allMeasured = true;
+  for (let i = startIdx; i < endIdx; i++) {
+    const it = currentFlatItems[i];
+    if (!it || it.type !== 'clip') continue;
+    if (!it.clip || it.clip.id == null || !_measuredClipHeights.has(measuredHeightKey(it.clip))) { __allMeasured = false; break; }
+  }
+  if (!__allMeasured) try {
     const poolKids = vPool.children;
     const rowGap = cardsRowGap();
     let shift = 0;
