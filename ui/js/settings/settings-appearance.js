@@ -717,7 +717,16 @@ function syncUnifiedClipDetailsSelect() {
 
     if (tgl) tgl.classList.toggle('on', !isHidden);
     if (sel) {
-      sel.style.display = isHidden ? 'none' : '';
+      const wasHidden = (sel.style.display === 'none' || sel.style.display === '');
+      // The clip-details select starts hidden in HTML, so enhanceAllCustomSelects
+      // skips it during boot. Enhance it now that we are revealing it, otherwise
+      // the raw native <select> (unstyled, oversized) overlaps the toggle.
+      if (!isHidden && typeof enhanceAllCustomSelects === 'function' && !sel.closest('.custom-select-wrap')) {
+        sel.style.display = '';
+        try { enhanceAllCustomSelects(sel.parentElement || document); } catch (e) {}
+      }
+      sel.style.display = isHidden ? 'none' : 'none';
+      // Keep the native select hidden; the custom wrap is the visible control.
       const customWrap = document.getElementById('wrap_stClipDetailsSelect');
       if (customWrap) customWrap.style.display = isHidden ? 'none' : '';
       if (sel.options) {

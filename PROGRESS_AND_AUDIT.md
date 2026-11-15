@@ -70,6 +70,17 @@
 | JS harnesses | 11 | pass |
 | Browser preview (Compact) | manual | Fit/1:1 verified |
 
+## 6. Visual & UI testing pass (browser, 2026-11-15) — extended
+- Text preview modal: code content renders in monospace, stats (chars/words/lines) correct, wrap toggle works, Copy/Save/Close present, Escape closes.
+- Format detection: getFormatTag returns CODE/TEXT/JSON/IMAGE correctly; tag badge renders on list rows.
+- Search: live filtering narrows list (hello -> 1 clip), clear restores all (3). Recent searches dropdown renders 3 items + clear-all.
+- Keyboard nav: ArrowDown/Up move selection; Spacebar opens preview; Escape closes preview/settings.
+- Context menu: opens on row right-click with full item list (Paste, Copy, Preview, ... Delete Clip).
+- Layout presets: compact+dense renders correctly (screenshot captured); standard restored.
+- Settings: all 6 tabs switch with content; Escape closes settings view.
+- Filter dropdown: renders Content Type/App/Time sections.
+- FIXED: Show Clip Details row — native <select> was left visible (display='') overlapping the toggle because enhanceAllCustomSelects skipped it (started display:none). Now enhanced on reveal and native select kept hidden; custom wrap is the visible control. Verified no overlap (wrap 376-500, toggle 508).
+
 ## 6. Visual & UI testing pass (browser, 2026-11-15)
 - Tooling: Chromium preview at http://127.0.0.1:8765/index.html (no pywebview; mock clips injected via openFullPreviewModal).
 - Preview modal images: Fit mode scales correctly for tall (200x800 -> scale 0.8925), wide (800x200 -> 0.60125), and small (100x100 capped at scale 1.0, no upscaling). 1:1 mode renders at natural size. Click-to-toggle Fit<->1:1 works. Zoom +/- buttons work.
@@ -82,5 +93,6 @@
 
 ## 6. Change log (reverse chronological)
 - 2026-11-15: Visual/UI pass: Escape-to-close fix for image preview (keyboard.js transient sweep).
+- 2026-11-15: Visual/UI pass: Show Clip Details overlapping native select fix (settings-appearance.js).
 - 2026-11-15: DB lock audit + deep startup integrity repair.
 - 2026-11-15: Core audit closed; image preview, virtual list, about-links.
