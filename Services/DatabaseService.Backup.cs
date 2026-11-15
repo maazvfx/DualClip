@@ -20,7 +20,12 @@ public class BackupFileInfo
 public partial class DatabaseService
 {
     private const int MaxRollingBackups = 5;
-    private static readonly object _backupGate = new();
+    // Single coarse lock shared by every DatabaseService method (DB + backup).
+    // Eliminating the former separate _backupGate removes the only multi-lock
+    // ordering hazard: all callers now take _gate alone, so no deadlock can
+    // arise from mixed acquisition orders. Backups are infrequent, so holding
+    // _gate during a backup (seconds at most) is an acceptable trade-off for
+    // snapshot consistency.
 
     public string? LastBackupError { get; private set; }
     public string? LastRestoreError { get; private set; }
@@ -124,13 +129,18 @@ public partial class DatabaseService
                 // never rotates a live database.
                 try { RunStartupIntegrityChecks(); } catch { }
 
+                // Deep, self-healing startup integrity repair. Data is disposable, so
+                // this may delete orphaned rows/files and rebuild the FTS index.
+                try { RunDeepStartupIntegrityRepair(); } catch (Exception ex) { DualClipLog.Write("DatabaseService", ex, "deep startup integrity repair failed"); }
+
                 CreateBackup(reason);
                 MaybeCreateWeeklySnapshot();
                 MarkSessionActive();
             }
-            catch
+            catch (Exception ex)
             {
                 // Safety backups are non-blocking and fail-safe
+                DualClipLog.Write("DatabaseService", ex, "TriggerStartupSafetyBackupAsync failed");
             }
         });
     }
@@ -178,6 +188,127 @@ public partial class DatabaseService
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Deep, self-healing startup repair. Because existing data is disposable,
+    /// this may delete clips whose backing image file is missing, wipe orphan
+    /// image files, re-sweep orphan junction rows and rebuild the FTS index when
+    /// its row count or sampled content disagrees with <c>clips</c>. Never throws.
+    /// </summary>
+    public void RunDeepStartupIntegrityRepair()
+    {
+        try
+        {
+            // 1. Re-sweep orphan tag junction rows.
+            lock (_gate)
+            {
+                try
+                {
+                    using var conn = new SqliteConnection(_connectionString);
+                    conn.Open();
+                    using var sweep = conn.CreateCommand();
+                    sweep.CommandText = "DELETE FROM clip_tags WHERE clip_id NOT IN (SELECT id FROM clips); DELETE FROM clip_tags WHERE tag_id NOT IN (SELECT id FROM tags);";
+                    sweep.ExecuteNonQuery();
+                }
+                catch (Exception ex)
+                {
+                    DualClipLog.Write("DatabaseService", ex, "startup clip_tags sweep failed");
+                }
+
+                // 2. Delete image clips whose backing file is missing.
+                try
+                {
+                    var toDelete = new List<long>();
+                    using var conn = new SqliteConnection(_connectionString);
+                    conn.Open();
+                    using var q = conn.CreateCommand();
+                    q.CommandText = "SELECT id, image_path FROM clips WHERE is_image = 1 AND image_path IS NOT NULL AND TRIM(image_path) != ''";
+                    using var r = q.ExecuteReader();
+                    while (r.Read())
+                    {
+                        var id = r.GetInt64(0);
+                        var path = r.IsDBNull(1) ? null : r.GetString(1);
+                        if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path.Trim()))
+                            toDelete.Add(id);
+                    }
+                    r.Close();
+                    foreach (var id in toDelete)
+                    {
+                        using var del = conn.CreateCommand();
+                        del.CommandText = "DELETE FROM clips WHERE id = $id";
+                        del.Parameters.AddWithValue("$id", id);
+                        del.ExecuteNonQuery();
+                    }
+                    if (toDelete.Count > 0)
+                        DualClipLog.Write("DatabaseService", null, $"removed {toDelete.Count} image clips with missing backing files");
+                }
+                catch (Exception ex)
+                {
+                    DualClipLog.Write("DatabaseService", ex, "missing-image-clip repair failed");
+                }
+            }
+
+            // 3. Force-sweep orphan image files (all ages).
+            try
+            {
+                var imagesDir = PathHelper.GetImagesFolder();
+                if (Directory.Exists(imagesDir))
+                {
+                    foreach (var file in Directory.GetFiles(imagesDir))
+                    {
+                        TryDeleteOrphanImageFile(file, force: true);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DualClipLog.Write("DatabaseService", ex, "orphan image sweep failed");
+            }
+
+            // 4. FTS reconciliation: rebuild if table/count/sample disagree.
+            try
+            {
+                if (FtsStagingEnabled && FtsAvailable)
+                {
+                    bool needsRebuild = false;
+                    using (var conn = new SqliteConnection(_connectionString))
+                    {
+                        conn.Open();
+                        using var exists = conn.CreateCommand();
+                        exists.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fts_clips';";
+                        if (Convert.ToInt64(exists.ExecuteScalar()) > 0)
+                        {
+                            using var count = conn.CreateCommand();
+                            count.CommandText = "SELECT (SELECT COUNT(*) FROM clips), (SELECT COUNT(*) FROM fts_clips);";
+                            using var r = count.ExecuteReader();
+                            if (r.Read() && r.GetInt64(0) != r.GetInt64(1))
+                                needsRebuild = true;
+                        }
+                        else
+                        {
+                            // Table missing but triggers may linger; drop them.
+                            using var drop = conn.CreateCommand();
+                            drop.CommandText = "DROP TRIGGER IF EXISTS trg_clips_ai; DROP TRIGGER IF EXISTS trg_clips_ad; DROP TRIGGER IF EXISTS trg_clips_au;";
+                            drop.ExecuteNonQuery();
+                        }
+                    }
+                    if (needsRebuild)
+                    {
+                        DualClipLog.Write("DatabaseService", null, "FTS count mismatch; rebuilding index");
+                        RebuildFtsIndex();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DualClipLog.Write("DatabaseService", ex, "FTS reconciliation failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            DualClipLog.Write("DatabaseService", ex, "RunDeepStartupIntegrityRepair outer failure");
         }
     }
 
@@ -291,7 +422,7 @@ public partial class DatabaseService
     /// </summary>
     public BackupFileInfo? CreateWeeklySnapshot()
     {
-        lock (_backupGate)
+        lock (_gate)
         {
             var dbPath = GetDbPath();
             if (!File.Exists(dbPath)) return null;
@@ -404,7 +535,7 @@ public partial class DatabaseService
     public BackupFileInfo? CreateBackup(string reason = "manual")
     {
         LastBackupError = null;
-        lock (_backupGate)
+        lock (_gate)
         {
             var dbPath = GetDbPath();
             if (!File.Exists(dbPath)) { LastBackupError = "database_missing"; return null; }
@@ -532,6 +663,7 @@ public partial class DatabaseService
             {
                 TryDeleteFile(tempFilePath);
                 LastBackupError = $"backup_failed: {ex.Message}";
+                DualClipLog.Write("DatabaseService", ex, "CreateBackup failed");
                 return null;
             }
         }
@@ -665,13 +797,12 @@ public partial class DatabaseService
             return false;
         }
 
-        // 2. Acquire locks in standard hierarchy (_gate then _backupGate) to eliminate any deadlock risk
+        // 2. Single lock (_gate) only. No nested/secondary lock is taken, so
+        //    there is no lock-ordering hazard and no possibility of deadlock.
         bool restored = false;
         lock (_gate)
         {
-            lock (_backupGate)
-            {
-                var dbPath = GetDbPath();
+            var dbPath = GetDbPath();
                 var dbDir = Path.GetDirectoryName(dbPath) ?? string.Empty;
                 var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
                 var quarantinePath = Path.Combine(dbDir, $"clips_pre_restore_{timestamp}.db");
@@ -769,10 +900,11 @@ public partial class DatabaseService
                     BumpDataGeneration();
                     restored = true;
                 }
-                catch
+                catch (Exception ex)
                 {
                     LastRestoreError = "restore_failed";
                     restored = false;
+                    DualClipLog.Write("DatabaseService", ex, "RestoreFromBackup failed");
 
                     // Roll back from quarantine if replacement or initialization failed
                     try
@@ -795,7 +927,6 @@ public partial class DatabaseService
                     }
                     catch { }
                 }
-            }
         }
         if (restored)
         {
