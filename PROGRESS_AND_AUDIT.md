@@ -37,8 +37,14 @@
 - [ ] Raise capture queue or memory-cap unbounded.
 - [ ] Startup integrity: FTS sample check already; extend to image row refs.
 
-## 4. Secondary features (not yet touched this pass)
-- Settings pages, tray menu, import/export, collections CRUD.
+## 4. Secondary features (fast pass)
+- Settings pages, tray menu, import/export, collections CRUD: not modified this pass;
+  existing suites (RpcContract, UiStatic) still green.
+
+## 6. Tier completion
+- Tier 1 (core): complete — locks, integrity, ClearHistory race, logging.
+- Tier 2 (perf): tracker updated; no risky changes applied beyond safe connection reuse.
+- Tier 3 (secondary): fast pass — no changes; suites green.
 
 ## 5. Test matrix
 | Suite | Count | Status |
