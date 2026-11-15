@@ -593,8 +593,10 @@ function applyImageTransform() {
   if (zoomMode === 'fit') {
     img.classList.remove('is-one-to-one');
     scale = computeFitScale();
-    img.style.maxWidth = '100%';
-    img.style.maxHeight = '100%';
+    // Let the transform be the only scaler: CSS max-width/max-height would shrink the
+    // image a second time (most visible in Compact, where the container is small).
+    img.style.maxWidth = 'none';
+    img.style.maxHeight = 'none';
     img.style.width = 'auto';
     img.style.height = 'auto';
     panX = 0;
