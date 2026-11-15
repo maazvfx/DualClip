@@ -1231,13 +1231,14 @@ if (searchInputEl) {
         const parsed = parseSearchQuery(val);
         loadClipsFromBackend(parsed.cleanQuery || '');
       }
-    }, 50);
+    }, 80);
 
     // Recent-search capture is deliberately stricter than the live search debounce:
     //  - 2000ms of no typing, so a half-typed word is not remembered
     //  - cancelled when the box is cleared / emptied / abandoned (see cancelRecentSearchCapture)
     //  - skipped when the search matched nothing, because a typo is not worth remembering
-    // Live search above still runs on a 50ms debounce, so results appear while typing.
+    // Live search above still runs on an 80ms debounce, so results appear while typing
+    // while cutting backend chatter under fast typing.
     clearTimeout(recentSearchSaveTimer);
     recentSearchSaveTimer = setTimeout(() => {
       const val = searchInputEl.value.trim();

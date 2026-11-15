@@ -43,7 +43,8 @@
 
 ## 6. Tier completion
 - Tier 1 (core): complete — locks, integrity, ClearHistory race, logging.
-- Tier 2 (perf): tracker updated; no risky changes applied beyond safe connection reuse.
+- Tier 2 (perf): implemented search debounce 50→80ms, FTS backfill batch 2000→5000,
+  virtual-list row appends via DocumentFragment (single reflow).
 - Tier 3 (secondary): fast pass — no changes; suites green.
 
 ## 5. Test matrix

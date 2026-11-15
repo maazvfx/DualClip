@@ -10,7 +10,7 @@ namespace DualClip.Services;
 public partial class DatabaseService
 {
     private const int FtsSchemaVersion = 1;
-    private const int FtsBackfillBatch = 2000;
+    private const int FtsBackfillBatch = 5000;
 
     private static readonly object _ftsBackfillGate = new();
     private int _ftsBackfillKicked;

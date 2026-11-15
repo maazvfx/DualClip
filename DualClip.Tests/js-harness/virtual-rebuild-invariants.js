@@ -76,6 +76,14 @@ class El {
   hasAttribute(n) { return n in this._attrs; }
 
   appendChild(child) {
+    // Mirror the DOM: appending a DocumentFragment inserts its children.
+    if (child && child.tagName === 'FRAGMENT') {
+      for (const c of child.children) {
+        this.children.push(c);
+        if (c && typeof c === 'object') c.parentElement = this;
+      }
+      return child;
+    }
     this.children.push(child);
     if (child && typeof child === 'object') child.parentElement = this;
     return child;

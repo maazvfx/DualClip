@@ -1283,14 +1283,18 @@ function renderVirtualWindow() {
   const searchInputEl = document.getElementById('searchInput');
   _cachedIsActivelySearching = Boolean(searchInputEl && searchInputEl.value.trim().length > 0);
 
+  // Build the visible slice in a fragment first so the browser does a single reflow
+  // instead of one per appended row.
+  const __frag = document.createDocumentFragment();
   for (let i = startIdx; i < endIdx; i++) {
     const it = currentFlatItems[i];
     if (it.type === 'header') {
-      vPool.appendChild(createHeaderElement(it));
+      __frag.appendChild(createHeaderElement(it));
     } else {
-      vPool.appendChild(createRowElement(it.clip, it.originalIdx, it.height, it.visualRowIdx));
+      __frag.appendChild(createRowElement(it.clip, it.originalIdx, it.height, it.visualRowIdx));
     }
   }
+  vPool.appendChild(__frag);
 
   // Height self-correction: skipped entirely when every visible row already has a cached
   // measured height for this layout/zoom combination — nothing can mismatch then.
