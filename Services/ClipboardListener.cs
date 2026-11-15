@@ -19,7 +19,10 @@ public class ClipboardListener : IDisposable
     private readonly DatabaseService _db;
     private readonly Thread _listenerThread;
     private readonly Thread _captureWorkerThread;
-    private readonly BlockingCollection<Action> _captureQueue = new(50);
+    // Raised from 50 to 256: screenshot tools and rapid copy/paste bursts can enqueue
+    // far more than 50 captures before the worker drains them; dropping them silently
+    // lost clips. 256 keeps memory bounded while absorbing real-world bursts.
+    private readonly BlockingCollection<Action> _captureQueue = new(256);
     private ListenerWindow? _window;
     private readonly uint _currentPid;
     private bool _disposed;
@@ -123,6 +126,7 @@ public class ClipboardListener : IDisposable
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"[CaptureWorker] Error processing clip: {ex.GetType().Name} - {ex.Message}");
+                    DualClipLog.Write("CaptureWorker", ex);
                 }
             }
         }

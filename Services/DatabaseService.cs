@@ -242,7 +242,10 @@ public partial class DatabaseService
                 sweepCmd.CommandText = "DELETE FROM clip_tags WHERE clip_id NOT IN (SELECT id FROM clips); DELETE FROM clip_tags WHERE tag_id NOT IN (SELECT id FROM tags);";
                 sweepCmd.ExecuteNonQuery();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                DualClipLog.Write("DatabaseService", ex, "startup clip_tags sweep failed");
+            }
 
             // Reclaim orphan image files older than the Undo grace period.
             // TryDeleteOrphanImageFile preserves files < 24h for Undo/Restore, and with

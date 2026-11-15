@@ -1532,6 +1532,8 @@ public partial class MainForm : Form
 
     private async void InitWebViewAsync()
     {
+        try
+        {
         var initSw = Stopwatch.StartNew();
         try
         {
@@ -1689,6 +1691,11 @@ public partial class MainForm : Form
             catch { }
         }
     }
+    catch (Exception ex)
+    {
+        DualClipLog.Write("InitWebView", ex);
+    }
+}
 
     private void OnClipCaptured(ClipItem clip, bool isNew)
     {
