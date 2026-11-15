@@ -241,7 +241,6 @@ document.addEventListener('keydown', (e) => {
       '.pause-for-dropdown',
       '.tag-overflow-popover',
       '.submenu.submenu-open',
-      '.preview-image-lightbox',
       '#dropZoneOverlay',
       '.milestone-banner'
     ];

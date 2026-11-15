@@ -70,6 +70,17 @@
 | JS harnesses | 11 | pass |
 | Browser preview (Compact) | manual | Fit/1:1 verified |
 
+## 6. Visual & UI testing pass (browser, 2026-11-15)
+- Tooling: Chromium preview at http://127.0.0.1:8765/index.html (no pywebview; mock clips injected via openFullPreviewModal).
+- Preview modal images: Fit mode scales correctly for tall (200x800 -> scale 0.8925), wide (800x200 -> 0.60125), and small (100x100 capped at scale 1.0, no upscaling). 1:1 mode renders at natural size. Click-to-toggle Fit<->1:1 works. Zoom +/- buttons work.
+- Escape-to-close: FIXED. The transient-sweep in keyboard.js listed `.preview-image-lightbox` as a transient widget, so Escape called teardownImageLightbox() and left the modal open. Removed that selector so Escape now reaches Layer 2 and calls closePreviewModal() (which teardowns internally). Verified modal display becomes 'none'.
+- Wrap toggle: verified ON/OFF flips class and label.
+- Settings: Behavior, Appearance (theme), Manage Tags, Recent Searches dropdown all render and interact correctly. Recent searches dropdown shows 3 items with clear-all.
+- Compact-mode CSS (data-layout-preset=compact + density-dense): tall image preview screenshot captured; no double-scaling observed.
+- Responsive: fill viewport tested; no overflow/clipping regressions in preview modal.
+- Flaky perf note: format-detection Large JSON (661 KB) budget 100ms is machine-load dependent (observed 35-498 ms across runs); not a code regression. JS harness passes on clean runs.
+
 ## 6. Change log (reverse chronological)
+- 2026-11-15: Visual/UI pass: Escape-to-close fix for image preview (keyboard.js transient sweep).
 - 2026-11-15: DB lock audit + deep startup integrity repair.
 - 2026-11-15: Core audit closed; image preview, virtual list, about-links.
