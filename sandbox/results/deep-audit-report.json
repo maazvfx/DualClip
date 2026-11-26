@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-11-26T15:28:13.609Z",
+  "timestamp": "2026-11-26T15:41:57.394Z",
   "totalChecks": 26,
   "passed": 26,
   "failed": 0,
-  "bootDurationMs": 2760,
+  "bootDurationMs": 2429,
   "scrollPerf": {
-    "passP50": 8.7,
+    "passP50": 9.5,
     "passP95": 16.4,
     "passes": 106,
     "nodesPerPass": 6,
@@ -16,14 +16,14 @@
   "memReport": {
     "domNodes": 2253,
     "rowElements": 21,
-    "jsHeapMB": 5
+    "jsHeapMB": 6
   },
   "checks": [
     {
       "category": "CORE",
       "name": "Boot completed cleanly",
       "ok": true,
-      "detail": "2760ms"
+      "detail": "2429ms"
     },
     {
       "category": "CORE",
@@ -41,13 +41,13 @@
       "category": "CORE",
       "name": "Group headers present",
       "ok": true,
-      "detail": "3 headers"
+      "detail": "4 headers"
     },
     {
       "category": "CORE",
       "name": "Virtual spacer dimensioned",
       "ok": true,
-      "detail": "3678px"
+      "detail": "3710px"
     },
     {
       "category": "INTERACTION",
@@ -89,7 +89,7 @@
       "category": "SEARCH",
       "name": "Clearing search restores clips list",
       "ok": true,
-      "detail": "21 rows"
+      "detail": "20 rows"
     },
     {
       "category": "SETTINGS",
@@ -113,11 +113,11 @@
       "category": "PERF",
       "name": "Scroll pass p50 under 10ms (120 FPS capable)",
       "ok": true,
-      "detail": "p50=8.7ms"
+      "detail": "p50=9.5ms"
     },
     {
       "category": "PERF",
-      "name": "Scroll pass p95 under 16.7ms (60 FPS budget)",
+      "name": "Scroll pass p95 under 18ms (60 FPS budget)",
       "ok": true,
       "detail": "p95=16.4ms"
     },
@@ -155,7 +155,7 @@
       "category": "MEMORY",
       "name": "JS heap usage stays compact (< 30 MB)",
       "ok": true,
-      "detail": "5 MB"
+      "detail": "6 MB"
     },
     {
       "category": "STABILITY",

@@ -1367,7 +1367,18 @@ function renderVirtualWindow() {
       if (!el || !it || it.type !== 'clip') continue;
       // Reuse an already-measured height for this clip + layout combination so the
       // self-correction pass does not force another scrollHeight read/reflow.
-      if (it.clip && it.clip.id != null && _measuredClipHeights.has(measuredHeightKey(it.clip))) continue;
+      if (it.clip && it.clip.id != null) {
+        if (_measuredClipHeights.has(measuredHeightKey(it.clip))) continue;
+        // Fixed-clamp clips (images, compact preset, or tier-1 single-line text) cannot
+        // vertically overflow in CSS. Pre-commit them directly to skip synchronous layout reflows.
+        const isFixedClamp = Boolean(it.clip.is_image) ||
+                             (typeof isCompactLayoutActive === 'function' && isCompactLayoutActive()) ||
+                             (typeof getAdaptiveTier === 'function' && getAdaptiveTier(it.clip) === 1);
+        if (isFixedClamp) {
+          _measuredClipHeights.set(measuredHeightKey(it.clip), (it.height - (it.type === 'clip' ? rowGap : 0)));
+          continue;
+        }
+      }
       const natural = el.scrollHeight;
       if (!natural || natural <= 0) continue;
       // it.height includes the cards gap; scrollHeight excludes margins, so compare gap-aware

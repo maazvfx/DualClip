@@ -448,7 +448,7 @@
       transition: background 0.08s ease;
       position: relative;
       box-sizing: border-box !important;
-      contain: layout style;
+      contain: layout paint style;
       overflow: hidden !important;
       margin: 0 !important;
       flex-shrink: 0;
