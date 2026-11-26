@@ -29,6 +29,7 @@ TestResults/
 release/installer/*.exe
 release/portable/*.zip
 dist/
+target/
 *.exe
 *.zip
 backup/
