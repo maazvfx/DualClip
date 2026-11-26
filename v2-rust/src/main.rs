@@ -1,3 +1,4 @@
+#![windows_subsystem = "windows"]
 #![allow(dead_code)]
 
 mod action;
@@ -16,6 +17,11 @@ use window::{AppState, MainWindow};
 use std::path::PathBuf;
 
 fn main() {
+    // Attach to parent console if run from CLI/tests so output prints normally
+    unsafe {
+        windows_sys::Win32::System::Console::AttachConsole(0xFFFFFFFF);
+    }
+
     let args: Vec<String> = std::env::args().collect();
     let is_headless_test = args.iter().any(|a| a == "--headless-test" || a == "--smoke" || a == "--test");
 

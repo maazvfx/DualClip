@@ -222,6 +222,15 @@ impl MainWindow {
             ClipboardReader::start_listener(hwnd);
             TrayManager::add_icon(hwnd);
 
+            // Immediately show and focus window upon application launch
+            GLOBAL_STATE.with(|s| {
+                if let Some(ref mut state) = *s.borrow_mut() {
+                    state.is_visible = true;
+                }
+            });
+            ShowWindow(hwnd, SW_SHOW);
+            SetForegroundWindow(hwnd);
+
             Ok(Self { hwnd })
         }
     }
