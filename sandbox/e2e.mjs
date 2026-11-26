@@ -142,7 +142,45 @@ async function main() {
   const alive = await page.evaluate(() => document.querySelectorAll('#virtualPool .clip-row').length);
   check('list alive after settings round trip', alive > 5, `rows=${alive}`);
 
-  // 10. No silent errors
+  // 10. A clip that arrives mid-scroll waits for the gesture instead of
+  //     rebuilding the list under the user's finger (scroll-idle gate).
+  const midScroll = await page.evaluate(async () => {
+    // The visible-window path is the one that coalesces per new clip; the
+    // hidden path uses its own 50 ms debounce.
+    if (typeof window.setWindowVisibility === 'function') window.setWindowVisibility(true);
+    const c = document.getElementById('listContainer');
+    c.scrollTop = 900;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const scrolling = c.classList.contains('is-scrolling');
+    window.onClipAdded({
+      id: 'e2e-live-clip', text_content: 'arrived during scroll',
+      preview: 'arrived during scroll', ts: Date.now(), collection: 'all'
+    });
+    await new Promise((r) => setTimeout(r, 60));
+    return {
+      scrolling,
+      scrollTopDuring: c.scrollTop,
+      stillHasClip: window.allClips.some((x) => x && x.id === 'e2e-live-clip')
+    };
+  });
+  await page.waitForTimeout(500);
+  const afterIdle = await page.evaluate(() => {
+    const first = document.querySelector('#virtualPool .clip-row');
+    return {
+      containsNewClip: window.allClips.some((x) => x && x.id === 'e2e-live-clip'),
+      rows: document.querySelectorAll('#virtualPool .clip-row').length,
+      firstRowText: first ? first.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : '',
+      scrollingClass: document.getElementById('listContainer').classList.contains('is-scrolling')
+    };
+  });
+  check('mid-scroll clip does not jump the list',
+    midScroll.scrolling && midScroll.scrollTopDuring > 800 && midScroll.stillHasClip,
+    `scrolling=${midScroll.scrolling} scrollTop=${Math.round(midScroll.scrollTopDuring)}`);
+  check('mid-scroll clip is kept and render resumes after idle',
+    !afterIdle.scrollingClass && afterIdle.containsNewClip,
+    JSON.stringify(afterIdle));
+
+  // 11. No silent errors
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
   const failed = results.filter((r) => !r.ok);

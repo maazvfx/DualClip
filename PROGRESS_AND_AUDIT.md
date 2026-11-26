@@ -92,6 +92,9 @@
 - Flaky perf note: format-detection Large JSON (661 KB) budget 100ms is machine-load dependent (observed 35-498 ms across runs); not a code regression. JS harness passes on clean runs.
 
 ## 6. Change log (reverse chronological)
+- 2026-11-26: List speed pass 2: froze row hover transitions during scroll, replaced row `:has()` matchers with `has-thumb`/`has-tier-N` classes, removed 9 `backdrop-filter` blur passes from list-adjacent chrome, and gated full-list rebuilds behind a 120 ms scroll-idle window. Pass p50 12.9 -> 8.0 ms, p95 19.5 -> 9.3 ms, style 9.57 -> 4.23 ms/pass. See docs/PERF_REPORT.md §9. Also folds in the pending row-hover highlight change (clip-list.css).
+- 2026-11-26: List speed pass (docs/PERF_REPORT.md): scroll passes now reuse on-screen rows and only build rows entering the viewport. Pass p50 21.0 -> 11.5 ms, script 12.8 -> 3.3 ms, rows built per pass 28 -> 4. Sandbox harness added under sandbox/ (mock bridge + Playwright e2e + benchmark).
+- 2026-11-16: UI polish: Added subtle hover effect to clipboard history rows (.clip-row) using var(--row-hover) with smooth 0.08s ease transition; ensured hover does not override .selected or .dragging; enabled dualclip_row_hover_highlight by default.
 - 2026-11-15: Visual/UI pass: Escape-to-close fix for image preview (keyboard.js transient sweep).
 - 2026-11-15: Visual/UI pass: Show Clip Details overlapping native select fix (settings-appearance.js).
 - 2026-11-15: DB lock audit + deep startup integrity repair.

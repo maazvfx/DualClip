@@ -213,7 +213,6 @@
       min-width: 135px;
       -webkit-app-region: no-drag;
       app-region: no-drag;
-      backdrop-filter: blur(16px);
     }
 
     .pause-opt-item {
@@ -384,9 +383,8 @@
       box-sizing: border-box;
     }
     [data-style="raycast"] .search-wrapper {
+      /* Flat header: the blur pass behind a sticky header is pure GPU cost. */
       background: var(--header-bg);
-      -webkit-backdrop-filter: blur(16px) saturate(1.2);
-      backdrop-filter: blur(16px) saturate(1.2);
       border-bottom: 1px solid var(--border);
     }
     [data-style="raycast"] .search-wrapper .search-icon {
@@ -521,7 +519,6 @@
       max-width: 240px;
       max-height: 180px;
       overflow-y: auto;
-      backdrop-filter: blur(10px);
       animation: popoverFadeIn 0.12s ease-out;
     }
 
@@ -582,8 +579,6 @@
       overflow-y: auto;
       overflow-x: hidden;
       padding: 3px 0;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       animation: popoverFadeIn 0.1s ease-out;
     }
     .recent-search-header {
@@ -938,7 +933,6 @@
       flex-direction: column;
       gap: 13px;
       z-index: 1500;
-      backdrop-filter: blur(16px);
       opacity: 0;
       transform: translateY(-4px) scale(0.98);
       pointer-events: none;

@@ -841,6 +841,15 @@ window.onClipAdded = function(rawClip) {
     if (_visibleBurstQueue.length === 0) return;
     const burstCount = _visibleBurstQueue.length;
     _visibleBurstQueue = [];
+    // Never rebuild the whole list in the middle of a scroll gesture: it drops
+    // every reused row and moves scrollTop, which reads as a hitch. The arrays
+    // are already updated, so deferring the DOM work 120 ms is invisible.
+    try {
+      if (typeof window.__dcRunWhenScrollIdle === 'function' && typeof window.__dcIsScrolling === 'function' && window.__dcIsScrolling()) {
+        window.__dcRunWhenScrollIdle(flushVisible);
+        return;
+      }
+    } catch (e) {}
     // Single coalesced render for burst (or single)
     const __anchorContainer = document.getElementById('listContainer');
     const __oldScrollTop = __anchorContainer ? __anchorContainer.scrollTop : 0;

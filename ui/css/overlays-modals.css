@@ -499,7 +499,6 @@
       border: 1px solid var(--border, #2e3440);
       border-radius: 8px;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(24px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -595,23 +594,24 @@
     html[data-clip-details="hidden"] body.density-dense[data-line-display="2"] .clip-row { min-height: 38px !important; }
     html[data-clip-details="hidden"] body.density-dense[data-line-display="3"] .clip-row { min-height: 56px !important; }
     /* Dense auto tiers mirror the JS buckets per tier (twin: render.js dense branch) */
-    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-1) { min-height: 31px !important; }
-    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-2) { min-height: 38px !important; }
-    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-3) { min-height: 56px !important; }
+    /* `.has-tier-N` mirrors the child class, but as a plain row class: a
+       `:has()` here made every row insertion re-evaluate a subtree matcher for
+       the whole pool. */
+    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row.has-tier-1 { min-height: 31px !important; }
+    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row.has-tier-2 { min-height: 38px !important; }
+    html[data-clip-details="hidden"] body.density-dense[data-line-display="auto"] .clip-row.has-tier-3 { min-height: 56px !important; }
 
     /* Details Visible states (twin: render.js:240-245) */
     html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="1"] .clip-row { min-height: 47px !important; }
     html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="2"] .clip-row { min-height: 44px !important; }
-    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-1) { min-height: 47px !important; }
-    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-2) { min-height: 44px !important; }
-    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row:has(.row-text.auto-tier-3) { min-height: 58px !important; }
+    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row.has-tier-1 { min-height: 47px !important; }
+    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row.has-tier-2 { min-height: 44px !important; }
+    html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="auto"] .clip-row.has-tier-3 { min-height: 58px !important; }
     /* Image rows per thumb size (twin: render.js getRowHeight dense branch, clip-list.css)
        Scoped to Standard: the Compact preset also applies density-dense, and without this
        guard changing the preview size silently resized Compact rows as well. */
-    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="md"] body.density-dense .clip-row:has(.direct-thumbnail),
-    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="md"] body.density-dense .clip-row:has(.direct-thumbnail-placeholder) { min-height: 64px !important; }
-    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="sm"] body.density-dense .clip-row:has(.direct-thumbnail),
-    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="sm"] body.density-dense .clip-row:has(.direct-thumbnail-placeholder) { min-height: 40px !important; }
+    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="md"] body.density-dense .clip-row.has-thumb { min-height: 64px !important; }
+    html:not([data-layout-preset="compact"]) #appFrame[data-thumb-size="sm"] body.density-dense .clip-row.has-thumb { min-height: 40px !important; }
 
         /* Direct thumbnail and placeholder line-height normalization in dense mode */
     body.density-dense .direct-thumbnail {
@@ -1794,9 +1794,7 @@ body.theme-light .clear-cancel-btn:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 9, 12, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(8, 9, 12, 0.92);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);

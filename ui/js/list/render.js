@@ -1477,7 +1477,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   const isFavorite = !!clip.favorite;
   const parityIdx = typeof visualRowIdx === 'number' ? visualRowIdx : idx;
   const zebraClass = (parityIdx % 2 === 0) ? ' zebra-even' : ' zebra-odd';
-  row.className = 'clip-row' + zebraClass + (isUsed ? ' used' : '') + (isSel ? ' selected' : '') + (isExp ? ' expanded' : '') + (isPinned ? ' is-pinned' : '') + (isFavorite ? ' is-favorite' : '');
+  row.className = 'clip-row' + zebraClass + (isUsed ? ' used' : '') + (isSel ? ' selected' : '') + (isExp ? ' expanded' : '') + (isPinned ? ' is-pinned' : '') + (isFavorite ? ' is-favorite' : '') + (clip.is_image ? ' has-thumb' : '');
   row.setAttribute('data-idx', String(idx));
   row.setAttribute('tabindex', '-1');
   row.setAttribute('draggable', 'false');
@@ -1880,6 +1880,9 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   } catch (e) {
     try { row.style.height = '48px'; } catch {}
   }
+  // Mirror the tier on the row itself so the dense-layout height rules do not
+  // need a `:has(.row-text.auto-tier-N)` subtree match on every row insert.
+  if (autoTier) { try { row.classList.add('has-tier-' + autoTier); } catch (e) {} }
 
   // Tag chips always use the single Blue Accent Pill style (the alternate tag
   // styles and their setting were removed).
@@ -2106,7 +2109,38 @@ if (listScrollContainer) {
     } catch {}
   });
   let _scrollRafId = null;
+  let _scrollIdleTimer = null;
+  const _scrollIdleCallbacks = [];
+  // A full list rebuild (new clip arrived, filter changed) while the list is
+  // moving throws away every reused row and can also reset scrollTop, which is
+  // felt as a hitch mid-flick. Anything that must not touch the DOM during a
+  // gesture registers here and runs once the list has been still for 120 ms.
+  window.__dcIsScrolling = () => listScrollContainer.classList.contains('is-scrolling');
+  window.__dcRunWhenScrollIdle = (fn) => {
+    if (typeof fn !== 'function') return;
+    if (listScrollContainer.classList.contains('is-scrolling')) {
+      if (!_scrollIdleCallbacks.includes(fn)) _scrollIdleCallbacks.push(fn);
+    } else {
+      try { fn(); } catch (e) {}
+    }
+  };
   listScrollContainer.addEventListener('scroll', () => {
+    // Freeze row hover transitions for the duration of the gesture. Scrolling
+    // slides new rows under a still pointer, so each one starts a background
+    // transition nobody can see while the list is moving (~3.7 ms/pass of style
+    // work). One class toggled twice per gesture is far cheaper than that.
+    // See `#listContainer.is-scrolling` in clip-list.css.
+    if (!listScrollContainer.classList.contains('is-scrolling')) {
+      listScrollContainer.classList.add('is-scrolling');
+    }
+    clearTimeout(_scrollIdleTimer);
+    _scrollIdleTimer = setTimeout(() => {
+      listScrollContainer.classList.remove('is-scrolling');
+      if (_scrollIdleCallbacks.length > 0) {
+        const pending = _scrollIdleCallbacks.splice(0);
+        for (const fn of pending) { try { fn(); } catch (e) {} }
+      }
+    }, 120);
     if (_scrollRafId !== null) return;
     _scrollRafId = requestAnimationFrame(() => {
       _scrollRafId = null;

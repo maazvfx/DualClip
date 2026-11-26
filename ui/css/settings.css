@@ -3,7 +3,6 @@
       position: fixed;
       inset: 0;
       background: var(--modal-overlay);
-      backdrop-filter: blur(5px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -1526,8 +1525,6 @@
 [data-style="raycast"] .settings-tabs.flat-nav #settingsSearchInput.flat-nav-search-input {
   background: rgba(0, 0, 0, 0.25) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #f8fafc !important;
 }
 [data-style="raycast"] .settings-tabs.flat-nav #settingsSearchInput.flat-nav-search-input:focus {

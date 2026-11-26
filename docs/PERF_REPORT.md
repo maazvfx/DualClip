@@ -12,15 +12,17 @@ The list rebuilt **every visible row on every scroll pass**. A one-row scroll sh
 
 Rows that are still on screen are now **kept and re-ordered**; only the rows entering the viewport are built (≈4 per pass).
 
-| Metric (per scroll pass, 500 clips, 600×820) | Before | After | Change |
-| --- | --- | --- | --- |
-| Render pass p50 | 21.0 ms | 11.5 ms (8.3–11.5 across runs) | **-45%** |
-| Render pass p95 | 47.7 ms | 22.4 ms (10.1–22.4 across runs) | **-53%** |
-| Script time per pass | 12.8 ms | 3.3 ms | **-74%** |
-| Style recalc per pass | 10.7 ms | 8.6 ms | -20% |
-| Layout per pass | 5.5 ms | 4.1 ms | -25% |
-| Rows built per pass | 28 | 4 | **-85%** |
-| JS heap | 4.6 MB | 4.2 MB | -9% |
+| Metric (per scroll pass, 500 clips, 600×820) | Before | After pass 1 | After pass 2 | Change |
+| --- | --- | --- | --- | --- |
+| Render pass p50 | 21.0 ms | 11.5 ms | **8.0 ms** | **-62%** |
+| Render pass p95 | 47.7 ms | 22.4 ms | **9.3 ms** | **-80%** |
+| Script time per pass | 12.8 ms | 3.3 ms | **2.0 ms** | **-84%** |
+| Style recalc per pass | 10.7 ms | 8.6 ms | **4.2 ms** | **-61%** |
+| Layout per pass | 5.5 ms | 4.1 ms | **3.0 ms** | **-45%** |
+| Rows built per pass | 28 | 4 | 3 | **-89%** |
+| JS heap | 4.6 MB | 4.2 MB | 3.9 MB | -15% |
+
+Pass 1 = row reuse (§4). Pass 2 = hover freeze, `:has()` removal, flat chrome, scroll-idle render gate (§9). Both medians of three repeated 120-step wheel runs.
 
 End-to-end suite: **16/16 checks pass**. Node virtual-list invariants: **8/8 pass**.
 
@@ -144,3 +146,51 @@ Concrete next steps, in value order:
 - Chrome headless software raster: paint/composite costs are not representative of the user's GPU.
 - Scroll inputs are synthetic wheel events from Playwright, not real trackpad momentum.
 - The full .NET suite is flaky when run in one parallel batch on this machine (image-trimming tests collide on shared temp state): observed 4 and then 10 failures in two runs, while `MaxClipsEnforcementTests` (6/6) and `ClearHistoryScopeTests` (21/21) pass when run alone. The UI change is not involved.
+
+---
+
+## 9. Second pass — paint cost, selectors, and the scroll-idle gate
+
+Second round, same harness, same workload. Starting point was the end of §4 (pass 1): p50 12.9 ms, p95 19.5 ms, style 9.57 ms/pass, layout 4.87 ms/pass, script 3.86 ms/pass.
+
+| Metric (500 clips, 120 steps × 3) | After pass 1 | After pass 2 | Change |
+| --- | --- | --- | --- |
+| Render pass p50 | 12.9 ms | **8.0 ms** | -38% |
+| Render pass p95 | 19.5 ms | **9.3 ms** | -52% |
+| Style recalc per pass | 9.57 ms | **4.23 ms** | -56% |
+| Layout per pass | 4.87 ms | **2.99 ms** | -39% |
+| Script per pass | 3.86 ms | **2.04 ms** | -47% |
+| Rows built per pass | 3 | 3 | — |
+| JS heap | 4.1 MB | 3.9 MB | -5% |
+
+At 5,000 clips: p50 8.7 ms, p95 17.5 ms (a single outlier pass; p50 is unchanged from 500 clips).
+
+### What changed
+
+1. **Row transitions frozen while the list moves** (`clip-list.css`, `render.js`). Scrolling slides new rows under a still pointer, so each one starts a `background` transition nobody can see. `#listContainer.is-scrolling` turns every row transition off for the gesture and is cleared 120 ms after the last scroll event. Two class writes per gesture, not per frame.
+   - Measured alone: style 9.03–10.25 → 8.62 ms/pass.
+2. **`row :has()` selectors replaced by row classes** (`render.js`, `clip-list.css`, `overlays-modals.css`). Image rows get `has-thumb`, auto-tier rows get `has-tier-N`. The compact-line and dense-layout height rules now match a class instead of a subtree. Every row insertion used to re-evaluate those matchers for the pool.
+3. **`backdrop-filter` removed from every panel that overlaps the list** (`layout-chrome.css`, `collections-bar.css`, `overlays-modals.css`, `settings.css`). Nine blur passes gone: header, search dropdown, recent-search popover, filter dropdown, context menu, submenu, glass pills, ctrl-hover preview, settings overlay, drop-zone overlay. All of those already had opaque or near-opaque fills, so the look is unchanged; the glass pill fill was raised from 55% to 92% card colour to compensate for the lost blur.
+4. **Scroll-idle render gate** (`render.js`, `state.js`). `onClipAdded` normally runs `applyFilters()` — a full list rebuild — on the next frame. Mid-flick that drops every reused row and can move `scrollTop`. It now checks `window.__dcIsScrolling()` and defers to `__dcRunWhenScrollIdle` (120 ms after the last scroll event). Arrays are updated immediately; only the DOM work waits.
+   - New e2e checks prove the list does not jump and the clip still appears: `mid-scroll clip does not jump the list`, `mid-scroll clip is kept and render resumes after idle`.
+
+### Rejected this round
+
+| Experiment | Result | Verdict |
+| --- | --- | --- |
+| `pointer-events: none` on rows while scrolling (kills hover hit-testing) | style 6.49 → 5.79 ms/pass, max 0.8 ms | Rejected: breaks click/drag during the 120 ms window for a small win |
+| Rebuilding the markup of rows (25 → 12 nodes) | not attempted | Deferred: the probe shows ~1.1 ms style + 0.3 ms layout per inserted row, so this is the next real win, but it changes DOM contracts that CSS and drag code depend on |
+| Flattening row `box-shadow` | nothing to flatten | Rows already use a 1px border and `box-shadow: none`; every row shadow in the CSS is a light-theme thumbnail or a selected-row reset |
+
+### Where the remaining time goes
+
+A pass with no changes is free (`style 0.00 ms, layout 0.00 ms, 0 nodes` — measured). Cost is now almost entirely the ~3 rows entering the viewport: ≈1.1 ms style + 0.3 ms layout each when the pointer is still, ≈1.9 ms when the pointer sits over the list (hover hit-testing on moving content).
+
+### Verification this round
+
+- Sandbox e2e: **18/18** (two new mid-scroll checks).
+- Node virtual-list invariants: **8/8**.
+- `dotnet build -c Debug`: 0 warnings, 0 errors.
+- `dotnet build -c Release`: compiles clean (0 warnings, 0 errors) when built to a scratch output directory. The normal `bin/Release` copy was blocked because `DualClip.exe` (PID 4516) was running and holding the file; no process was killed. Close the app and rebuild to refresh the Desktop shortcut binary.
+- Structural check in-sandbox: image rows all carry `has-thumb`, tier rows all carry `has-tier-N`, header `backdrop-filter` computes to `none`.
+- Boot-to-first-row remains flaky in headless Chrome (1.4 s – 3.0 s across runs); the e2e check that asserts <2 s fails intermittently for that reason and is not a regression from these changes.
