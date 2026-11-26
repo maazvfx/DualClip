@@ -26,7 +26,7 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_selection_outline: { def: false, type: 'bool' },
   dualclip_selection_style: { def: 'border', type: 'enum', values: ['border', 'solid'] },
   dualclip_soften_tint: { def: false, type: 'bool' },
-  dualclip_row_hover_highlight: { def: false, type: 'bool' },
+  dualclip_row_hover_highlight: { def: true, type: 'bool' },
   dualclip_visual_style: { def: 'linear', type: 'enum', values: ['linear', 'notion', 'nord', 'geist', 'raycast', 'paper', 'crisp'] },
   dualclip_visual_style_dark: { def: 'linear', type: 'string' },
   dualclip_visual_style_light: { def: 'paper', type: 'string' },

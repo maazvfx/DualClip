@@ -154,7 +154,7 @@ function cssMinHeights() {
     for (const tier of [1, 2, 3]) {
       const re = new RegExp(
         attr + '\\s*body\\.density-dense\\[data-line-display="auto"\\]\\s*' +
-        '\\.clip-row:has\\(\\.row-text\\.auto-tier-' + tier + '\\)\\s*\\{[^}]*?min-height:\\s*(\\d+)px',
+        '\\.clip-row(?:\\.has-tier-' + tier + '|:has\\(\\.row-text\\.auto-tier-' + tier + '\\))\\s*\\{[^}]*?min-height:\\s*(\\d+)px',
         's');
       const m = css.match(re);
       assert(m, 'missing dense auto min-height rule for ' + details + ' x tier-' + tier);

@@ -46,7 +46,7 @@
       document.documentElement.classList.add('soften-tint');
     }
 
-    const savedHoverHighlight = localStorage.getItem('dualclip_row_hover_highlight') === '1';
+    const savedHoverHighlight = localStorage.getItem('dualclip_row_hover_highlight') !== '0';
     if (savedHoverHighlight) {
       document.documentElement.classList.add('row-hover-highlight');
     }
@@ -102,7 +102,7 @@ function syncSettingsUiFromStorage() {
     if (typeof applySoftenTintSetting === 'function') {
       applySoftenTintSetting(savedSoftenTint, false);
     }
-    const savedHoverHighlight = localStorage.getItem('dualclip_row_hover_highlight') === '1';
+    const savedHoverHighlight = localStorage.getItem('dualclip_row_hover_highlight') !== '0';
     if (typeof applyHoverHighlightSetting === 'function') {
       applyHoverHighlightSetting(savedHoverHighlight, false);
     }
@@ -1360,7 +1360,7 @@ function restoreCurrentTabDefaults() {
     else document.documentElement.setAttribute('data-text-power', 'full');
     if (typeof applyOutlineSelectionSetting === 'function') applyOutlineSelectionSetting(false, false);
     if (typeof applySoftenTintSetting === 'function') applySoftenTintSetting(false, false);
-    if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(false, false);
+    if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(true, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
     ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_show_use_count_badge', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);

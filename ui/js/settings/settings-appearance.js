@@ -57,7 +57,8 @@ const _hoverSetting = createBooleanAppearanceSetting({
   storageKey: 'dualclip_row_hover_highlight',
   className: 'row-hover-highlight',
   toggleId: 'stHoverHighlightToggle',
-  notifyKey: 'row_hover_highlight'
+  notifyKey: 'row_hover_highlight',
+  defaultValue: true
 });
 const getHoverHighlightSetting = _hoverSetting.getVal;
 const applyHoverHighlightSetting = _hoverSetting.applyVal;

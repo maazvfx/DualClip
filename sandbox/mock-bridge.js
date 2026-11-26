@@ -109,7 +109,66 @@
     });
   }
 
-  var stats = { calls: 0, get_clips: 0, lastQuery: '', rowsServed: 0 };
+  var stats = { calls: 0, get_clips: 0, lastQuery: '', rowsServed: 0, rpc: {}, log: [], unknown: [], pastes: 0 };
+
+  // Paste history, mirroring the real backend's paste_events table closely enough
+  // for the usage dashboard and milestones to be exercised for real.
+  var pasteEvents = [];
+  var startedAt = now;
+
+  function recordPaste(clip) {
+    if (!clip) return;
+    clip.use_count = (clip.use_count || 0) + 1;
+    clip.last_used_at = new Date().toISOString();
+    stats.pastes++;
+    pasteEvents.push({ clip_id: clip.id, ts: Date.now() });
+    if (pasteEvents.length > 5000) pasteEvents.splice(0, pasteEvents.length - 5000);
+  }
+
+  function usageStats() {
+    var weekAgo = Date.now() - 7 * 86400000;
+    var totalPastes = clips.reduce(function (s, c) { return s + (c.use_count || 0); }, 0);
+    var weeklyPastes = pasteEvents.filter(function (e) { return e.ts >= weekAgo; }).length;
+    var byApp = {};
+    clips.forEach(function (c) {
+      var p = c.src_process || '';
+      if (!p) return;
+      byApp[p] = (byApp[p] || 0) + 1;
+    });
+    var topApps = Object.keys(byApp)
+      .sort(function (a, b) { return byApp[b] - byApp[a]; })
+      .slice(0, 5)
+      .map(function (p) {
+        return { process: p, name: p, count: byApp[p], percent: Math.round(byApp[p] / Math.max(1, clips.length) * 1000) / 10 };
+      });
+    var topReused = clips.filter(function (c) { return c.use_count > 0; })
+      .slice()
+      .sort(function (a, b) { return b.use_count - a.use_count; })
+      .slice(0, 3)
+      .map(function (c) { return { id: c.id, text: (c.text_content || c.preview || '').slice(0, 80), useCount: c.use_count }; });
+    return {
+      ok: true,
+      allTimeCopies: clips.length,
+      weeklyCopies: clips.filter(function (c) { return new Date(c.created_at).getTime() >= weekAgo; }).length,
+      totalPastes: totalPastes,
+      weeklyPastes: weeklyPastes,
+      timeSavedMinutes: Math.round(totalPastes * 3.2 / 60 * 10) / 10,
+      topApps: topApps,
+      topReused: topReused
+    };
+  }
+
+  function findClip(id) {
+    for (var i = 0; i < clips.length; i++) if (clips[i].id === id) return clips[i];
+    return null;
+  }
+
+  function deleteClip(id) {
+    for (var i = 0; i < clips.length; i++) {
+      if (clips[i].id === id) { clips.splice(i, 1); return true; }
+    }
+    return false;
+  }
 
   function filterCollection(list, collection) {
     if (!collection || collection === 'all') return list;
@@ -154,8 +213,39 @@
     },
     get_clip_temp_file: function () { return { ok: false, error: 'sandbox' }; },
     get_running_apps: function () { return { ok: true, apps: [] }; },
-    get_usage_stats: function () { return { ok: true, stats: {} }; },
-    get_storage_stats: function () { return { ok: true, clips: clips.length, images: 0, bytes: 0, db_bytes: 0 }; },
+    get_usage_stats: function () { return usageStats(); },
+    reset_usage_stats: function () {
+      clips.forEach(function (c) { c.use_count = 0; });
+      pasteEvents.length = 0;
+      stats.pastes = 0;
+      return { ok: true };
+    },
+    set_track_stats: function () { return { ok: true }; },
+    get_storage_stats: function () {
+      var images = clips.filter(function (c) { return c.is_image; }).length;
+      return {
+        ok: true, totalClips: clips.length, textClips: clips.length - images, imageClips: images,
+        imagesSizeBytes: images * 412 * 1024, totalSizeBytes: clips.length * 512 + images * 412 * 1024,
+        dbSizeBytes: 1024 * 512 + clips.length * 512, protectedClips: 0, pinnedClips: 0, favoriteClips: 0
+      };
+    },
+    paste_clip: function (args) { recordPaste(findClip(args[0])); return { ok: true }; },
+    paste_delete: function (args) { recordPaste(findClip(args[0])); deleteClip(args[0]); return { ok: true }; },
+    paste_text: function () { stats.pastes++; pasteEvents.push({ clip_id: -1, ts: Date.now() }); return { ok: true }; },
+    copy_clip: function () { return { ok: true }; },
+    mark_used: function (args) { recordPaste(findClip(args[0])); return { ok: true }; },
+    toggle_pin: function (args) {
+      var c = findClip(args[0]);
+      if (c) c.pinned = c.pinned ? 0 : 1;
+      return { ok: true };
+    },
+    toggle_favorite: function (args) {
+      var c = findClip(args[0]);
+      if (c) c.favorite = c.favorite ? 0 : 1;
+      return { ok: true };
+    },
+    delete_clip: function (args) { deleteClip(args[0]); return { ok: true }; },
+    hide_window: function () { stats.hidden = (stats.hidden || 0) + 1; return { ok: true }; },
     get_hotkey: function () { return { ok: true, win: false, ctrl: true, alt: false, shift: false, vk: 86 }; },
     get_capture_filters: function () { return { ok: true, minLen: 1, ignoreWhitespace: true }; },
     get_auto_sort_rules: function () { return { ok: true, rules: [] }; },
@@ -165,6 +255,10 @@
     get_clip_details: function () { return { ok: true, details: 'hidden' }; },
     get_supporter_status: function () { return { ok: true, is_supporter: false }; },
     get_max_clips: function () { return { ok: true, max_clips: 500 }; },
+    get_remember_window_size: function () { return { ok: true, remember: true }; },
+    get_restore_clipboard: function () { return { ok: true, enabled: true }; },
+    get_prevent_screen_capture: function () { return { ok: true, enabled: false }; },
+    get_quick_number_paste: function () { return { ok: true, enabled: true }; },
     ui_ready: function () { return { ok: true }; }
   };
 
@@ -185,6 +279,9 @@
     var method = msg.method;
     var args = msg.args || [];
     stats.calls++;
+    stats.rpc[method] = (stats.rpc[method] || 0) + 1;
+    if (stats.log.length > 400) stats.log.shift();
+    stats.log.push(method);
     var result;
     var delay = cfg.rpcLatency;
     try {
@@ -194,6 +291,9 @@
       } else if (DEFAULTS[method]) {
         result = DEFAULTS[method](args);
       } else {
+        // The real host would answer ok:true for unknown methods too, but the
+        // harness records them so a UI call with no mock behind it is visible.
+        stats.unknown.push(method);
         result = { ok: true };
       }
     } catch (e) {

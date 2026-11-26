@@ -1,0 +1,84 @@
+{
+  "clips": 10000,
+  "bootMs": 2075,
+  "scrollPassP50": 7.5,
+  "scrollPassP95": 13.8,
+  "frameP50": 12.1,
+  "frameP95": 18,
+  "framesOver34ms": 0.5,
+  "longTasks": [],
+  "domNodes": 2206,
+  "heapMB": 10,
+  "heapAtStartMB": 14,
+  "typing": {
+    "value": "meeting",
+    "rows": 25,
+    "longTasks": [],
+    "passes": 63
+  },
+  "clicking": {
+    "selected": 1,
+    "stateSelection": 1,
+    "selectedIndex": 8,
+    "longTasks": [],
+    "rows": 20
+  },
+  "results": [
+    {
+      "name": "boots a 10k-clip history",
+      "ok": true,
+      "detail": "boot=2075ms rows=27"
+    },
+    {
+      "name": "scroll pass stays under one 60 fps frame",
+      "ok": true,
+      "detail": "p50=7.5ms p95=13.8ms"
+    },
+    {
+      "name": "frame pacing holds while flicking",
+      "ok": true,
+      "detail": "frame p50=12.1ms p95=18ms over34ms=0.5%"
+    },
+    {
+      "name": "no long task during the flick",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "pool stays viewport-sized at 10k clips",
+      "ok": true,
+      "detail": "rows=27 domNodes=2378"
+    },
+    {
+      "name": "rapid typing settles on a correct list",
+      "ok": true,
+      "detail": "value=\"meeting\" rows=25 passes=63"
+    },
+    {
+      "name": "rapid typing causes no long task over 100ms",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "40 rapid clicks leave one clean selection",
+      "ok": true,
+      "detail": "domSelected=1 state=1 idx=8"
+    },
+    {
+      "name": "rapid clicking causes no long task over 100ms",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "DOM node count does not grow with scroll distance",
+      "ok": true,
+      "detail": "nodes=2206 (started 2378)"
+    },
+    {
+      "name": "no console errors under stress",
+      "ok": true,
+      "detail": "clean"
+    }
+  ],
+  "consoleErrors": []
+}

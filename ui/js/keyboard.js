@@ -247,6 +247,8 @@ document.addEventListener('keydown', (e) => {
     let closedTransient = false;
     const isTransientVisible = (el) => {
       if (!el) return false;
+      if (el.closest('#mainView') && document.body.classList.contains('in-settings')) return false;
+      if (el.offsetParent === null && typeof getComputedStyle === 'function' && getComputedStyle(el).position !== 'fixed') return false;
       if (el.style.display && el.style.display !== 'none') return true;
       if (el.classList && (el.classList.contains('open') || el.classList.contains('show') || el.classList.contains('submenu-open') || el.classList.contains('active'))) return true;
       try { if (typeof getComputedStyle === 'function' && getComputedStyle(el).display !== 'none') return true; } catch (_) {}

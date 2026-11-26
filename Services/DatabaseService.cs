@@ -176,6 +176,14 @@ public partial class DatabaseService
                 CREATE INDEX IF NOT EXISTS idx_clips_mru ON clips(pinned DESC, sort_rank DESC, id DESC);
                 CREATE INDEX IF NOT EXISTS idx_clips_track ON clips(track, last_used_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_clips_nickname_nocase ON clips(nickname COLLATE NOCASE);
+                /* One row per paste. use_count is a lifetime total, so it cannot answer
+                   "how many pastes happened this week" without inflating old history. */
+                CREATE TABLE IF NOT EXISTS paste_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    clip_id INTEGER NOT NULL,
+                    ts INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_paste_events_ts ON paste_events(ts);
                 """;
             cmd.ExecuteNonQuery();
 
@@ -822,6 +830,21 @@ public partial class DatabaseService
             cmd.Parameters.AddWithValue("$t", now);
             cmd.Parameters.AddWithValue("$id", id);
             var ok = cmd.ExecuteNonQuery() > 0;
+            if (ok && shouldTrack)
+            {
+                // Record the paste itself, then drop anything older than the retention
+                // window so the table stays tiny. The weekly figure is a COUNT over
+                // this table instead of a SUM of lifetime counters.
+                using var evCmd = conn.CreateCommand();
+                evCmd.CommandText = """
+                    INSERT INTO paste_events (clip_id, ts) VALUES ($id, $t);
+                    DELETE FROM paste_events WHERE ts < $cutoff;
+                    """;
+                evCmd.Parameters.AddWithValue("$id", id);
+                evCmd.Parameters.AddWithValue("$t", now);
+                evCmd.Parameters.AddWithValue("$cutoff", now - (30L * 86400L));
+                evCmd.ExecuteNonQuery();
+            }
             if (ok) BumpDataGeneration();
             return ok;
         }
@@ -1130,7 +1153,7 @@ public partial class DatabaseService
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE clips SET use_count = 0";
+            cmd.CommandText = "UPDATE clips SET use_count = 0; DELETE FROM paste_events;";
             cmd.ExecuteNonQuery();
         }
     }
@@ -2333,7 +2356,13 @@ public partial class DatabaseService
             cmd.CommandText = "SELECT COALESCE(SUM(use_count), 0) FROM clips";
             totalPastes = Convert.ToInt64(cmd.ExecuteScalar() ?? 0);
 
-            cmd.CommandText = "SELECT COALESCE(SUM(use_count), 0) FROM clips WHERE last_used_at >= $w";
+            // Only pastes whose own timestamp falls inside the window count. Joining
+            // clips keeps events of deleted clips out of the number.
+            cmd.CommandText = """
+                SELECT COUNT(*) FROM paste_events e
+                JOIN clips c ON c.id = e.clip_id
+                WHERE e.ts >= $w
+                """;
             cmd.Parameters.AddWithValue("$w", weekAgo);
             weeklyPastes = Convert.ToInt64(cmd.ExecuteScalar() ?? 0);
 
@@ -2364,6 +2393,30 @@ public partial class DatabaseService
                 }
             }
 
+            cmd.Parameters.Clear();
+            // The dashboard's "Most Reused Clips" leaderboard reads this field; without
+            // it the panel always said "No reused clips yet" even when counts existed.
+            cmd.CommandText = """
+                SELECT id, COALESCE(NULLIF(TRIM(custom_title), ''), preview) AS label, use_count
+                FROM clips
+                WHERE use_count > 0
+                ORDER BY use_count DESC, last_pasted_at DESC, id DESC
+                LIMIT 3
+                """;
+            var topReused = new List<object>();
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    topReused.Add(new
+                    {
+                        id = r.GetInt64(0),
+                        text = r.IsDBNull(1) ? "" : r.GetString(1),
+                        useCount = r.GetInt64(2)
+                    });
+                }
+            }
+
             double timeSavedMinutes = Math.Round((double)totalPastes * 3.2 / 60.0, 1);
 
             return new
@@ -2374,7 +2427,8 @@ public partial class DatabaseService
                 timeSavedMinutes = timeSavedMinutes,
                 weeklyPastes = weeklyPastes,
                 totalPastes = totalPastes,
-                topApps = topApps
+                topApps = topApps,
+                topReused = topReused
             };
         }
     }

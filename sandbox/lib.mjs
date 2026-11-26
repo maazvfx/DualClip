@@ -72,10 +72,10 @@ export function startServer() {
   });
 }
 
-export async function launchBrowser() {
+export async function launchBrowser(opts = {}) {
   return chromium.launch({
     channel: 'chrome',
-    headless: true,
+    headless: opts.headless !== false,
     args: [
       '--force-device-scale-factor=1',
       '--disable-gpu-vsync',
