@@ -1,0 +1,56 @@
+{
+  "label": "reuse2",
+  "clips": 500,
+  "repeat": 3,
+  "steps": 120,
+  "passP50": 11.5,
+  "passP95": 22.4,
+  "styleMsPerPass": 8.61,
+  "layoutMsPerPass": 4.12,
+  "scriptMsPerPass": 3.3,
+  "taskMsPerPass": 45.52,
+  "nodesPerPass": 3,
+  "heapMB": 4.2,
+  "runs": [
+    {
+      "passes": 128,
+      "passP50": 11.6,
+      "passP95": 22.4,
+      "styleMsPerPass": 8.61,
+      "layoutMsPerPass": 4.12,
+      "scriptMsPerPass": 3.34,
+      "taskMsPerPass": 46.45,
+      "nodesPerPass": 4,
+      "rows": 29,
+      "clips": 500,
+      "heapMB": 4.2
+    },
+    {
+      "passes": 120,
+      "passP50": 11.5,
+      "passP95": 24.9,
+      "styleMsPerPass": 9.09,
+      "layoutMsPerPass": 4.79,
+      "scriptMsPerPass": 3.3,
+      "taskMsPerPass": 45.52,
+      "nodesPerPass": 3,
+      "rows": 29,
+      "clips": 500,
+      "heapMB": 4.2
+    },
+    {
+      "passes": 120,
+      "passP50": 8.1,
+      "passP95": 12.9,
+      "styleMsPerPass": 7.3,
+      "layoutMsPerPass": 3.23,
+      "scriptMsPerPass": 2.51,
+      "taskMsPerPass": 39.54,
+      "nodesPerPass": 3,
+      "rows": 29,
+      "clips": 500,
+      "heapMB": 4.7
+    }
+  ],
+  "errors": []
+}

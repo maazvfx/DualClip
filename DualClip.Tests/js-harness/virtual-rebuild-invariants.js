@@ -89,6 +89,44 @@ class El {
     return child;
   }
 
+  // Minimal DOM traversal/mutation surface. The virtual list re-orders existing
+  // rows with insertBefore instead of re-inserting them (a re-insert forces a
+  // restyle of the subtree), so the shim has to model these too.
+  get firstChild() { return this.children.length > 0 ? this.children[0] : null; }
+  get nextSibling() {
+    const parent = this.parentElement;
+    if (!parent || !Array.isArray(parent.children)) return null;
+    const i = parent.children.indexOf(this);
+    return i >= 0 && i + 1 < parent.children.length ? parent.children[i + 1] : null;
+  }
+
+  insertBefore(child, ref) {
+    if (child && child.tagName === 'FRAGMENT') {
+      const kids = child.children.slice();
+      kids.forEach((c) => this.insertBefore(c, ref));
+      return child;
+    }
+    // Mirror the DOM: inserting a node that already has a parent moves it.
+    if (child && child.parentElement && Array.isArray(child.parentElement.children)) {
+      const old = child.parentElement.children.indexOf(child);
+      if (old >= 0) child.parentElement.children.splice(old, 1);
+    }
+    const i = ref ? this.children.indexOf(ref) : -1;
+    if (i === -1) this.children.push(child);
+    else this.children.splice(i, 0, child);
+    if (child && typeof child === 'object') child.parentElement = this;
+    return child;
+  }
+
+  remove() {
+    const parent = this.parentElement;
+    if (parent && Array.isArray(parent.children)) {
+      const i = parent.children.indexOf(this);
+      if (i >= 0) parent.children.splice(i, 1);
+    }
+    this.parentElement = null;
+  }
+
   _descendants(out) {
     for (const c of this.children) {
       out.push(c);

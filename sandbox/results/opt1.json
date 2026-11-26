@@ -1,0 +1,205 @@
+{
+  "label": "opt1",
+  "when": "2026-11-26T12:27:15.597Z",
+  "env": {
+    "chrome": "158.0.8127.37",
+    "viewport": "600x820",
+    "clips": 500
+  },
+  "boot": {
+    "firstRowAt": 698.9,
+    "firstRowPainted": 1416.3,
+    "domContentLoaded": 993.6,
+    "loadEvent": 1138,
+    "rows": 21,
+    "headers": 3,
+    "clips": 100
+  },
+  "bootMetrics": {
+    "nodes": 16041,
+    "jsHeapMB": 4.5,
+    "layoutCount": 0,
+    "layoutDurationMs": 0
+  },
+  "heap": {
+    "usedMB": 5.8,
+    "totalMB": 8.8
+  },
+  "workloads": [
+    {
+      "name": "wheel-smooth",
+      "frames": {
+        "n": 431,
+        "p50": 17,
+        "p95": 35.5,
+        "p99": 54.2,
+        "max": 89.7,
+        "mean": 14.62
+      },
+      "framesOver16": 55.7,
+      "framesOver33": 7,
+      "renderPasses": {
+        "n": 91,
+        "p50": 25.8,
+        "p95": 42.1,
+        "p99": 48.2,
+        "max": 76,
+        "mean": 27.25
+      },
+      "renderPassCount": 91,
+      "nodeCreates": 2470,
+      "totalNodes": 2402,
+      "poolRows": 30,
+      "clipsLoaded": 300,
+      "cdp": {
+        "Nodes": 35374,
+        "LayoutCount": 92,
+        "RecalcStyleCount": 262,
+        "LayoutDuration": 0.561,
+        "RecalcStyleDuration": 0.7626,
+        "ScriptDuration": 1.33,
+        "TaskDuration": 4.0926,
+        "JSHeapUsedSize": -646364
+      }
+    },
+    {
+      "name": "wheel-flick",
+      "frames": {
+        "n": 221,
+        "p50": 16.8,
+        "p95": 36.3,
+        "p99": 48.6,
+        "max": 71.1,
+        "mean": 14.11
+      },
+      "framesOver16": 51.1,
+      "framesOver33": 8.1,
+      "renderPasses": {
+        "n": 46,
+        "p50": 24,
+        "p95": 40.2,
+        "p99": 46.9,
+        "max": 54.8,
+        "mean": 26.6
+      },
+      "renderPassCount": 46,
+      "nodeCreates": 1246,
+      "totalNodes": 2198,
+      "poolRows": 21,
+      "clipsLoaded": 500,
+      "cdp": {
+        "Nodes": 4432,
+        "LayoutCount": 46,
+        "RecalcStyleCount": 154,
+        "LayoutDuration": 0.2499,
+        "RecalcStyleDuration": 0.4192,
+        "ScriptDuration": 0.56,
+        "TaskDuration": 1.9908,
+        "JSHeapUsedSize": 1114052
+      }
+    },
+    {
+      "name": "jump-40",
+      "frames": {
+        "n": 130,
+        "p50": 17.5,
+        "p95": 48.2,
+        "p99": 53.1,
+        "max": 72,
+        "mean": 19.66
+      },
+      "framesOver16": 67.7,
+      "framesOver33": 16.9,
+      "renderPasses": {
+        "n": 48,
+        "p50": 25.9,
+        "p95": 45.1,
+        "p99": 48.5,
+        "max": 61.1,
+        "mean": 27.31
+      },
+      "renderPassCount": 48,
+      "nodeCreates": 1325,
+      "totalNodes": 2198,
+      "poolRows": 21,
+      "cdp": {
+        "Nodes": 42920,
+        "LayoutCount": 48,
+        "RecalcStyleCount": 129,
+        "LayoutDuration": 0.2821,
+        "RecalcStyleDuration": 0.4052,
+        "ScriptDuration": 0.7194,
+        "TaskDuration": 2.0434,
+        "JSHeapUsedSize": 1776468
+      }
+    },
+    {
+      "name": "arrow-down-30",
+      "frames": {
+        "n": 402,
+        "p50": 8.9,
+        "p95": 18.5,
+        "p99": 22.7,
+        "max": 35,
+        "mean": 10.69
+      },
+      "framesOver16": 39.6,
+      "renderPasses": {
+        "n": 25,
+        "p50": 19.1,
+        "p95": 28.1,
+        "p99": 32.4,
+        "max": 35.3,
+        "mean": 20.83
+      },
+      "renderPassCount": 25,
+      "nodeCreates": 669,
+      "cdp": {
+        "Nodes": -30626,
+        "LayoutCount": 26,
+        "RecalcStyleCount": 272,
+        "LayoutDuration": 0.1241,
+        "RecalcStyleDuration": 0.2354,
+        "ScriptDuration": 0.3054,
+        "TaskDuration": 1.4263,
+        "JSHeapUsedSize": -1042928
+      }
+    },
+    {
+      "name": "type-search",
+      "keystrokeMs": {
+        "n": 3,
+        "p50": 82,
+        "p95": 82,
+        "p99": 82,
+        "max": 252,
+        "mean": 137.67
+      },
+      "renderPasses": {
+        "n": 13,
+        "p50": 20.1,
+        "p95": 29.4,
+        "p99": 29.4,
+        "max": 30,
+        "mean": 22.09
+      },
+      "renderPassCount": 13,
+      "nodeCreates": 304,
+      "rowsAfter": 26,
+      "clipsAfter": 53,
+      "cdp": {
+        "Nodes": -7172,
+        "LayoutCount": 26,
+        "RecalcStyleCount": 30,
+        "LayoutDuration": 0.0382,
+        "RecalcStyleDuration": 0.06,
+        "ScriptDuration": 0.0646,
+        "TaskDuration": 0.41,
+        "JSHeapUsedSize": 647008
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

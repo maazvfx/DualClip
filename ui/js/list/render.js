@@ -1275,26 +1275,74 @@ function renderVirtualWindow() {
   if (__ovHide) __ovHide.style.display = 'none';
   // vSpacer.style.height is NEVER mutated here — immutable during scroll
   vPool.style.transform = `translateY(${offsetY}px)`;
-  // replaceChildren is faster than innerHTML='' (no HTML parse, single reflow);
-  // fall back for older/limited DOM shims.
-  if (typeof vPool.replaceChildren === 'function') vPool.replaceChildren();
-  else vPool.innerHTML = '';
-
   const searchInputEl = document.getElementById('searchInput');
   _cachedIsActivelySearching = Boolean(searchInputEl && searchInputEl.value.trim().length > 0);
 
   // Build the visible slice in a fragment first so the browser does a single reflow
   // instead of one per appended row.
-  const __frag = document.createDocumentFragment();
-  for (let i = startIdx; i < endIdx; i++) {
-    const it = currentFlatItems[i];
-    if (it.type === 'header') {
-      __frag.appendChild(createHeaderElement(it));
-    } else {
-      __frag.appendChild(createRowElement(it.clip, it.originalIdx, it.height, it.visualRowIdx));
-    }
+  // --- Keep the rows that are still on screen -----------------------------
+  // A one-row scroll shift used to throw away all ~30 visible rows and build 30
+  // new subtrees (HTML parse + style resolution + layout) for a single row of
+  // movement. Rows are now matched by their content key, so a pass builds only
+  // the rows entering the viewport and leaves the rest of the DOM untouched.
+  // The nodes are then re-ordered with insertBefore instead of being replaced,
+  // because re-inserting a node forces the browser to restyle its subtree.
+  const __kept = new Map();
+  for (let k = 0; k < vPool.children.length; k++) {
+    const el = vPool.children[k];
+    const key = el && el.__dcKey;
+    if (!key) continue;
+    const bucket = __kept.get(key);
+    if (bucket) bucket.push(el);
+    else __kept.set(key, [el]);
   }
-  vPool.appendChild(__frag);
+  const __searchQuery = (searchInputEl ? searchInputEl.value : '').trim();
+  const __searchingBit = _cachedIsActivelySearching ? 1 : 0;
+  const __next = new Array(Math.max(0, endIdx - startIdx));
+  const __used = new Set();
+  for (let i = startIdx, n = 0; i < endIdx; i++, n++) {
+    const it = currentFlatItems[i];
+    let key;
+    if (it.type === 'header') {
+      key = 'h:' + it.grpKey + ':' + (collapsedGroups[it.grpKey] ? 1 : 0) + ':' + it.count +
+        ':' + (it.countOverflow ? 1 : 0) + ':' + it.title + ':' + it.visualRowIdx;
+    } else {
+      const c = it.clip || {};
+      key = 'c:' + c.id + ':' + it.originalIdx + ':' + it.height + ':' + it.visualRowIdx +
+        ':' + (selectedIndices.has(it.originalIdx) ? 1 : 0) +
+        ':' + (c.pinned ? 1 : 0) + ':' + (c.favorite ? 1 : 0) + ':' + (c.use_count || 0) +
+        ':' + __searchingBit + ':' + __searchQuery + ':' + (c.age_label || '') +
+        ':' + (typeof currentCollection !== 'undefined' ? currentCollection : 'all');
+    }
+    let el = null;
+    const bucket = __kept.get(key);
+    if (bucket && bucket.length > 0) {
+      el = bucket.pop();
+    } else {
+      el = it.type === 'header'
+        ? createHeaderElement(it)
+        : createRowElement(it.clip, it.originalIdx, it.height, it.visualRowIdx);
+      el.__dcKey = key;
+    }
+    __used.add(el);
+    __next[n] = el;
+  }
+
+  // Place the surviving nodes without detaching them, then drop the leftovers.
+  let __cursor = vPool.firstChild;
+  for (let i = 0; i < __next.length; i++) {
+    const el = __next[i];
+    if (el === __cursor) {
+      __cursor = __cursor.nextSibling;
+      continue;
+    }
+    vPool.insertBefore(el, __cursor);
+  }
+  while (__cursor) {
+    const next = __cursor.nextSibling;
+    __cursor.remove();
+    __cursor = next;
+  }
 
   // Height self-correction: skipped entirely when every visible row already has a cached
   // measured height for this layout/zoom combination — nothing can mismatch then.
