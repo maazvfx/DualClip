@@ -5,20 +5,20 @@ use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPAR
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreateSolidBrush,
     DeleteDC, DeleteObject, DrawTextW, EndPaint, FillRect, InvalidateRect, SelectObject, SetBkMode,
-    SetTextColor, CLEARTYPE_QUALITY, DEFAULT_CHARSET, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX,
-    DT_SINGLELINE, DT_VCENTER, FW_BOLD, FW_NORMAL, OUT_DEFAULT_PRECIS, PAINTSTRUCT, SRCCOPY,
-    TRANSPARENT,
+    SetTextColor, CLEARTYPE_QUALITY, DEFAULT_CHARSET, DT_CALCRECT, DT_END_ELLIPSIS, DT_LEFT,
+    DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, FW_BOLD, FW_NORMAL, OUT_DEFAULT_PRECIS, PAINTSTRUCT,
+    SRCCOPY, TRANSPARENT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    VK_BACK, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_UP,
+    GetKeyState, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetForegroundWindow,
     GetMessageW, GetSystemMetrics, PostQuitMessage, RegisterClassW, SetForegroundWindow, ShowWindow,
     TranslateMessage, CS_HREDRAW, CS_VREDRAW, MSG, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOW,
-    WM_CHAR, WM_CLIPBOARDUPDATE, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDOWN,
-    WM_PAINT, WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    WM_CHAR, WM_CLIPBOARDUPDATE, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS,
+    WM_LBUTTONDOWN, WM_PAINT, WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 use crate::action::{ActionManager, HOTKEY_SUMMON_ID};
@@ -40,6 +40,7 @@ pub struct AppState {
     pub last_active_hwnd: HWND,
     pub storage: StorageManager,
     pub is_visible: bool,
+    pub quick_cycling: bool,
 }
 
 impl AppState {
@@ -54,6 +55,7 @@ impl AppState {
             last_active_hwnd: std::ptr::null_mut(),
             storage,
             is_visible: false,
+            quick_cycling: false,
         }
     }
 
@@ -82,6 +84,31 @@ impl AppState {
         self.clips.insert(0, new_clip);
         self.storage.save_clips(&self.clips).ok();
         self.update_search();
+    }
+
+    pub fn add_clipboard_image(&mut self, bmp_bytes: Vec<u8>) {
+        let next_id = self.clips.iter().map(|c| c.id).max().unwrap_or(0) + 1;
+        let images_dir = self.storage.base_dir.join("images");
+        std::fs::create_dir_all(&images_dir).ok();
+        let image_file = images_dir.join(format!("clip_{}.bmp", next_id));
+        if std::fs::write(&image_file, bmp_bytes).is_ok() {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            let new_clip = Clip::new_image(next_id, image_file.to_string_lossy().to_string(), format!("{}", now));
+            self.clips.insert(0, new_clip);
+            self.storage.save_clips(&self.clips).ok();
+            self.update_search();
+        }
+    }
+
+    pub fn toggle_pin(&mut self, clip_idx: usize) {
+        if let Some(clip) = self.clips.get_mut(clip_idx) {
+            clip.pinned = !clip.pinned;
+            self.storage.save_clips(&self.clips).ok();
+            self.update_search();
+        }
     }
 }
 
@@ -120,10 +147,10 @@ impl MainWindow {
 
             let screen_w = GetSystemMetrics(SM_CXSCREEN);
             let screen_h = GetSystemMetrics(SM_CYSCREEN);
-            let win_w = 520;
-            let win_h = 420;
+            let win_w = 540;
+            let win_h = 430;
             let win_x = (screen_w - win_w) / 2;
-            let win_y = (screen_h - win_h) / 3; // Position slightly above center like Spotlight
+            let win_y = (screen_h - win_h) / 3;
 
             let hwnd = CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
@@ -178,6 +205,13 @@ unsafe extern "system" fn wnd_proc(
                     }
                 });
                 InvalidateRect(hwnd, std::ptr::null(), 0);
+            } else if let Some(bmp_bytes) = ClipboardReader::get_image_bmp() {
+                GLOBAL_STATE.with(|s| {
+                    if let Some(ref mut state) = *s.borrow_mut() {
+                        state.add_clipboard_image(bmp_bytes);
+                    }
+                });
+                InvalidateRect(hwnd, std::ptr::null(), 0);
             }
             0
         }
@@ -191,10 +225,12 @@ unsafe extern "system" fn wnd_proc(
                             state.selected_index = 0;
                             state.update_search();
                             state.is_visible = true;
+                            state.quick_cycling = true;
                             ShowWindow(hwnd, SW_SHOW);
                             SetForegroundWindow(hwnd);
                         } else {
-                            // Quick-cycle!
+                            // Quick-cycle to next item!
+                            state.quick_cycling = true;
                             if !state.filtered_indices.is_empty() {
                                 state.selected_index =
                                     (state.selected_index + 1) % state.filtered_indices.len();
@@ -206,18 +242,48 @@ unsafe extern "system" fn wnd_proc(
             }
             0
         }
+        WM_KEYUP => {
+            let key = w_param as u16;
+            let mut paste_action = None;
+
+            if key == VK_CONTROL || key == VK_SHIFT {
+                GLOBAL_STATE.with(|s| {
+                    if let Some(ref mut state) = *s.borrow_mut() {
+                        if state.quick_cycling && state.is_visible {
+                            state.quick_cycling = false;
+                            if let Some(&clip_idx) = state.filtered_indices.get(state.selected_index) {
+                                if let Some(clip) = state.clips.get(clip_idx) {
+                                    paste_action = Some((clip.clone(), state.last_active_hwnd));
+                                    state.is_visible = false;
+                                    ShowWindow(hwnd, SW_HIDE);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            if let Some((clip, target_hwnd)) = paste_action {
+                execute_paste(clip, target_hwnd);
+            }
+            0
+        }
         WM_KEYDOWN => {
             let key = w_param as u16;
             let mut paste_action = None;
 
             GLOBAL_STATE.with(|s| {
                 if let Some(ref mut state) = *s.borrow_mut() {
+                    let is_ctrl = GetKeyState(VK_CONTROL as i32) < 0;
+
                     match key {
                         VK_ESCAPE => {
                             state.is_visible = false;
+                            state.quick_cycling = false;
                             ShowWindow(hwnd, SW_HIDE);
                         }
                         VK_DOWN => {
+                            state.quick_cycling = false;
                             if !state.filtered_indices.is_empty() {
                                 state.selected_index = (state.selected_index + 1)
                                     .min(state.filtered_indices.len() - 1);
@@ -225,39 +291,53 @@ unsafe extern "system" fn wnd_proc(
                             }
                         }
                         VK_UP => {
+                            state.quick_cycling = false;
                             if !state.filtered_indices.is_empty() {
                                 state.selected_index = state.selected_index.saturating_sub(1);
                                 InvalidateRect(hwnd, std::ptr::null(), 0);
                             }
                         }
                         VK_RETURN => {
+                            state.quick_cycling = false;
                             if let Some(&clip_idx) =
                                 state.filtered_indices.get(state.selected_index)
                             {
                                 if let Some(clip) = state.clips.get(clip_idx) {
                                     paste_action =
-                                        Some((clip.text_content.clone(), state.last_active_hwnd));
+                                        Some((clip.clone(), state.last_active_hwnd));
                                     state.is_visible = false;
                                     ShowWindow(hwnd, SW_HIDE);
                                 }
                             }
                         }
                         VK_BACK => {
+                            state.quick_cycling = false;
                             if !state.search_query.is_empty() {
                                 state.search_query.pop();
                                 state.update_search();
                                 InvalidateRect(hwnd, std::ptr::null(), 0);
                             }
                         }
+                        // 'P' key for Toggle Pin (Ctrl+P or when query is empty)
+                        0x50 => {
+                            if is_ctrl || state.search_query.is_empty() {
+                                if let Some(&clip_idx) = state.filtered_indices.get(state.selected_index) {
+                                    state.toggle_pin(clip_idx);
+                                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                                }
+                            }
+                        }
                         0x31..=0x39 => {
-                            // Quick number keys 1..9
-                            let digit_idx = (key - 0x31) as usize;
-                            if let Some(&clip_idx) = state.filtered_indices.get(digit_idx) {
-                                if let Some(clip) = state.clips.get(clip_idx) {
-                                    paste_action =
-                                        Some((clip.text_content.clone(), state.last_active_hwnd));
-                                    state.is_visible = false;
-                                    ShowWindow(hwnd, SW_HIDE);
+                            // Quick number keys 1..9 (when search query is empty)
+                            if state.search_query.is_empty() {
+                                let digit_idx = (key - 0x31) as usize;
+                                if let Some(&clip_idx) = state.filtered_indices.get(digit_idx) {
+                                    if let Some(clip) = state.clips.get(clip_idx) {
+                                        paste_action =
+                                            Some((clip.clone(), state.last_active_hwnd));
+                                        state.is_visible = false;
+                                        ShowWindow(hwnd, SW_HIDE);
+                                    }
                                 }
                             }
                         }
@@ -266,19 +346,21 @@ unsafe extern "system" fn wnd_proc(
                 }
             });
 
-            if let Some((text, target_hwnd)) = paste_action {
-                ClipboardReader::set_text(&text);
-                ActionManager::simulate_paste(target_hwnd);
+            if let Some((clip, target_hwnd)) = paste_action {
+                execute_paste(clip, target_hwnd);
             }
             0
         }
         WM_CHAR => {
             let ch = w_param as u16;
+            let is_ctrl = GetKeyState(VK_CONTROL as i32) < 0;
+
             // Filter printable chars (excluding backspace/esc/return/ctrl chars)
-            if ch >= 32 && ch != 127 {
+            if ch >= 32 && ch != 127 && !is_ctrl {
                 if let Some(c) = char::from_u32(ch as u32) {
                     GLOBAL_STATE.with(|s| {
                         if let Some(ref mut state) = *s.borrow_mut() {
+                            state.quick_cycling = false;
                             state.search_query.push(c);
                             state.update_search();
                             InvalidateRect(hwnd, std::ptr::null(), 0);
@@ -289,6 +371,7 @@ unsafe extern "system" fn wnd_proc(
             0
         }
         WM_LBUTTONDOWN => {
+            let x = (l_param & 0xFFFF) as i16 as i32;
             let y = (l_param >> 16) as i16 as i32;
             let mut paste_action = None;
 
@@ -298,9 +381,13 @@ unsafe extern "system" fn wnd_proc(
                 GLOBAL_STATE.with(|s| {
                     if let Some(ref mut state) = *s.borrow_mut() {
                         if let Some(&clip_idx) = state.filtered_indices.get(row_idx) {
-                            if let Some(clip) = state.clips.get(clip_idx) {
+                            if x <= 52 {
+                                // Clicked badge/star -> toggle pin
+                                state.toggle_pin(clip_idx);
+                                InvalidateRect(hwnd, std::ptr::null(), 0);
+                            } else if let Some(clip) = state.clips.get(clip_idx) {
                                 paste_action =
-                                    Some((clip.text_content.clone(), state.last_active_hwnd));
+                                    Some((clip.clone(), state.last_active_hwnd));
                                 state.is_visible = false;
                                 ShowWindow(hwnd, SW_HIDE);
                             }
@@ -309,9 +396,8 @@ unsafe extern "system" fn wnd_proc(
                 });
             }
 
-            if let Some((text, target_hwnd)) = paste_action {
-                ClipboardReader::set_text(&text);
-                ActionManager::simulate_paste(target_hwnd);
+            if let Some((clip, target_hwnd)) = paste_action {
+                execute_paste(clip, target_hwnd);
             }
             0
         }
@@ -320,6 +406,7 @@ unsafe extern "system" fn wnd_proc(
                 if let Some(ref mut state) = *s.borrow_mut() {
                     if state.is_visible {
                         state.is_visible = false;
+                        state.quick_cycling = false;
                         ShowWindow(hwnd, SW_HIDE);
                     }
                 }
@@ -370,6 +457,19 @@ unsafe extern "system" fn wnd_proc(
     }
 }
 
+fn execute_paste(clip: Clip, target_hwnd: HWND) {
+    if clip.is_image {
+        if let Some(ref path) = clip.image_path {
+            if let Ok(bytes) = std::fs::read(path) {
+                ClipboardReader::set_image_bmp(&bytes);
+            }
+        }
+    } else {
+        ClipboardReader::set_text(&clip.text_content);
+    }
+    ActionManager::simulate_paste(target_hwnd);
+}
+
 unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, height: i32, state: &AppState) {
     SetBkMode(dc, TRANSPARENT as i32);
 
@@ -412,7 +512,7 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
 
     if state.search_query.is_empty() {
         SetTextColor(dc, rgb(113, 113, 122)); // zinc-500
-        let placeholder = wide_str("Type to search clips... (Ctrl+Shift+V to cycle)");
+        let placeholder = wide_str("Type to search... (Ctrl+Shift+V to cycle)");
         DrawTextW(
             dc,
             placeholder.as_ptr(),
@@ -463,11 +563,22 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
         let clip_idx = state.filtered_indices[i];
         let clip = &state.clips[clip_idx];
 
-        // Badge [1]..[9] or [★]
+        // Badge [1]..[9], [★], or [IMG]
         SelectObject(dc, font_bold);
-        SetTextColor(dc, if is_selected { rgb(99, 102, 241) } else { rgb(161, 161, 170) });
+        SetTextColor(dc, if clip.pinned {
+            rgb(251, 191, 36) // Gold star
+        } else if clip.is_image {
+            rgb(168, 85, 247) // Purple for images
+        } else if is_selected {
+            rgb(99, 102, 241)
+        } else {
+            rgb(161, 161, 170)
+        });
+
         let badge_text = if clip.pinned {
             wide_str("[★]")
+        } else if clip.is_image {
+            wide_str("[IMG]")
         } else if i < 9 {
             wide_str(&format!("[{}]", i + 1))
         } else {
@@ -476,7 +587,7 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
         let mut badge_rect = RECT {
             left: 20,
             top: row_top,
-            right: 52,
+            right: 58,
             bottom: row_top + row_height - 4,
         };
         DrawTextW(
@@ -487,29 +598,84 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
             DT_LEFT | DT_VCENTER | DT_SINGLELINE,
         );
 
-        // Content preview
-        SelectObject(dc, font_regular);
-        SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
-        let clean_content: String = clip.text_content
-            .lines()
-            .map(|l| l.trim())
-            .filter(|l| !l.is_empty())
-            .collect::<Vec<&str>>()
-            .join(" ");
-        let content_w = wide_str(&clean_content);
-        let mut content_rect = RECT {
-            left: 56,
-            top: row_top,
-            right: width - 24,
-            bottom: row_top + row_height - 4,
+        // Content preview with keyword highlighting
+        let clean_content: String = if clip.is_image {
+            format!("Image Clip #{} ({})", clip.id, clip.image_path.as_deref().unwrap_or("bitmap"))
+        } else {
+            clip.text_content
+                .lines()
+                .map(|l| l.trim())
+                .filter(|l| !l.is_empty())
+                .collect::<Vec<&str>>()
+                .join(" ")
         };
-        DrawTextW(
-            dc,
-            content_w.as_ptr(),
-            content_w.len() as i32 - 1,
-            &mut content_rect,
-            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
-        );
+
+        let query = state.search_query.trim().to_lowercase();
+        let lower_content = clean_content.to_lowercase();
+
+        if !query.is_empty() && lower_content.contains(&query) {
+            // Highlight matching keyword
+            if let Some(match_idx) = lower_content.find(&query) {
+                let prefix = &clean_content[..match_idx];
+                let matched = &clean_content[match_idx..match_idx + query.len()];
+                let suffix = &clean_content[match_idx + query.len()..];
+
+                let mut current_x = 62;
+
+                // 1. Prefix
+                if !prefix.is_empty() {
+                    SelectObject(dc, font_regular);
+                    SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+                    let p_w = wide_str(prefix);
+                    let mut calc_r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                    DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut calc_r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                    let seg_w = calc_r.right - calc_r.left;
+
+                    let mut draw_r = RECT { left: current_x, top: row_top, right: current_x + seg_w, bottom: row_top + row_height - 4 };
+                    DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut draw_r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                    current_x += seg_w;
+                }
+
+                // 2. Matched Keyword (Highlighted in vibrant gold/amber)
+                SelectObject(dc, font_bold);
+                SetTextColor(dc, rgb(251, 191, 36));
+                let m_w = wide_str(matched);
+                let mut calc_m = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut calc_m, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                let seg_m_w = calc_m.right - calc_m.left;
+
+                let mut draw_m = RECT { left: current_x, top: row_top, right: current_x + seg_m_w, bottom: row_top + row_height - 4 };
+                DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut draw_m, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                current_x += seg_m_w;
+
+                // 3. Suffix
+                if !suffix.is_empty() {
+                    SelectObject(dc, font_regular);
+                    SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+                    let s_w = wide_str(suffix);
+                    let mut draw_s = RECT { left: current_x, top: row_top, right: width - 24, bottom: row_top + row_height - 4 };
+                    DrawTextW(dc, s_w.as_ptr(), s_w.len() as i32 - 1, &mut draw_s, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                }
+            }
+        } else {
+            // Normal render
+            SelectObject(dc, font_regular);
+            SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+            let content_w = wide_str(&clean_content);
+            let mut content_rect = RECT {
+                left: 62,
+                top: row_top,
+                right: width - 24,
+                bottom: row_top + row_height - 4,
+            };
+            DrawTextW(
+                dc,
+                content_w.as_ptr(),
+                content_w.len() as i32 - 1,
+                &mut content_rect,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+            );
+        }
     }
 
     // 3. Footer Bar
@@ -521,7 +687,7 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
         right: width - 16,
         bottom: height - 6,
     };
-    let footer_text = wide_str("↑↓ Navigate   ↵ Enter Paste   Esc Dismiss   1-9 Quick Jump");
+    let footer_text = wide_str("↑↓ Navigate   ↵ Enter Paste   Ctrl+P Pin   Esc Dismiss   1-9 Quick Jump");
     DrawTextW(
         dc,
         footer_text.as_ptr(),

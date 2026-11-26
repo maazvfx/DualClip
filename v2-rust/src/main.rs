@@ -100,9 +100,55 @@ fn run_headless_verification(storage: StorageManager) {
     assert_eq!(read_back, Some(test_token), "Clipboard roundtrip text did not match");
     println!("  [PASS] Win32 SetClipboardData / GetClipboardData roundtrip");
 
+    // 5. Pin toggle and search re-indexing check
+    assert_eq!(state.clips[0].pinned, false);
+    state.toggle_pin(0);
+    assert_eq!(state.clips[0].pinned, true, "Pin toggle failed to update state");
+    state.toggle_pin(0);
+    assert_eq!(state.clips[0].pinned, false, "Pin un-toggle failed");
+    println!("  [PASS] Pin/unpin toggle and persistent re-indexing");
+
+    // 6. Image BMP capture and storage check
+    let bmp = make_minimal_bmp();
+    assert!(ClipboardReader::set_image_bmp(&bmp), "SetClipboardData CF_DIB failed");
+    let read_image = ClipboardReader::get_image_bmp();
+    assert!(read_image.is_some(), "GetClipboardData CF_DIB returned None");
+    assert_eq!(&read_image.unwrap()[0..2], b"BM", "Read image is not valid BMP");
+
+    let count_before_img = state.clips.len();
+    state.add_clipboard_image(bmp);
+    assert_eq!(state.clips.len(), count_before_img + 1);
+    assert!(state.clips[0].is_image);
+    assert!(state.clips[0].image_path.is_some());
+    println!("  [PASS] Win32 CF_DIB image capture, thumbnail storage, and clip integration");
+
     println!("=====================================================");
-    println!("  ALL HEADLESS VERIFICATION TESTS PASSED (100% OK)");
+    println!("  ALL 6 HEADLESS VERIFICATION TESTS PASSED (100% OK)");
     println!("=====================================================");
+}
+
+fn make_minimal_bmp() -> Vec<u8> {
+    // 2x2 24bpp BMP (70 bytes total)
+    let mut bmp = Vec::with_capacity(70);
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&70u32.to_le_bytes()); // file size
+    bmp.extend_from_slice(&0u32.to_le_bytes()); // reserved
+    bmp.extend_from_slice(&54u32.to_le_bytes()); // off bits = 14 + 40 = 54
+    // BITMAPINFOHEADER (40 bytes)
+    bmp.extend_from_slice(&40u32.to_le_bytes()); // biSize
+    bmp.extend_from_slice(&2i32.to_le_bytes()); // biWidth
+    bmp.extend_from_slice(&2i32.to_le_bytes()); // biHeight
+    bmp.extend_from_slice(&1u16.to_le_bytes()); // biPlanes
+    bmp.extend_from_slice(&24u16.to_le_bytes()); // biBitCount
+    bmp.extend_from_slice(&0u32.to_le_bytes()); // biCompression
+    bmp.extend_from_slice(&16u32.to_le_bytes()); // biSizeImage
+    bmp.extend_from_slice(&2835i32.to_le_bytes()); // biXPelsPerMeter
+    bmp.extend_from_slice(&2835i32.to_le_bytes()); // biYPelsPerMeter
+    bmp.extend_from_slice(&0u32.to_le_bytes()); // biClrUsed
+    bmp.extend_from_slice(&0u32.to_le_bytes()); // biClrImportant
+    // Pixel data (16 bytes)
+    bmp.resize(70, 0xFF);
+    bmp
 }
 
 fn dirs_fallback() -> PathBuf {

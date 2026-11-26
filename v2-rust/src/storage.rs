@@ -4,14 +4,18 @@ use std::io::{BufReader, BufWriter};
 use std::path::PathBuf;
 
 pub struct StorageManager {
-    file_path: PathBuf,
+    pub base_dir: PathBuf,
+    pub file_path: PathBuf,
 }
 
 impl StorageManager {
     pub fn new(storage_dir: PathBuf) -> Self {
         std::fs::create_dir_all(&storage_dir).ok();
         let file_path = storage_dir.join("history.json");
-        Self { file_path }
+        Self {
+            base_dir: storage_dir,
+            file_path,
+        }
     }
 
     /// Load all clips from disk
