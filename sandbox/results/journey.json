@@ -3,7 +3,7 @@
     {
       "name": "window opens with a usable list",
       "ok": true,
-      "detail": "rows=20 headers=3"
+      "detail": "rows=21 headers=3"
     },
     {
       "name": "hovering a row changes its background",
@@ -78,7 +78,7 @@
     {
       "name": "every read RPC the UI makes has a sandbox answer",
       "ok": true,
-      "detail": "92 calls"
+      "detail": "93 calls"
     },
     {
       "name": "no console errors during the journey",
@@ -92,7 +92,7 @@
     }
   ],
   "rpc": {
-    "total": 92,
+    "total": 93,
     "unknown": [
       "set_auto_sort_rules",
       "set_blocklist",
@@ -129,14 +129,14 @@
       "set_capture_images": 3,
       "set_suppress_in_fullscreen": 3,
       "set_line_display": 3,
-      "get_thumb_size": 1,
+      "get_thumb_size": 2,
       "set_layout_preset": 3,
       "set_auto_sort_rules": 3,
       "set_blocklist": 3,
       "set_double_copy_override": 3,
-      "set_thumb_size": 3,
       "get_supporter_status": 2,
       "get_pinned": 1,
+      "set_thumb_size": 3,
       "get_usage_stats": 3,
       "ui_ready": 1,
       "get_collections": 1,

@@ -1,0 +1,179 @@
+{
+  "timestamp": "2026-11-26T15:28:13.609Z",
+  "totalChecks": 26,
+  "passed": 26,
+  "failed": 0,
+  "bootDurationMs": 2760,
+  "scrollPerf": {
+    "passP50": 8.7,
+    "passP95": 16.4,
+    "passes": 106,
+    "nodesPerPass": 6,
+    "scrollTop": 17575,
+    "rowsRendered": 21,
+    "isScrollingActive": false
+  },
+  "memReport": {
+    "domNodes": 2253,
+    "rowElements": 21,
+    "jsHeapMB": 5
+  },
+  "checks": [
+    {
+      "category": "CORE",
+      "name": "Boot completed cleanly",
+      "ok": true,
+      "detail": "2760ms"
+    },
+    {
+      "category": "CORE",
+      "name": "Initial row virtualization active",
+      "ok": true,
+      "detail": "21 rows rendered"
+    },
+    {
+      "category": "CORE",
+      "name": "Clips loaded into memory",
+      "ok": true,
+      "detail": "100 clips"
+    },
+    {
+      "category": "CORE",
+      "name": "Group headers present",
+      "ok": true,
+      "detail": "3 headers"
+    },
+    {
+      "category": "CORE",
+      "name": "Virtual spacer dimensioned",
+      "ok": true,
+      "detail": "3678px"
+    },
+    {
+      "category": "INTERACTION",
+      "name": "Click selects row",
+      "ok": true,
+      "detail": "idx=1"
+    },
+    {
+      "category": "INTERACTION",
+      "name": "ArrowDown moves selection",
+      "ok": true,
+      "detail": "idx=2"
+    },
+    {
+      "category": "INTERACTION",
+      "name": "ArrowUp moves selection back",
+      "ok": true,
+      "detail": "idx=1"
+    },
+    {
+      "category": "INTERACTION",
+      "name": "Double click triggers paste_clip RPC",
+      "ok": true,
+      "detail": "calls=1"
+    },
+    {
+      "category": "INTERACTION",
+      "name": "Pin button triggers toggle_pin RPC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "SEARCH",
+      "name": "Search filters clip list",
+      "ok": true,
+      "detail": "26 rows rendered"
+    },
+    {
+      "category": "SEARCH",
+      "name": "Clearing search restores clips list",
+      "ok": true,
+      "detail": "21 rows"
+    },
+    {
+      "category": "SETTINGS",
+      "name": "Settings opens cleanly",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "SETTINGS",
+      "name": "Theme tab accessible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "SETTINGS",
+      "name": "Escape cleanly closes settings view",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "PERF",
+      "name": "Scroll pass p50 under 10ms (120 FPS capable)",
+      "ok": true,
+      "detail": "p50=8.7ms"
+    },
+    {
+      "category": "PERF",
+      "name": "Scroll pass p95 under 16.7ms (60 FPS budget)",
+      "ok": true,
+      "detail": "p95=16.4ms"
+    },
+    {
+      "category": "PERF",
+      "name": "Row pool recycling active (<= 8 nodes built/pass on rapid flick)",
+      "ok": true,
+      "detail": "6 nodes/pass"
+    },
+    {
+      "category": "PERF",
+      "name": "Deep scroll reached without blank screen",
+      "ok": true,
+      "detail": "scrollTop=17575px rows=21"
+    },
+    {
+      "category": "PERF",
+      "name": "is-scrolling class clears after scroll stops",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "MEMORY",
+      "name": "Total DOM element count bounded (< 2,500 nodes)",
+      "ok": true,
+      "detail": "2253 nodes"
+    },
+    {
+      "category": "MEMORY",
+      "name": "Virtual pool size stays constant (< 35 rows)",
+      "ok": true,
+      "detail": "21 rows"
+    },
+    {
+      "category": "MEMORY",
+      "name": "JS heap usage stays compact (< 30 MB)",
+      "ok": true,
+      "detail": "5 MB"
+    },
+    {
+      "category": "STABILITY",
+      "name": "Zero console.error occurrences",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "STABILITY",
+      "name": "Zero uncaught page exceptions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "category": "STABILITY",
+      "name": "Zero failed resource requests",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

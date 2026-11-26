@@ -1,20 +1,22 @@
 {
   "clips": 10000,
-  "bootMs": 2075,
-  "scrollPassP50": 7.5,
-  "scrollPassP95": 13.8,
-  "frameP50": 12.1,
+  "bootMs": 974,
+  "scrollPassP50": 7.4,
+  "scrollPassP95": 14.2,
+  "frameP50": 11.9,
   "frameP95": 18,
-  "framesOver34ms": 0.5,
+  "framesOver34ms": 0.6,
   "longTasks": [],
-  "domNodes": 2206,
-  "heapMB": 10,
-  "heapAtStartMB": 14,
+  "domNodes": 2197,
+  "heapMB": 13,
+  "heapAtStartMB": 10,
   "typing": {
     "value": "meeting",
     "rows": 25,
-    "longTasks": [],
-    "passes": 63
+    "longTasks": [
+      58
+    ],
+    "passes": 69
   },
   "clicking": {
     "selected": 1,
@@ -27,17 +29,17 @@
     {
       "name": "boots a 10k-clip history",
       "ok": true,
-      "detail": "boot=2075ms rows=27"
+      "detail": "boot=974ms rows=27"
     },
     {
       "name": "scroll pass stays under one 60 fps frame",
       "ok": true,
-      "detail": "p50=7.5ms p95=13.8ms"
+      "detail": "p50=7.4ms p95=14.2ms"
     },
     {
       "name": "frame pacing holds while flicking",
       "ok": true,
-      "detail": "frame p50=12.1ms p95=18ms over34ms=0.5%"
+      "detail": "frame p50=11.9ms p95=18ms over34ms=0.6%"
     },
     {
       "name": "no long task during the flick",
@@ -47,17 +49,17 @@
     {
       "name": "pool stays viewport-sized at 10k clips",
       "ok": true,
-      "detail": "rows=27 domNodes=2378"
+      "detail": "rows=27 domNodes=2369"
     },
     {
       "name": "rapid typing settles on a correct list",
       "ok": true,
-      "detail": "value=\"meeting\" rows=25 passes=63"
+      "detail": "value=\"meeting\" rows=25 passes=69"
     },
     {
       "name": "rapid typing causes no long task over 100ms",
       "ok": true,
-      "detail": "none"
+      "detail": "58"
     },
     {
       "name": "40 rapid clicks leave one clean selection",
@@ -72,7 +74,7 @@
     {
       "name": "DOM node count does not grow with scroll distance",
       "ok": true,
-      "detail": "nodes=2206 (started 2378)"
+      "detail": "nodes=2197 (started 2369)"
     },
     {
       "name": "no console errors under stress",
