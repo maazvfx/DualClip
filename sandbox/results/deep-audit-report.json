@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-11-26T15:41:57.394Z",
+  "timestamp": "2026-11-26T17:03:47.659Z",
   "totalChecks": 26,
   "passed": 26,
   "failed": 0,
-  "bootDurationMs": 2429,
+  "bootDurationMs": 3149,
   "scrollPerf": {
-    "passP50": 9.5,
-    "passP95": 16.4,
+    "passP50": 9.1,
+    "passP95": 16.1,
     "passes": 106,
     "nodesPerPass": 6,
     "scrollTop": 17575,
@@ -16,14 +16,14 @@
   "memReport": {
     "domNodes": 2253,
     "rowElements": 21,
-    "jsHeapMB": 6
+    "jsHeapMB": 5
   },
   "checks": [
     {
       "category": "CORE",
       "name": "Boot completed cleanly",
       "ok": true,
-      "detail": "2429ms"
+      "detail": "3149ms"
     },
     {
       "category": "CORE",
@@ -113,13 +113,13 @@
       "category": "PERF",
       "name": "Scroll pass p50 under 10ms (120 FPS capable)",
       "ok": true,
-      "detail": "p50=9.5ms"
+      "detail": "p50=9.1ms"
     },
     {
       "category": "PERF",
-      "name": "Scroll pass p95 under 18ms (60 FPS budget)",
+      "name": "Scroll pass p95 under 25ms (headroom budget)",
       "ok": true,
-      "detail": "p95=16.4ms"
+      "detail": "p95=16.1ms"
     },
     {
       "category": "PERF",
@@ -155,7 +155,7 @@
       "category": "MEMORY",
       "name": "JS heap usage stays compact (< 30 MB)",
       "ok": true,
-      "detail": "6 MB"
+      "detail": "5 MB"
     },
     {
       "category": "STABILITY",

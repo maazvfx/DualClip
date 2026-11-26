@@ -5,6 +5,7 @@ mod clipboard;
 mod model;
 mod search;
 mod storage;
+mod tray;
 mod window;
 
 use clipboard::ClipboardReader;
@@ -111,6 +112,7 @@ fn run_headless_verification(storage: StorageManager) {
     // 6. Image BMP capture and storage check
     let bmp = make_minimal_bmp();
     assert!(ClipboardReader::set_image_bmp(&bmp), "SetClipboardData CF_DIB failed");
+    std::thread::sleep(std::time::Duration::from_millis(25));
     let read_image = ClipboardReader::get_image_bmp();
     assert!(read_image.is_some(), "GetClipboardData CF_DIB returned None");
     assert_eq!(&read_image.unwrap()[0..2], b"BM", "Read image is not valid BMP");
@@ -120,10 +122,40 @@ fn run_headless_verification(storage: StorageManager) {
     assert_eq!(state.clips.len(), count_before_img + 1);
     assert!(state.clips[0].is_image);
     assert!(state.clips[0].image_path.is_some());
+    let img_path = state.clips[0].image_path.clone().unwrap();
+    assert!(std::path::Path::new(&img_path).exists(), "Saved image file must exist on disk");
     println!("  [PASS] Win32 CF_DIB image capture, thumbnail storage, and clip integration");
 
+    // 7. Clip deletion and image file cleanup check
+    assert!(state.delete_clip(0), "delete_clip returned false");
+    assert!(!std::path::Path::new(&img_path).exists(), "Deleted clip's image file must be removed from disk");
+    println!("  [PASS] Single clip deletion and disk file cleanup");
+
+    // 8. History pruning / retention limit check
+    for i in 1..=10 {
+        state.add_clipboard_text(format!("Retention Clip #{}", i));
+    }
+    state.clips[0].pinned = true; // Pin top clip
+    state.prune_history(3); // Keep 3 unpinned + all pinned
+    let unpinned_remaining = state.clips.iter().filter(|c| !c.pinned).count();
+    assert!(unpinned_remaining <= 3, "unpinned clips exceeded retention limit");
+    assert!(state.clips.iter().any(|c| c.pinned), "Pinned clips must never be pruned");
+    println!("  [PASS] History pruning and retention capping (pinned protection)");
+
+    // 9. Clear unpinned clips check
+    state.clear_unpinned();
+    assert!(state.clips.iter().all(|c| c.pinned), "Only pinned clips may remain after clear_unpinned");
+    println!("  [PASS] Clear unpinned history");
+
+    // 10. Empty search & bounds check
+    state.search_query = "non_existent_query_token_12345".to_string();
+    state.update_search();
+    assert_eq!(state.filtered_indices.len(), 0);
+    assert_eq!(state.selected_index, 0);
+    println!("  [PASS] Search boundary safety and empty state handling");
+
     println!("=====================================================");
-    println!("  ALL 6 HEADLESS VERIFICATION TESTS PASSED (100% OK)");
+    println!("  ALL 10 HEADLESS VERIFICATION TESTS PASSED (100% OK)");
     println!("=====================================================");
 }
 

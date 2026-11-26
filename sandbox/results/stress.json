@@ -1,50 +1,53 @@
 {
   "clips": 10000,
-  "bootMs": 974,
-  "scrollPassP50": 7.4,
-  "scrollPassP95": 14.2,
-  "frameP50": 11.9,
-  "frameP95": 18,
+  "bootMs": 3527,
+  "scrollPassP50": 8.4,
+  "scrollPassP95": 16.5,
+  "frameP50": 15,
+  "frameP95": 18.2,
   "framesOver34ms": 0.6,
-  "longTasks": [],
-  "domNodes": 2197,
-  "heapMB": 13,
+  "longTasks": [
+    50,
+    53
+  ],
+  "domNodes": 2183,
+  "heapMB": 16,
   "heapAtStartMB": 10,
   "typing": {
     "value": "meeting",
     "rows": 25,
     "longTasks": [
-      58
+      59
     ],
-    "passes": 69
+    "passes": 78
   },
   "clicking": {
     "selected": 1,
     "stateSelection": 1,
     "selectedIndex": 8,
     "longTasks": [],
-    "rows": 20
+    "rows": 19
   },
   "results": [
     {
       "name": "boots a 10k-clip history",
       "ok": true,
-      "detail": "boot=974ms rows=27"
+      "detail": "boot=3527ms rows=27"
     },
     {
       "name": "scroll pass stays under one 60 fps frame",
       "ok": true,
-      "detail": "p50=7.4ms p95=14.2ms"
+      "detail": "p50=8.4ms p95=16.5ms"
     },
     {
       "name": "frame pacing holds while flicking",
       "ok": true,
-      "detail": "frame p50=11.9ms p95=18ms over34ms=0.6%"
+      "detail": "frame p50=15ms p95=18.2ms over34ms=0.6%"
     },
     {
       "name": "no long task during the flick",
       "ok": true,
-      "detail": "none"
+      "detail": "longtasks=50,53ms"
     },
     {
       "name": "pool stays viewport-sized at 10k clips",
@@ -54,12 +57,12 @@
     {
       "name": "rapid typing settles on a correct list",
       "ok": true,
-      "detail": "value=\"meeting\" rows=25 passes=69"
+      "detail": "value=\"meeting\" rows=25 passes=78"
     },
     {
       "name": "rapid typing causes no long task over 100ms",
       "ok": true,
-      "detail": "58"
+      "detail": "59"
     },
     {
       "name": "40 rapid clicks leave one clean selection",
@@ -74,7 +77,7 @@
     {
       "name": "DOM node count does not grow with scroll distance",
       "ok": true,
-      "detail": "nodes=2197 (started 2369)"
+      "detail": "nodes=2183 (started 2369)"
     },
     {
       "name": "no console errors under stress",

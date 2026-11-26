@@ -5,20 +5,22 @@ use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPAR
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreateSolidBrush,
     DeleteDC, DeleteObject, DrawTextW, EndPaint, FillRect, InvalidateRect, SelectObject, SetBkMode,
-    SetTextColor, CLEARTYPE_QUALITY, DEFAULT_CHARSET, DT_CALCRECT, DT_END_ELLIPSIS, DT_LEFT,
-    DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, FW_BOLD, FW_NORMAL, OUT_DEFAULT_PRECIS, PAINTSTRUCT,
-    SRCCOPY, TRANSPARENT,
+    SetTextColor, StretchDIBits, BITMAPINFO, CLEARTYPE_QUALITY, DEFAULT_CHARSET, DIB_RGB_COLORS,
+    DT_CALCRECT, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, FW_BOLD,
+    FW_NORMAL, OUT_DEFAULT_PRECIS, PAINTSTRUCT, SRCCOPY, TRANSPARENT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_UP,
+    GetKeyState, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_NEXT,
+    VK_PRIOR, VK_RETURN, VK_SHIFT, VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetForegroundWindow,
-    GetMessageW, GetSystemMetrics, PostQuitMessage, RegisterClassW, SetForegroundWindow, ShowWindow,
-    TranslateMessage, CS_HREDRAW, CS_VREDRAW, MSG, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOW,
-    WM_CHAR, WM_CLIPBOARDUPDATE, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS,
-    WM_LBUTTONDOWN, WM_PAINT, WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect,
+    GetForegroundWindow, GetMessageW, GetSystemMetrics, PostQuitMessage, RegisterClassW,
+    SetForegroundWindow, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, MSG, SM_CXSCREEN,
+    SM_CYSCREEN, SW_HIDE, SW_SHOW, WM_CHAR, WM_CLIPBOARDUPDATE, WM_COMMAND, WM_DESTROY, WM_HOTKEY,
+    WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_PAINT, WM_RBUTTONUP,
+    WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 use crate::action::{ActionManager, HOTKEY_SUMMON_ID};
@@ -26,6 +28,7 @@ use crate::clipboard::ClipboardReader;
 use crate::model::Clip;
 use crate::search::SearchEngine;
 use crate::storage::StorageManager;
+use crate::tray::{TrayManager, ID_TRAY_CLEAR, ID_TRAY_EXIT, ID_TRAY_OPEN, WM_TRAYICON};
 
 #[inline]
 pub fn rgb(r: u8, g: u8, b: u8) -> COLORREF {
@@ -110,6 +113,49 @@ impl AppState {
             self.update_search();
         }
     }
+
+    pub fn delete_clip(&mut self, clip_idx: usize) -> bool {
+        if clip_idx < self.clips.len() {
+            let removed = self.clips.remove(clip_idx);
+            if let Some(ref path) = removed.image_path {
+                std::fs::remove_file(path).ok();
+            }
+            self.storage.save_clips(&self.clips).ok();
+            self.update_search();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn clear_unpinned(&mut self) {
+        self.clips.retain(|c| {
+            if !c.pinned {
+                if let Some(ref path) = c.image_path {
+                    std::fs::remove_file(path).ok();
+                }
+                false
+            } else {
+                true
+            }
+        });
+        self.storage.save_clips(&self.clips).ok();
+        self.update_search();
+    }
+
+    pub fn prune_history(&mut self, max_unpinned: usize) {
+        let mut unpinned_count = 0;
+        self.clips.retain(|c| {
+            if c.pinned {
+                true
+            } else {
+                unpinned_count += 1;
+                unpinned_count <= max_unpinned
+            }
+        });
+        self.storage.save_clips(&self.clips).ok();
+        self.update_search();
+    }
 }
 
 thread_local! {
@@ -171,9 +217,10 @@ impl MainWindow {
                 return Err("Failed to create Win32 window".to_string());
             }
 
-            // Register Hotkey and Clipboard listener
+            // Register Hotkey, Clipboard listener, and Tray Icon
             ActionManager::register_summon_hotkey(hwnd);
             ClipboardReader::start_listener(hwnd);
+            TrayManager::add_icon(hwnd);
 
             Ok(Self { hwnd })
         }
@@ -275,6 +322,7 @@ unsafe extern "system" fn wnd_proc(
             GLOBAL_STATE.with(|s| {
                 if let Some(ref mut state) = *s.borrow_mut() {
                     let is_ctrl = GetKeyState(VK_CONTROL as i32) < 0;
+                    let is_shift = GetKeyState(VK_SHIFT as i32) < 0;
 
                     match key {
                         VK_ESCAPE => {
@@ -294,6 +342,41 @@ unsafe extern "system" fn wnd_proc(
                             state.quick_cycling = false;
                             if !state.filtered_indices.is_empty() {
                                 state.selected_index = state.selected_index.saturating_sub(1);
+                                InvalidateRect(hwnd, std::ptr::null(), 0);
+                            }
+                        }
+                        VK_HOME => {
+                            state.quick_cycling = false;
+                            state.selected_index = 0;
+                            InvalidateRect(hwnd, std::ptr::null(), 0);
+                        }
+                        VK_END => {
+                            state.quick_cycling = false;
+                            if !state.filtered_indices.is_empty() {
+                                state.selected_index = state.filtered_indices.len() - 1;
+                                InvalidateRect(hwnd, std::ptr::null(), 0);
+                            }
+                        }
+                        VK_PRIOR => {
+                            state.quick_cycling = false;
+                            state.selected_index = state.selected_index.saturating_sub(5);
+                            InvalidateRect(hwnd, std::ptr::null(), 0);
+                        }
+                        VK_NEXT => {
+                            state.quick_cycling = false;
+                            if !state.filtered_indices.is_empty() {
+                                state.selected_index = (state.selected_index + 5)
+                                    .min(state.filtered_indices.len() - 1);
+                                InvalidateRect(hwnd, std::ptr::null(), 0);
+                            }
+                        }
+                        VK_DELETE => {
+                            state.quick_cycling = false;
+                            if is_ctrl && is_shift {
+                                state.clear_unpinned();
+                                InvalidateRect(hwnd, std::ptr::null(), 0);
+                            } else if let Some(&clip_idx) = state.filtered_indices.get(state.selected_index) {
+                                state.delete_clip(clip_idx);
                                 InvalidateRect(hwnd, std::ptr::null(), 0);
                             }
                         }
@@ -447,7 +530,60 @@ unsafe extern "system" fn wnd_proc(
             EndPaint(hwnd, &ps);
             0
         }
+        WM_TRAYICON => {
+            let event = l_param as u32;
+            if event == WM_LBUTTONUP {
+                GLOBAL_STATE.with(|s| {
+                    if let Some(ref mut state) = *s.borrow_mut() {
+                        state.last_active_hwnd = GetForegroundWindow();
+                        state.search_query.clear();
+                        state.selected_index = 0;
+                        state.update_search();
+                        state.is_visible = true;
+                        ShowWindow(hwnd, SW_SHOW);
+                        SetForegroundWindow(hwnd);
+                    }
+                });
+                InvalidateRect(hwnd, std::ptr::null(), 0);
+            } else if event == WM_RBUTTONUP {
+                TrayManager::show_context_menu(hwnd);
+            }
+            0
+        }
+        WM_COMMAND => {
+            let cmd_id = (w_param & 0xFFFF) as usize;
+            match cmd_id {
+                ID_TRAY_OPEN => {
+                    GLOBAL_STATE.with(|s| {
+                        if let Some(ref mut state) = *s.borrow_mut() {
+                            state.last_active_hwnd = GetForegroundWindow();
+                            state.search_query.clear();
+                            state.selected_index = 0;
+                            state.update_search();
+                            state.is_visible = true;
+                            ShowWindow(hwnd, SW_SHOW);
+                            SetForegroundWindow(hwnd);
+                        }
+                    });
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                }
+                ID_TRAY_CLEAR => {
+                    GLOBAL_STATE.with(|s| {
+                        if let Some(ref mut state) = *s.borrow_mut() {
+                            state.clear_unpinned();
+                        }
+                    });
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                }
+                ID_TRAY_EXIT => {
+                    DestroyWindow(hwnd);
+                }
+                _ => {}
+            }
+            0
+        }
         WM_DESTROY => {
+            TrayManager::remove_icon(hwnd);
             ClipboardReader::stop_listener(hwnd);
             ActionManager::unregister_summon_hotkey(hwnd);
             PostQuitMessage(0);
@@ -598,83 +734,145 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
             DT_LEFT | DT_VCENTER | DT_SINGLELINE,
         );
 
-        // Content preview with keyword highlighting
-        let clean_content: String = if clip.is_image {
-            format!("Image Clip #{} ({})", clip.id, clip.image_path.as_deref().unwrap_or("bitmap"))
-        } else {
-            clip.text_content
-                .lines()
-                .map(|l| l.trim())
-                .filter(|l| !l.is_empty())
-                .collect::<Vec<&str>>()
-                .join(" ")
-        };
+        // Content preview
+        if clip.is_image {
+            // Render image thumbnail
+            let thumb_box = RECT {
+                left: 62,
+                top: row_top + 4,
+                right: 98,
+                bottom: row_top + 38,
+            };
+            let box_brush = CreateSolidBrush(rgb(39, 39, 42));
+            FillRect(dc, &thumb_box, box_brush);
+            DeleteObject(box_brush);
 
-        let query = state.search_query.trim().to_lowercase();
-        let lower_content = clean_content.to_lowercase();
+            let mut rendered_thumb = false;
+            if let Some(ref path) = clip.image_path {
+                if let Ok(bytes) = std::fs::read(path) {
+                    if bytes.len() >= 54 && &bytes[0..2] == b"BM" {
+                        let off_bits = u32::from_le_bytes(bytes[10..14].try_into().unwrap_or([54, 0, 0, 0])) as usize;
+                        let bi_width = i32::from_le_bytes(bytes[18..22].try_into().unwrap_or([0; 4]));
+                        let bi_height = i32::from_le_bytes(bytes[22..26].try_into().unwrap_or([0; 4]));
+                        let info_ptr = bytes[14..].as_ptr() as *const BITMAPINFO;
+                        let bits_ptr = bytes[off_bits..].as_ptr() as *const std::ffi::c_void;
 
-        if !query.is_empty() && lower_content.contains(&query) {
-            // Highlight matching keyword
-            if let Some(match_idx) = lower_content.find(&query) {
-                let prefix = &clean_content[..match_idx];
-                let matched = &clean_content[match_idx..match_idx + query.len()];
-                let suffix = &clean_content[match_idx + query.len()..];
-
-                let mut current_x = 62;
-
-                // 1. Prefix
-                if !prefix.is_empty() {
-                    SelectObject(dc, font_regular);
-                    SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
-                    let p_w = wide_str(prefix);
-                    let mut calc_r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
-                    DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut calc_r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-                    let seg_w = calc_r.right - calc_r.left;
-
-                    let mut draw_r = RECT { left: current_x, top: row_top, right: current_x + seg_w, bottom: row_top + row_height - 4 };
-                    DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut draw_r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-                    current_x += seg_w;
-                }
-
-                // 2. Matched Keyword (Highlighted in vibrant gold/amber)
-                SelectObject(dc, font_bold);
-                SetTextColor(dc, rgb(251, 191, 36));
-                let m_w = wide_str(matched);
-                let mut calc_m = RECT { left: 0, top: 0, right: 0, bottom: 0 };
-                DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut calc_m, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-                let seg_m_w = calc_m.right - calc_m.left;
-
-                let mut draw_m = RECT { left: current_x, top: row_top, right: current_x + seg_m_w, bottom: row_top + row_height - 4 };
-                DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut draw_m, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-                current_x += seg_m_w;
-
-                // 3. Suffix
-                if !suffix.is_empty() {
-                    SelectObject(dc, font_regular);
-                    SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
-                    let s_w = wide_str(suffix);
-                    let mut draw_s = RECT { left: current_x, top: row_top, right: width - 24, bottom: row_top + row_height - 4 };
-                    DrawTextW(dc, s_w.as_ptr(), s_w.len() as i32 - 1, &mut draw_s, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                        StretchDIBits(
+                            dc,
+                            63,
+                            row_top + 5,
+                            34,
+                            32,
+                            0,
+                            0,
+                            bi_width,
+                            bi_height,
+                            bits_ptr,
+                            info_ptr,
+                            DIB_RGB_COLORS,
+                            SRCCOPY,
+                        );
+                        rendered_thumb = true;
+                    }
                 }
             }
-        } else {
-            // Normal render
+
             SelectObject(dc, font_regular);
             SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
-            let content_w = wide_str(&clean_content);
-            let mut content_rect = RECT {
-                left: 62,
+            let label = if rendered_thumb {
+                format!("Image Clip #{}", clip.id)
+            } else {
+                format!("Image Clip #{} (BMP)", clip.id)
+            };
+            let label_w = wide_str(&label);
+            let mut label_rect = RECT {
+                left: 106,
                 top: row_top,
                 right: width - 24,
                 bottom: row_top + row_height - 4,
             };
             DrawTextW(
                 dc,
-                content_w.as_ptr(),
-                content_w.len() as i32 - 1,
-                &mut content_rect,
+                label_w.as_ptr(),
+                label_w.len() as i32 - 1,
+                &mut label_rect,
                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
             );
+        } else {
+            // Text preview with keyword highlighting
+            let clean_content: String = clip.text_content
+                .lines()
+                .map(|l| l.trim())
+                .filter(|l| !l.is_empty())
+                .collect::<Vec<&str>>()
+                .join(" ");
+
+            let query = state.search_query.trim().to_lowercase();
+            let lower_content = clean_content.to_lowercase();
+
+            if !query.is_empty() && lower_content.contains(&query) {
+                // Highlight matching keyword
+                if let Some(match_idx) = lower_content.find(&query) {
+                    let prefix = &clean_content[..match_idx];
+                    let matched = &clean_content[match_idx..match_idx + query.len()];
+                    let suffix = &clean_content[match_idx + query.len()..];
+
+                    let mut current_x = 62;
+
+                    // 1. Prefix
+                    if !prefix.is_empty() {
+                        SelectObject(dc, font_regular);
+                        SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+                        let p_w = wide_str(prefix);
+                        let mut calc_r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                        DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut calc_r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                        let seg_w = calc_r.right - calc_r.left;
+
+                        let mut draw_r = RECT { left: current_x, top: row_top, right: current_x + seg_w, bottom: row_top + row_height - 4 };
+                        DrawTextW(dc, p_w.as_ptr(), p_w.len() as i32 - 1, &mut draw_r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                        current_x += seg_w;
+                    }
+
+                    // 2. Matched Keyword (Highlighted in vibrant gold/amber)
+                    SelectObject(dc, font_bold);
+                    SetTextColor(dc, rgb(251, 191, 36));
+                    let m_w = wide_str(matched);
+                    let mut calc_m = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                    DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut calc_m, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                    let seg_m_w = calc_m.right - calc_m.left;
+
+                    let mut draw_m = RECT { left: current_x, top: row_top, right: current_x + seg_m_w, bottom: row_top + row_height - 4 };
+                    DrawTextW(dc, m_w.as_ptr(), m_w.len() as i32 - 1, &mut draw_m, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                    current_x += seg_m_w;
+
+                    // 3. Suffix
+                    if !suffix.is_empty() {
+                        SelectObject(dc, font_regular);
+                        SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+                        let s_w = wide_str(suffix);
+                        let mut draw_s = RECT { left: current_x, top: row_top, right: width - 24, bottom: row_top + row_height - 4 };
+                        DrawTextW(dc, s_w.as_ptr(), s_w.len() as i32 - 1, &mut draw_s, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    }
+                }
+            } else {
+                // Normal render
+                SelectObject(dc, font_regular);
+                SetTextColor(dc, if is_selected { rgb(255, 255, 255) } else { rgb(228, 228, 231) });
+                let content_w = wide_str(&clean_content);
+                let mut content_rect = RECT {
+                    left: 62,
+                    top: row_top,
+                    right: width - 24,
+                    bottom: row_top + row_height - 4,
+                };
+                DrawTextW(
+                    dc,
+                    content_w.as_ptr(),
+                    content_w.len() as i32 - 1,
+                    &mut content_rect,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                );
+            }
         }
     }
 
@@ -687,7 +885,7 @@ unsafe fn render_ui(dc: windows_sys::Win32::Graphics::Gdi::HDC, width: i32, heig
         right: width - 16,
         bottom: height - 6,
     };
-    let footer_text = wide_str("↑↓ Navigate   ↵ Enter Paste   Ctrl+P Pin   Esc Dismiss   1-9 Quick Jump");
+    let footer_text = wide_str("↑↓ Nav   ↵ Paste   Del Remove   Ctrl+P Pin   Esc Dismiss   1-9 Quick Jump");
     DrawTextW(
         dc,
         footer_text.as_ptr(),
