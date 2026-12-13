@@ -1602,9 +1602,15 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
     // Size switch lives at the top: the menu only exists in Compact, so a
     // single one-way row is enough and it never hides below the long list.
+    let pinned = false;
+    try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
     let html = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
       + '<span class="compact-menu-label">Switch to Standard</span>'
       + '<span class="compact-menu-count">780\u00d7580</span>'
+      + '</button>'
+      + `<button type="button" class="compact-menu-item${pinned ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${pinned}" data-toggle="pin">`
+      + '<span class="compact-menu-label">Pin window</span>'
+      + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
       + '</button>'
       + '<div class="compact-menu-sep"></div>'
       + '<div class="compact-menu-header">Views</div>';
@@ -1654,6 +1660,16 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       // Reuse the toolbar button's switch so the window, the saved preset and
       // the frame size all move together.
       if (typeof applyViewMode === 'function') applyViewMode(size);
+      return;
+    }
+
+    if (row.getAttribute('data-toggle') === 'pin') {
+      // Toggle in place and repaint so the row can show the new state; the
+      // menu stays open because pinning is a setting, not a navigation.
+      if (typeof toggleWindowPin === 'function') toggleWindowPin();
+      renderMenu();
+      const again = menu.querySelector('[data-toggle="pin"]');
+      if (again) again.focus();
       return;
     }
 
