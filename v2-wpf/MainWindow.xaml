@@ -137,37 +137,70 @@
                 <ItemsControl x:Name="ClipsList" Margin="0,0,6,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Click="ClipItem_Click"
-                                    ContextMenu="{StaticResource EmptyClipContextMenu}"
-                                    Margin="0"
-                                    Padding="6,6"
-                                    HorizontalContentAlignment="Left"
+                            <Border x:Name="RowBorder"
                                     Background="Transparent"
-                                    Foreground="#FFFFFF"
-                                    BorderThickness="0"
-                                    Cursor="Hand">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="RowBorder"
-                                                Background="{TemplateBinding Background}"
-                                                BorderBrush="#2C2C2E"
-                                                BorderThickness="0,0,0,1"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
+                                    BorderBrush="#2C2C2E"
+                                    BorderThickness="0,0,0,1"
+                                    ContextMenu="{StaticResource EmptyClipContextMenu}"
+                                    Cursor="Hand"
+                                    PreviewMouseLeftButtonDown="ClipRow_PreviewMouseLeftButtonDown"
+                                    PreviewMouseMove="ClipRow_PreviewMouseMove"
+                                    MouseLeftButtonUp="ClipRow_MouseLeftButtonUp">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="RowBorder" Property="Background" Value="#272729" />
+                                                <Setter Property="Background" Value="#272729" />
                                             </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
-                                <TextBlock Text="{Binding}"
-                                           FontSize="12"
-                                           TextTrimming="CharacterEllipsis"
-                                           MaxHeight="34"
-                                           TextWrapping="Wrap" />
-                            </Button>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid Margin="6,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Text}"
+                                               Foreground="#FFFFFF"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxHeight="34"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+
+                                    <Button Grid.Column="1"
+                                            Click="StarButton_Click"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="6,0,2,0"
+                                            VerticalAlignment="Center"
+                                            Cursor="Hand"
+                                            ToolTip="Favorite">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <TextBlock x:Name="StarIcon"
+                                                           FontSize="13"
+                                                           VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="☆" />
+                                                            <Setter Property="Foreground" Value="#6E6E73" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsStarred}" Value="True">
+                                                                    <Setter Property="Text" Value="★" />
+                                                                    <Setter Property="Foreground" Value="#F59E0B" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -193,6 +226,10 @@
                             <DataTemplate>
                                 <Button Content="{Binding Name}"
                                         Click="CollectionPill_Click"
+                                        AllowDrop="True"
+                                        DragEnter="CollectionPill_DragEnter"
+                                        DragLeave="CollectionPill_DragLeave"
+                                        Drop="CollectionPill_Drop"
                                         Margin="0,0,5,0"
                                         Padding="8,3"
                                         FontSize="11"
@@ -211,6 +248,10 @@
                                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                                 <Setter Property="Background" Value="#2A2A2C" />
                                                                 <Setter Property="BorderBrush" Value="#48484A" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                                                                <Setter Property="Background" Value="#1E293B" />
+                                                                <Setter Property="BorderBrush" Value="#2997FF" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
