@@ -1452,7 +1452,7 @@ function selectCollection(colId) {
   expandedIndex = -1;
 
   // Single authoritative render: backend is source of truth, frontend applyFilters is redundant double-pop
-  if (typeof loadClipsFromBackend === 'function' && window.chrome && window.chrome.webview && window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_clips === 'function') {
+  if (typeof loadClipsFromBackend === 'function' && window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_clips === 'function') {
     loadClipsFromBackend();
   } else if (typeof applyFilters === 'function') {
     applyFilters();

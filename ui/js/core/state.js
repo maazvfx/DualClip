@@ -392,6 +392,7 @@ function loadClipsFromBackend(query = null) {
     notifyUiReadyOnce();
     return res;
   }).catch((err) => {
+    try { console.error('loadClipsFromBackend error:', err); } catch (_) {}
     if (myFetch !== clipFetchSeq) return; // stale failure — never clobber newer data
     pendingWindowShowLoad = false;
     try { if (__dcIsRealFetch) window.__dcBootRealInFlight = false; } catch (e) {}

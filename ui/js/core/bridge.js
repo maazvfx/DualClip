@@ -73,12 +73,12 @@
     const clips = [
       {
         id: 1, text_content: 'https://github.com/maaz/dualclip', title: 'DualClip GitHub Repo',
-        nickname: 'repo', src_process: 'chrome', collection: 'links', pinned: true, favorite: true,
+        nickname: 'repo', src_process: 'chrome', collection: 'all', pinned: true, favorite: true,
         use_count: 14, tags: ['work', 'git'], created_at: iso(2), last_used_at: iso(2), sort_rank: 120
       },
       {
         id: 2, text_content: 'git status && git add -A && git commit -m "Update UI"', title: 'Quick Git Commit',
-        src_process: 'WindowsTerminal', collection: 'code', pinned: true, favorite: false,
+        src_process: 'WindowsTerminal', collection: 'all', pinned: true, favorite: false,
         use_count: 9, tags: ['git', 'cli'], created_at: iso(8), last_used_at: iso(8), sort_rank: 119
       },
       {
@@ -88,7 +88,7 @@
       },
       {
         id: 4, text_content: '#3B82F6', title: 'Primary Accent Blue',
-        src_process: 'Figma', collection: 'design', pinned: false, favorite: true,
+        src_process: 'Figma', collection: 'all', pinned: false, favorite: true,
         use_count: 11, tags: ['color', 'design'], created_at: iso(45), last_used_at: iso(30), sort_rank: 117
       },
       {
@@ -98,7 +98,7 @@
       },
       {
         id: 6, text_content: 'Hey team, the new release build is ready for testing. Let me know if you spot any layout issues!',
-        title: 'Release Check-in Message', src_process: 'Slack', collection: 'work', pinned: false, favorite: false,
+        title: 'Release Check-in Message', src_process: 'Slack', collection: 'all', pinned: false, favorite: false,
         use_count: 3, tags: ['work', 'team'], created_at: iso(140), last_used_at: iso(120), sort_rank: 115
       },
       {
@@ -108,7 +108,7 @@
       },
       {
         id: 8, text_content: 'support@dualclip.app', title: 'Support Email',
-        nickname: 'mail', src_process: 'Outlook', collection: 'work', pinned: false, favorite: true,
+        nickname: 'mail', src_process: 'Outlook', collection: 'all', pinned: false, favorite: true,
         use_count: 8, tags: ['work', 'contact'], created_at: iso(360), last_used_at: iso(300), sort_rank: 113
       },
       {
@@ -118,7 +118,7 @@
       },
       {
         id: 10, text_content: '{\n  "theme": "dark",\n  "compact": false,\n  "maxClips": 500\n}',
-        title: 'Default App Config JSON', src_process: 'Code', collection: 'code', pinned: false, favorite: false,
+        title: 'Default App Config JSON', src_process: 'Code', collection: 'all', pinned: false, favorite: false,
         use_count: 2, tags: ['json', 'config'], created_at: iso(1800), last_used_at: iso(1700), sort_rank: 111
       },
       {
@@ -381,6 +381,15 @@
       case 'set_auto_expire_hours': s.settings.auto_expire_hours = args[0] | 0; return { ok: true };
       case 'get_supporter_status': return { ok: true, isSupporter: s.settings.supporter_status };
       case 'set_supporter_status': s.settings.supporter_status = !!args[0]; return { ok: true };
+      case 'ui_ready': {
+        setTimeout(() => {
+          try {
+            if (typeof window.loadClipsFromBackend === 'function') window.loadClipsFromBackend();
+            if (typeof window.refreshCollectionCounts === 'function') window.refreshCollectionCounts();
+          } catch (_) {}
+        }, 30);
+        return { ok: true };
+      }
       default:
         return { ok: true };
     }
