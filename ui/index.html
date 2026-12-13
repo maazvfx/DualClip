@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DualClip - Smart Clipboard Manager</title>
   <link rel="stylesheet" href="css/base-variables.css?v=61">
-  <link rel="stylesheet" href="css/layout-chrome.css?v=72">
+  <link rel="stylesheet" href="css/layout-chrome.css?v=73">
+  <link rel="stylesheet" href="css/advanced.css?v=1">
   <link rel="stylesheet" href="css/clip-list.css?v=65">
   <link rel="stylesheet" href="css/collections-bar.css?v=65">
   <link rel="stylesheet" href="css/settings.css?v=61">
@@ -213,7 +214,7 @@
         <div id="filterTagsSection" style="display: none;">
           <div style="display: flex; justify-content: space-between; align-items: center;" class="filter-group-title">
             <span>Tag</span>
-            <span style="font-size: 10.5px; color: var(--accent); cursor: pointer; text-transform: none; font-weight: 500;" onclick="closeFilterDropdown(); openManageTagsModal();">Manage Tags &rarr;</span>
+            <span id="manageTagsLink" style="font-size: 10.5px; color: var(--accent); cursor: pointer; text-transform: none; font-weight: 500;" onclick="closeFilterDropdown(); openManageTagsModal();">Manage Tags &rarr;</span>
           </div>
           <select id="filterTagSelect" class="st-select" style="width: 100%;" onchange="onFilterTagChange(this.value)">
             <option value="all">All Tags</option>
@@ -525,14 +526,6 @@
             </div>
 
 
-            <div class="notion-setting-row" id="row_show_use_count_badge">
-              <div class="setting-text-col">
-                <div class="setting-title">Paste Count Badge</div>
-                <div class="setting-caption">Show how many times a clip has been pasted (e.g. &times;7) on its row</div>
-              </div>
-              <div class="st-toggle" id="stShowUseCountBadgeToggle" onclick="toggleShowUseCountBadgeSetting(this)"><div class="toggle-knob"></div></div>
-            </div>
-
             <div class="notion-setting-row" id="row_clip_details">
               <div class="setting-text-col">
                 <div class="setting-title">Show Clip Details</div>
@@ -620,6 +613,65 @@
 
             </div>
 
+          </div>
+
+          <!-- Advanced / Power Features: everything here is opt-in and OFF by default -->
+          <div class="settings-section" style="padding: 0; gap: 0; overflow: visible; background: transparent; border: none; box-shadow: none;">
+            <div style="padding: 2px 2px 10px 2px;">
+              <div class="settings-section-head">Advanced</div>
+              <div class="settings-section-sub">Power features for heavier workflows. Everything is off until you turn it on.</div>
+            </div>
+            <div class="notion-setting-group">
+              <div class="notion-setting-row" id="row_advanced_master">
+                <div class="setting-text-col">
+                  <div class="setting-title">Power Features</div>
+                  <div class="setting-caption">Enable the optional tools below. With this off, DualClip stays lean and hides all of them.</div>
+                </div>
+                <div class="st-toggle" id="stAdvancedToggle" onclick="toggleAdvancedMaster(this)"><div class="toggle-knob"></div></div>
+              </div>
+
+              <div id="advancedOptions">
+                <div class="notion-setting-row" id="row_adv_tags">
+                  <div class="setting-text-col">
+                    <div class="setting-title">Tags</div>
+                    <div class="setting-caption">Tag chips on clips, the tag filter, and the Manage Tags dialog</div>
+                  </div>
+                  <div class="st-toggle" id="stAdvTagsToggle" onclick="toggleAdvancedFeature(this, 'tags')"><div class="toggle-knob"></div></div>
+                </div>
+
+                <div class="notion-setting-row" id="row_adv_nicknames">
+                  <div class="setting-text-col">
+                    <div class="setting-title">Clip Nicknames &amp; Renaming</div>
+                    <div class="setting-caption">Rename clips and show your own titles instead of the copied text</div>
+                  </div>
+                  <div class="st-toggle" id="stAdvNicknamesToggle" onclick="toggleAdvancedFeature(this, 'nicknames')"><div class="toggle-knob"></div></div>
+                </div>
+
+                <div class="notion-setting-row" id="row_adv_transforms">
+                  <div class="setting-text-col">
+                    <div class="setting-title">Text Transforms</div>
+                    <div class="setting-caption">The Transform &amp; Paste menu (case changes, JSON tidy, and so on)</div>
+                  </div>
+                  <div class="st-toggle" id="stAdvTransformsToggle" onclick="toggleAdvancedFeature(this, 'transforms')"><div class="toggle-knob"></div></div>
+                </div>
+
+                <div class="notion-setting-row" id="row_adv_autosort">
+                  <div class="setting-text-col">
+                    <div class="setting-title">Auto-Sort Rules</div>
+                    <div class="setting-caption">Route new clips into collections automatically by app, title, or domain</div>
+                  </div>
+                  <div class="st-toggle" id="stAdvAutoSortToggle" onclick="toggleAdvancedFeature(this, 'autosort')"><div class="toggle-knob"></div></div>
+                </div>
+
+                <div class="notion-setting-row" id="row_show_use_count_badge">
+                  <div class="setting-text-col">
+                    <div class="setting-title">Paste Count Badge</div>
+                    <div class="setting-caption">Show how many times a clip has been pasted (e.g. &times;7) on its row</div>
+                  </div>
+                  <div class="st-toggle" id="stShowUseCountBadgeToggle" onclick="toggleAdvancedFeature(this, 'usecount')"><div class="toggle-knob"></div></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1219,7 +1271,7 @@
       </div>
     </div>
 
-    <div class="menu-item" onclick="contextAction('nickname')">
+    <div class="menu-item" id="ctxTagItem" onclick="contextAction('nickname')">
       <div class="menu-item-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
         <span id="ctxNicknameLabel">Add Tags&hellip;</span>
@@ -1784,23 +1836,24 @@
     <script src="js/core/namespace.js?v=32"></script>
     <script src="js/core/bridge.js?v=31"></script>
     <script src="js/core/window-drag.js?v=1"></script>
+    <script src="js/core/advanced.js?v=1"></script>
     <script src="js/core/state.js?v=34"></script>
-    <script src="js/list/render.js?v=41"></script>
+    <script src="js/list/render.js?v=42"></script>
     <script src="js/list/filters-search.js?v=33"></script>
     <script src="js/list/filters-collections.js?v=30"></script>
     <script src="js/list/filters.js?v=30"></script>
     <script src="js/list/actions.js?v=33"></script>
     <script src="js/list/sidebar-layout.js?v=31"></script>
     <!-- Modular settings (split from settings.js 2564 -> 5 focused modules <513 each) -->
-    <script src="js/settings/settings-core.js?v=40"></script>
+    <script src="js/settings/settings-core.js?v=41"></script>
     <script src="js/settings/settings-appearance.js?v=37"></script>
     <script src="js/settings/settings-shortcuts.js?v=37"></script>
     <script src="js/settings/settings-storage.js?v=30"></script>
-    <script src="js/settings/settings-rules.js?v=30"></script>
+    <script src="js/settings/settings-rules.js?v=31"></script>
     <script src="js/settings/quick-view-menu.js?v=33"></script>
     <!-- Modular overlays (split from overlays.js 1795 lines -> 4 focused modules) -->
     <script src="js/overlays/tooltips-toasts.js?v=30"></script>
-    <script src="js/overlays/context-menus.js?v=32"></script>
+    <script src="js/overlays/context-menus.js?v=33"></script>
     <script src="js/overlays/preview-lightbox.js?v=38"></script>
     <script src="js/overlays/modals.js?v=37"></script>
     <script src="js/overlays/drop-zone.js?v=30"></script>

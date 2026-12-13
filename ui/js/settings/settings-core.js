@@ -91,8 +91,10 @@ function syncSettingsUiFromStorage() {
         return val === '1' || val === 'true';
       } catch (e) { return false; }
     })();
-    const countBadgeTgl = document.getElementById('stShowUseCountBadgeToggle');
-    if (countBadgeTgl) countBadgeTgl.classList.toggle('on', showCountBadge);
+    // Advanced toggles (master, tags, nicknames, transforms, auto-sort, count
+    // badge) all hydrate from their own keys in one pass.
+    if (typeof applyAdvancedFlags === 'function') applyAdvancedFlags();
+    if (typeof syncAdvancedSettingsUI === 'function') syncAdvancedSettingsUI();
 
     const savedOutlined = localStorage.getItem('dualclip_selection_outline') === '1';
     if (typeof applyOutlineSelectionSetting === 'function') {

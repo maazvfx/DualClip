@@ -37,6 +37,13 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_text_power: { def: 'full', type: 'enum', values: ['full', 'soft', 'dim'] },
   dualclip_show_use_count_badge: { def: false, type: 'bool' },
 
+  // Advanced / Power Features (all OFF until the user opts in)
+  dualclip_advanced_enabled: { def: false, type: 'bool' },
+  dualclip_adv_tags: { def: false, type: 'bool' },
+  dualclip_adv_nicknames: { def: false, type: 'bool' },
+  dualclip_adv_transforms: { def: false, type: 'bool' },
+  dualclip_adv_autosort: { def: false, type: 'bool' },
+
   // Window Layout & Sizing
   dualclip_view_layout: { def: 'standard', type: 'enum', values: ['standard', 'sidebar'] },
   dualclip_layout_preset: { def: 'standard', type: 'enum', values: ['standard', 'compact'] },

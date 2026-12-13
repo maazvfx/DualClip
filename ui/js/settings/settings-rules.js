@@ -109,7 +109,14 @@ function saveAutoSortRules() {
 
 function syncAutoSortRulesToBackend() {
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_auto_sort_rules === 'function') {
-    window.pywebview.api.set_auto_sort_rules(autoSortRules).catch(() => {});
+    // Auto-Sort is an Advanced feature and starts off. While it is off the
+    // rules stay in localStorage but the backend gets an empty list, so new
+    // clips are never routed and the matcher costs nothing per copy.
+    const enabled = (typeof isAdvancedFeatureEnabled === 'function')
+      ? isAdvancedFeatureEnabled('autosort')
+      : true;
+    const rules = enabled && Array.isArray(autoSortRules) ? autoSortRules : [];
+    window.pywebview.api.set_auto_sort_rules(rules).catch(() => {});
   }
 }
 

@@ -293,16 +293,17 @@ window.closeContextMenu = closeContextMenu;
   function renderMenu() {
     // The switch row always offers the other mode, so the burger stays useful in both.
     const toCompact = !isCompactMode();
+    // Order: mode switch first, window pin second, view toggles last.
     menu.innerHTML =
-      toggleRow('data-toggle="sidebar"', 'Sidebar View', sidebarOn())
-      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn())
-      + '<div class="compact-menu-sep"></div>'
-      + `<button type="button" class="compact-menu-item" role="menuitem" data-switch="${toCompact ? 'compact' : 'standard'}">`
+      `<button type="button" class="compact-menu-item" role="menuitem" data-switch="${toCompact ? 'compact' : 'standard'}">`
       + `<span class="compact-menu-label">Switch to ${toCompact ? 'Compact' : 'Standard'}</span>`
       + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
       + '</button>'
       + '<div class="compact-menu-sep"></div>'
-      + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn());
+      + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn())
+      + '<div class="compact-menu-sep"></div>'
+      + toggleRow('data-toggle="sidebar"', 'Sidebar View', sidebarOn())
+      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn());
   }
 
   function closeMenu() {

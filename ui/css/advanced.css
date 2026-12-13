@@ -1,0 +1,50 @@
+/* --- Advanced / Power Feature Gating ---------------------------------------
+   The <html> element carries data-adv (master switch) plus one
+   data-adv-<feature> attribute per toggle, all set by core/advanced.js.
+   Anything an Advanced feature adds to the UI is hidden here when its flag is
+   off, so a disabled feature leaves no menus, badges or modals behind. */
+
+/* Master switch off: the per-feature list collapses away with it. */
+html[data-adv="off"] #advancedOptions {
+  display: none !important;
+}
+
+/* Tags */
+html[data-adv-tags="off"] .clip-nickname-badge,
+html[data-adv-tags="off"] .clip-nickname-overflow-badge,
+html[data-adv-tags="off"] .tag-overflow-popover,
+html[data-adv-tags="off"] #filterTagsSection,
+html[data-adv-tags="off"] #manageTagsLink,
+html[data-adv-tags="off"] #tagModal,
+html[data-adv-tags="off"] #manageTagsModal,
+html[data-adv-tags="off"] #ctxTagItem,
+html[data-adv-tags="off"] #ctxManageTagsItem {
+  display: none !important;
+}
+
+/* Clip nicknames & renaming */
+html[data-adv-nicknames="off"] #ctxRenameItem,
+html[data-adv-nicknames="off"] #renameModal,
+html[data-adv-nicknames="off"] #nicknameModal {
+  display: none !important;
+}
+
+/* Text transforms */
+html[data-adv-transforms="off"] #ctxTransformMenu,
+html[data-adv-transforms="off"] #ctxTransformMenu .submenu {
+  display: none !important;
+}
+
+/* Auto-sort rules */
+html[data-adv-autosort="off"] #row_autosort_rules,
+html[data-adv-autosort="off"] #autoSortInputBar,
+html[data-adv-autosort="off"] #autoSortRulesContainer,
+html[data-adv-autosort="off"] #pillMenuAutoSortRow,
+html[data-adv-autosort="off"] #autoSortCollectionRow {
+  display: none !important;
+}
+
+/* Paste count badges */
+html[data-adv-usecount="off"] .row-use-badge {
+  display: none !important;
+}

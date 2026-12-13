@@ -346,6 +346,7 @@ function refreshCachedPreferences() {
   } catch (_) {}
 }
 
+window.refreshCachedPreferences = refreshCachedPreferences;
 refreshCachedPreferences();
 try {
   window.addEventListener('storage', (e) => {
@@ -1844,7 +1845,10 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   const isMono = tag === 'CODE' || tag === 'JSON' || tag === 'MD';
 
   let lineMode = document.documentElement.getAttribute('data-line-display') || '1';
-  let customTitle = (clip.custom_title && clip.custom_title.trim()) ? clip.custom_title.trim() : '';
+  const nicknamesEnabled = (typeof isAdvancedFeatureEnabled === 'function')
+    ? isAdvancedFeatureEnabled('nicknames')
+    : true;
+  let customTitle = (nicknamesEnabled && clip.custom_title && clip.custom_title.trim()) ? clip.custom_title.trim() : '';
   let rawText = customTitle || clip.text_content || clip.preview || clip.title || '';
   if (rawText.length > 1500) {
     rawText = rawText.slice(0, 1500);
@@ -1886,8 +1890,11 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   // back to the nickname label only for clips that have no assigned tags yet.
   // Chips emit `tag:<name>`, which the search layer resolves against the tag
   // tables, so the badge text must be a real tag name to round-trip correctly.
+  const tagsEnabled = (typeof isAdvancedFeatureEnabled === 'function')
+    ? isAdvancedFeatureEnabled('tags')
+    : true;
   let nickBadge = '';
-  {
+  if (tagsEnabled) {
     const assignedTags = Array.isArray(clip.tags)
       ? clip.tags.map(t => String(t == null ? '' : t).trim()).filter(Boolean)
       : [];
@@ -1949,7 +1956,8 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
     : `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 
-  const showCountBadge = _cachedUseCountBadgePref;
+  const showCountBadge = _cachedUseCountBadgePref
+    && ((typeof isAdvancedFeatureEnabled === 'function') ? isAdvancedFeatureEnabled('usecount') : true);
   const countBadgeHtml = (showCountBadge && !isVoice && clip.use_count && clip.use_count > 1) 
     ? `<span class="row-use-badge" title="Pasted ${clip.use_count} times">×${clip.use_count}</span>` 
     : ''; 
@@ -2352,7 +2360,10 @@ function syncLivePreview() {
   } catch (e) {}
   if (srcApp && srcApp.toLowerCase().endsWith('.exe')) srcApp = srcApp.slice(0, -4);
   // customTitle is a per-row local elsewhere in this file; the preview panel needs its own.
-  const customTitle = (clip.custom_title && clip.custom_title.trim()) ? clip.custom_title.trim() : '';
+  const nicknamesOn = (typeof isAdvancedFeatureEnabled === 'function')
+    ? isAdvancedFeatureEnabled('nicknames')
+    : true;
+  const customTitle = (nicknamesOn && clip.custom_title && clip.custom_title.trim()) ? clip.custom_title.trim() : '';
   if (clip.is_image) {
     if (appLabel) appLabel.textContent = customTitle ? (customTitle + ' • ' + (srcApp || 'Image')) : (srcApp || 'Image');
   } else {
