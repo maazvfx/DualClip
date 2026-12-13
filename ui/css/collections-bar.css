@@ -122,6 +122,7 @@
       min-width: 0;
       padding-right: 6px;
       scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
     .collections-scroll-area::-webkit-scrollbar {
       display: none;

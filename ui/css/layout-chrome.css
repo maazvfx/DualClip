@@ -679,9 +679,15 @@
       border: none;
       color: var(--text-sub);
       cursor: pointer;
-      font-size: 11px;
-      padding: 1px 4px;
-      border-radius: 3px;
+      font-size: 16px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+      border-radius: 4px;
       line-height: 1;
       transition: all 0.12s ease;
     }

@@ -1493,6 +1493,46 @@ window.executeMergeCollection = executeMergeCollection;
 window.invalidateBackendColCounts = invalidateBackendColCounts;
 window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
+// Smooth horizontal wheel scrolling for #collectionsScrollArea
+(function initCollectionsSmoothScroll() {
+  function attach() {
+    const scroller = document.getElementById('collectionsScrollArea');
+    if (!scroller || scroller.__dcSmoothWheelAttached) return;
+    scroller.__dcSmoothWheelAttached = true;
+
+    let targetLeft = scroller.scrollLeft;
+    let rafId = 0;
+
+    function step() {
+      const diff = targetLeft - scroller.scrollLeft;
+      if (Math.abs(diff) < 0.5) {
+        scroller.scrollLeft = targetLeft;
+        rafId = 0;
+        return;
+      }
+      scroller.scrollLeft += diff * 0.24;
+      rafId = requestAnimationFrame(step);
+    }
+
+    scroller.addEventListener('wheel', (e) => {
+      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+      if (maxScroll <= 0) return;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!delta) return;
+      e.preventDefault();
+      if (!rafId) targetLeft = scroller.scrollLeft;
+      targetLeft = Math.max(0, Math.min(maxScroll, targetLeft + delta * 0.9));
+      if (!rafId) rafId = requestAnimationFrame(step);
+    }, { passive: false });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attach, { once: true });
+  } else {
+    attach();
+  }
+})();
+
 window.DC = window.DC || {};
 window.DC.filtersCollections = {
   promptRenameCollection,
