@@ -206,6 +206,9 @@ public partial class DatabaseService
     private const int ExactTierScore = 95;
     // Minimum relevance score for a non-exact clip to take the top slot (35 = whole-word match).
     private const int TopSlotScoreFloor = 35;
+    // Score at or above which a clip matches the query at its start (prefix tiers and up).
+    // Those matches are what the user literally typed, so they lead over starred/pinned clips.
+    private const int StrongMatchScore = 75;
 
     /// <summary>
     /// How much a clip's own paste history should lift it inside its relevance tier.
@@ -526,16 +529,31 @@ public partial class DatabaseService
         // earning a single top slot for 24 hours.
         double UsageOf(in CandidateProjection p) => UsageStrength(in p, nowUnix);
 
+        // User-applied marks outrank automatic guesses: a starred clip beats a pinned one,
+        // and both beat the paste-history boost. Guard: by default a mark only counts when
+        // the clip matches at least a whole word, so a starred clip that merely contains the
+        // letters mid-word cannot bury a far better match. The search-bar toggles force the
+        // stronger version, promoting marked clips however weakly they matched.
+        int StarredRank((CandidateProjection, int) x) =>
+            x.Item1.Favorite && (boostFavs || x.Item2 >= TopSlotScoreFloor) ? 1 : 0;
+        int PinnedRank((CandidateProjection, int) x) =>
+            x.Item1.Pinned && (boostPins || x.Item2 >= TopSlotScoreFloor) ? 1 : 0;
+
         IEnumerable<(CandidateProjection, int)> ordered = sort switch
         {
             "newest" or "recent" => candidates.OrderByDescending(x => x.Item1.Pinned).ThenByDescending(x => x.Item1.CreatedAtUnix).ThenByDescending(x => x.Item2).ThenByDescending(x => x.Item1.Id),
             "oldest" => candidates.OrderByDescending(x => x.Item1.Pinned).ThenBy(x => x.Item1.CreatedAtUnix).ThenByDescending(x => x.Item2).ThenBy(x => x.Item1.Id),
             "most_used" => candidates.OrderByDescending(x => x.Item1.Pinned).ThenByDescending(x => x.Item1.UseCount).ThenByDescending(x => x.Item1.LastUsedAtUnix).ThenByDescending(x => x.Item2).ThenByDescending(x => x.Item1.Id),
             _ => candidates.OrderByDescending(x => x.Item2 >= ExactTierScore)
+                           // Typing the start of a clip is an explicit statement of intent: the
+                           // clip that begins with the query wins over a starred one that only
+                           // mentions the words. Without this a starred clip could bury the
+                           // clip you literally typed the opening of.
+                           .ThenByDescending(x => x.Item2 >= StrongMatchScore)
+                           .ThenByDescending(x => StarredRank(x))
+                           .ThenByDescending(x => PinnedRank(x))
                            .ThenByDescending(x => topSlotId.HasValue && x.Item1.Id == topSlotId.Value)
                            .ThenByDescending(x => x.Item2)
-                           .ThenByDescending(x => boostPins && x.Item1.Pinned)
-                           .ThenByDescending(x => boostFavs && x.Item1.Favorite)
                            .ThenByDescending(x => UsageOf(in x.Item1))
                            .ThenByDescending(x => RelevanceOf(x.Item1.Id))
                            .ThenByDescending(x => x.Item1.LastPastedAtUnix)

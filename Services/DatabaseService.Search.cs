@@ -97,10 +97,11 @@ public partial class DatabaseService
     private static string RecentFirstSearchOrderSql(string sort)
     {
         var parts = new List<string>();
-        if (sort.Contains("pins", StringComparison.Ordinal))
-            parts.Add("(c.pinned = 1 AND (c.use_count >= 1 OR c.last_used_at > c.created_at)) DESC");
+        // Favourites first, then pins: a starred clip outranks a pinned one in search.
         if (sort.Contains("favorites", StringComparison.Ordinal))
             parts.Add("c.favorite DESC");
+        if (sort.Contains("pins", StringComparison.Ordinal))
+            parts.Add("(c.pinned = 1 AND (c.use_count >= 1 OR c.last_used_at > c.created_at)) DESC");
         parts.Add("c.last_used_at DESC");
         parts.Add("c.sort_rank DESC");
         parts.Add("c.id DESC");
