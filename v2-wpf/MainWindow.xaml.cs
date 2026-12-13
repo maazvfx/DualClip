@@ -1,14 +1,115 @@
+using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace DualClipV2;
 
 public partial class MainWindow : Window
 {
+    private const int WmClipboardUpdate = 0x031D;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool AddClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+
+    private readonly List<string> _allClips = new();
+    private readonly ObservableCollection<string> _visibleClips = new();
+    private HwndSource? _hwndSource;
+    private bool _ignoreNextClipboardUpdate;
+
     public MainWindow()
     {
         InitializeComponent();
+        ClipsList.ItemsSource = _visibleClips;
+        LoadInitialClips();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _hwndSource = PresentationSource.FromVisual(this) as HwndSource;
+        if (_hwndSource != null)
+        {
+            _hwndSource.AddHook(WndProc);
+            AddClipboardFormatListener(_hwndSource.Handle);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        if (_hwndSource != null)
+        {
+            RemoveClipboardFormatListener(_hwndSource.Handle);
+            _hwndSource.RemoveHook(WndProc);
+        }
+        base.OnClosed(e);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmClipboardUpdate)
+        {
+            if (_ignoreNextClipboardUpdate)
+            {
+                _ignoreNextClipboardUpdate = false;
+            }
+            else
+            {
+                CaptureCurrentClipboard();
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    private void LoadInitialClips()
+    {
+        CaptureCurrentClipboard();
+        if (_allClips.Count == 0)
+        {
+            _allClips.Add("Copy anything and it will appear here");
+            _allClips.Add("Click any clip to copy it back");
+            RefreshFilter();
+        }
+    }
+
+    private void CaptureCurrentClipboard()
+    {
+        try
+        {
+            if (!Clipboard.ContainsText())
+                return;
+
+            string text = Clipboard.GetText().Trim();
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            _allClips.Remove(text);
+            _allClips.Insert(0, text);
+            RefreshFilter();
+        }
+        catch (COMException)
+        {
+            // Clipboard may be briefly locked by another app.
+        }
+    }
+
+    private void RefreshFilter()
+    {
+        string query = SearchBox.Text.Trim();
+        _visibleClips.Clear();
+
+        foreach (string clip in _allClips)
+        {
+            if (string.IsNullOrEmpty(query) || clip.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                _visibleClips.Add(clip);
+            }
+        }
     }
 
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -29,5 +130,22 @@ public partial class MainWindow : Window
         SearchPlaceholder.Visibility = string.IsNullOrEmpty(SearchBox.Text)
             ? Visibility.Visible
             : Visibility.Collapsed;
+        RefreshFilter();
+    }
+
+    private void ClipItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: string clip })
+        {
+            try
+            {
+                _ignoreNextClipboardUpdate = true;
+                Clipboard.SetText(clip);
+            }
+            catch (COMException)
+            {
+                _ignoreNextClipboardUpdate = false;
+            }
+        }
     }
 }
