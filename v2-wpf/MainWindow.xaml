@@ -94,28 +94,24 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Click="ClipItem_Click"
-                                    Margin="0,0,0,5"
-                                    Padding="8,6"
+                                    Margin="0,0,0,2"
+                                    Padding="6,5"
                                     HorizontalContentAlignment="Left"
-                                    Background="#1C1E23"
+                                    Background="Transparent"
                                     Foreground="#E5E7EB"
-                                    BorderBrush="#2A2D34"
-                                    BorderThickness="1"
+                                    BorderThickness="0"
                                     Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
-                                        <Border x:Name="CardBorder"
+                                        <Border x:Name="RowBorder"
                                                 Background="{TemplateBinding Background}"
-                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}"
                                                 CornerRadius="4"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="CardBorder" Property="Background" Value="#252830" />
-                                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="#3B404C" />
+                                                <Setter TargetName="RowBorder" Property="Background" Value="#252830" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
