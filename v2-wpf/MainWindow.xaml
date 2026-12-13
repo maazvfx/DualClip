@@ -7,7 +7,7 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
-        Background="#141518">
+        Background="#0E0E10">
     <Window.Resources>
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -22,12 +22,12 @@
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border x:Name="ThumbBorder"
-                                                    Background="#333742"
+                                                    Background="#38383A"
                                                     CornerRadius="2"
                                                     Margin="0" />
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="ThumbBorder" Property="Background" Value="#4B5161" />
+                                                    <Setter TargetName="ThumbBorder" Property="Background" Value="#48484A" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -41,8 +41,8 @@
         </Style>
 
         <ContextMenu x:Key="EmptyClipContextMenu"
-                     Background="#1C1E23"
-                     BorderBrush="#2A2D34"
+                     Background="#1D1D1F"
+                     BorderBrush="#38383A"
                      BorderThickness="1"
                      HasDropShadow="True">
             <ContextMenu.Template>
@@ -60,7 +60,7 @@
             </ContextMenu.Template>
         </ContextMenu>
     </Window.Resources>
-    <Border BorderBrush="#2A2D34" BorderThickness="1">
+    <Border BorderBrush="#38383A" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="28" />
@@ -70,9 +70,9 @@
             </Grid.RowDefinitions>
 
             <!-- Top Bar (drag to move) -->
-            <Grid Grid.Row="0" Background="#141518" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+            <Grid Grid.Row="0" Background="#141416" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
                 <TextBlock Text="DualClip"
-                           Foreground="#9CA3AF"
+                           Foreground="#A1A1A6"
                            FontSize="11"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
@@ -82,55 +82,47 @@
                         Height="28"
                         HorizontalAlignment="Right"
                         Background="Transparent"
-                        Foreground="#9CA3AF"
+                        Foreground="#A1A1A6"
                         BorderThickness="0"
                         FontSize="14"
                         Cursor="Hand"
                         Click="CloseButton_Click" />
             </Grid>
 
-            <!-- Search Bar with static burger icon -->
+            <!-- Search Bar with static burger icon (no search icon) -->
             <Border Grid.Row="1"
-                    Margin="8,2,8,6"
-                    Background="#1C1E23"
-                    BorderBrush="#2A2D34"
+                    Margin="8,4,8,6"
+                    Background="#141416"
+                    BorderBrush="#38383A"
                     BorderThickness="1"
                     CornerRadius="4">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="28" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="28" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0"
-                               Text="🔍"
-                               Foreground="#6B7280"
-                               FontSize="11"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-
-                    <Grid Grid.Column="1">
+                    <Grid Grid.Column="0" Margin="10,0,0,0">
                         <TextBlock x:Name="SearchPlaceholder"
                                    Text="Search clips..."
-                                   Foreground="#6B7280"
+                                   Foreground="#6E6E73"
                                    FontSize="12"
                                    VerticalAlignment="Center"
                                    IsHitTestVisible="False" />
                         <TextBox x:Name="SearchBox"
                                  Background="Transparent"
-                                 Foreground="#F3F4F6"
-                                 CaretBrush="#F3F4F6"
+                                 Foreground="#FFFFFF"
+                                 CaretBrush="#FFFFFF"
                                  BorderThickness="0"
                                  FontSize="12"
                                  VerticalContentAlignment="Center"
                                  TextChanged="SearchBox_TextChanged" />
                     </Grid>
 
-                    <Button Grid.Column="2"
+                    <Button Grid.Column="1"
                             Content="☰"
                             Background="Transparent"
-                            Foreground="#9CA3AF"
+                            Foreground="#A1A1A6"
                             BorderThickness="0"
                             FontSize="12"
                             Cursor="Hand"
@@ -151,21 +143,21 @@
                                     Padding="6,6"
                                     HorizontalContentAlignment="Left"
                                     Background="Transparent"
-                                    Foreground="#E5E7EB"
+                                    Foreground="#FFFFFF"
                                     BorderThickness="0"
                                     Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="RowBorder"
                                                 Background="{TemplateBinding Background}"
-                                                BorderBrush="#23262E"
+                                                BorderBrush="#2C2C2E"
                                                 BorderThickness="0,0,0,1"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="RowBorder" Property="Background" Value="#252830" />
+                                                <Setter TargetName="RowBorder" Property="Background" Value="#272729" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -183,8 +175,8 @@
 
             <!-- Bottom Collections Bar -->
             <Border Grid.Row="3"
-                    Background="#141518"
-                    BorderBrush="#2A2D34"
+                    Background="#141416"
+                    BorderBrush="#2C2C2E"
                     BorderThickness="0,1,0,0"
                     Padding="6,0">
                 <ScrollViewer x:Name="CollectionsScroll"
@@ -213,18 +205,18 @@
                                                     Padding="{TemplateBinding Padding}">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1C1E23" />
-                                                        <Setter Property="BorderBrush" Value="#2A2D34" />
+                                                        <Setter Property="Background" Value="#1D1D1F" />
+                                                        <Setter Property="BorderBrush" Value="#38383A" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                <Setter Property="Background" Value="#2A303C" />
-                                                                <Setter Property="BorderBrush" Value="#4B5563" />
+                                                                <Setter Property="Background" Value="#2A2A2C" />
+                                                                <Setter Property="BorderBrush" Value="#48484A" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <TextBlock Text="{TemplateBinding Content}"
-                                                           Foreground="#E5E7EB"
+                                                           Foreground="#FFFFFF"
                                                            VerticalAlignment="Center" />
                                             </Border>
                                         </ControlTemplate>
