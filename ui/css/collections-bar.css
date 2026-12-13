@@ -130,7 +130,30 @@
       -ms-overflow-style: none;
       scroll-behavior: auto;
       -webkit-overflow-scrolling: touch;
+      /* Edge fade: the pill at a cut-off edge dims into the bar instead of
+         being sliced mid-glyph. Both stops default to 0 so nothing fades while
+         there is more content to see; JS adds the classes only when the bar
+         actually overflows in that direction. */
+      --dc-fade-left: 0px;
+      --dc-fade-right: 0px;
+      -webkit-mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--dc-fade-left),
+        #000 calc(100% - var(--dc-fade-right)),
+        transparent 100%);
+      mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--dc-fade-left),
+        #000 calc(100% - var(--dc-fade-right)),
+        transparent 100%);
     }
+    .collections-scroll-area.has-fade-left { --dc-fade-left: 18px; }
+    .collections-scroll-area.has-fade-right { --dc-fade-right: 18px; }
+    /* Compact is a 300px window: a narrower fade keeps a whole pill readable. */
+    html[data-layout-preset="compact"] .collections-scroll-area.has-fade-left,
+    .layout-compact .collections-scroll-area.has-fade-left { --dc-fade-left: 12px; }
+    html[data-layout-preset="compact"] .collections-scroll-area.has-fade-right,
+    .layout-compact .collections-scroll-area.has-fade-right { --dc-fade-right: 12px; }
     /* Hidden on every engine — the bar is driven by wheel/drag, not a track. */
     .collections-scroll-area::-webkit-scrollbar {
       display: none !important;

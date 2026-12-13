@@ -1493,7 +1493,8 @@ window.executeMergeCollection = executeMergeCollection;
 window.invalidateBackendColCounts = invalidateBackendColCounts;
 window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
-// Smooth horizontal wheel scrolling for #collectionsScrollArea.
+// Smooth horizontal wheel scrolling for #collectionsScrollArea, plus the
+// edge-fade state that dims a pill cut off at the left or right edge.
 // Vertical and horizontal wheel input both drive one eased glide toward a
 // clamped target, so rapid wheel ticks blend into a single 60fps motion
 // instead of jumping pill-lengths at a time.
@@ -1525,6 +1526,21 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
     const maxScroll = () => Math.max(0, scroller.scrollWidth - scroller.clientWidth);
     const clampLeft = (value) => Math.round(Math.max(0, Math.min(maxScroll(), value)));
+
+    // Fade only the edges that hide something: no fade at a true end, and no
+    // fade at all when every pill already fits. The bar background shows
+    // through the mask, so this needs no colour of its own.
+    function updateEdgeFade() {
+      const max = maxScroll();
+      const left = scroller.scrollLeft > 1;
+      const right = max > 0 && scroller.scrollLeft < max - 1;
+      if (scroller.classList.contains('has-fade-left') !== left) {
+        scroller.classList.toggle('has-fade-left', left);
+      }
+      if (scroller.classList.contains('has-fade-right') !== right) {
+        scroller.classList.toggle('has-fade-right', right);
+      }
+    }
 
     function step() {
       const diff = targetLeft - scroller.scrollLeft;
@@ -1564,7 +1580,21 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     // wheel tick starts from the real position instead of a stale target.
     scroller.addEventListener('scroll', () => {
       if (!rafId) targetLeft = Math.round(scroller.scrollLeft);
+      updateEdgeFade();
     }, { passive: true });
+
+    // The bar changes width with the window and its pills re-render live, so
+    // re-check both cases instead of trusting the state at attach time.
+    window.addEventListener('resize', updateEdgeFade, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      try { new ResizeObserver(updateEdgeFade).observe(scroller); } catch (e) {}
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      try {
+        new MutationObserver(updateEdgeFade).observe(scroller, { childList: true });
+      } catch (e) {}
+    }
+    updateEdgeFade();
   }
 
   if (document.readyState === 'loading') {
