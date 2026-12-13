@@ -1614,8 +1614,9 @@ public partial class MainForm : Form
                 try
                 {
                     var cur = AppSettings.Load();
-                    cur.WindowX = sx;
-                    cur.WindowY = sy;
+                    bool changed = false;
+                    if (cur.WindowX != sx) { cur.WindowX = sx; changed = true; }
+                    if (cur.WindowY != sy) { cur.WindowY = sy; changed = true; }
                     // HideWindow also persists size. While Settings is open the window carries a
                     // transient size, so persisting it here would leak the Settings size into the
                     // next summon regardless of how the user left the view.
@@ -1624,20 +1625,23 @@ public partial class MainForm : Form
                         bool isCompact = string.Equals(cur.LayoutPreset, "compact", StringComparison.OrdinalIgnoreCase);
                         if (isCompact)
                         {
-                            cur.CompactWidth = sw;
-                            cur.CompactHeight = sh;
+                            if (cur.CompactWidth != sw) { cur.CompactWidth = sw; changed = true; }
+                            if (cur.CompactHeight != sh) { cur.CompactHeight = sh; changed = true; }
                         }
                         else
                         {
-                            cur.StandardWidth = sw;
-                            cur.StandardHeight = sh;
-                            cur.WindowWidth = sw;
-                            cur.WindowHeight = sh;
+                            if (cur.StandardWidth != sw) { cur.StandardWidth = sw; changed = true; }
+                            if (cur.StandardHeight != sh) { cur.StandardHeight = sh; changed = true; }
+                            if (cur.WindowWidth != sw) { cur.WindowWidth = sw; changed = true; }
+                            if (cur.WindowHeight != sh) { cur.WindowHeight = sh; changed = true; }
                         }
-                        cur.LastWindowWidth = sw;
-                        cur.LastWindowHeight = sh;
+                        if (cur.LastWindowWidth != sw) { cur.LastWindowWidth = sw; changed = true; }
+                        if (cur.LastWindowHeight != sh) { cur.LastWindowHeight = sh; changed = true; }
                     }
-                    AppSettings.Save(cur);
+                    if (changed)
+                    {
+                        AppSettings.Save(cur);
+                    }
                 }
                 catch { }
             });

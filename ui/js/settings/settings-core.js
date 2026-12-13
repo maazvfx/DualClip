@@ -744,15 +744,6 @@ let _settingsAssetsPromise = null;
 function ensureSettingsLoaded() {
   if (_settingsAssetsPromise) return _settingsAssetsPromise;
   _settingsAssetsPromise = (async () => {
-    const loadCss = (href) => new Promise((resolve) => {
-      if (document.querySelector(`link[href^="${href.split('?')[0]}"]`)) { resolve(); return; }
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      link.onload = () => resolve();
-      link.onerror = () => resolve();
-      document.head.appendChild(link);
-    });
     const loadScript = (src) => new Promise((resolve) => {
       if (document.querySelector(`script[src^="${src.split('?')[0]}"]`)) { resolve(); return; }
       const s = document.createElement('script');
@@ -762,7 +753,6 @@ function ensureSettingsLoaded() {
       document.body.appendChild(s);
     });
     await Promise.all([
-      loadCss('css/settings.css?v=61'),
       loadScript('js/settings/settings-shortcuts.js?v=38'),
       loadScript('js/settings/settings-storage.js?v=30')
     ]);
