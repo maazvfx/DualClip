@@ -14,6 +14,7 @@
                 <RowDefinition Height="28" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="34" />
             </Grid.RowDefinitions>
 
             <!-- Top Bar (drag to move) -->
@@ -87,7 +88,7 @@
 
             <!-- Clipboard List -->
             <ScrollViewer Grid.Row="2"
-                          Margin="8,0,8,8"
+                          Margin="8,0,8,4"
                           VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="ClipsList">
                     <ItemsControl.ItemTemplate>
@@ -129,6 +130,61 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+
+            <!-- Bottom Collections Bar -->
+            <Border Grid.Row="3"
+                    Background="#141518"
+                    BorderBrush="#2A2D34"
+                    BorderThickness="0,1,0,0"
+                    Padding="6,0">
+                <ScrollViewer x:Name="CollectionsScroll"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="CollectionsScroll_PreviewMouseWheel">
+                    <ItemsControl x:Name="CollectionsList" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Name}"
+                                        Click="CollectionPill_Click"
+                                        Margin="0,0,5,0"
+                                        Padding="8,3"
+                                        FontSize="11"
+                                        Cursor="Hand">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="PillBorder"
+                                                    CornerRadius="10"
+                                                    BorderThickness="1"
+                                                    Padding="{TemplateBinding Padding}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#1C1E23" />
+                                                        <Setter Property="BorderBrush" Value="#2A2D34" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="#2A303C" />
+                                                                <Setter Property="BorderBrush" Value="#4B5563" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{TemplateBinding Content}"
+                                                           Foreground="#E5E7EB"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
         </Grid>
     </Border>
 </Window>

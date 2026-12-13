@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,6 +7,26 @@ using System.Windows.Input;
 using System.Windows.Interop;
 
 namespace DualClipV2;
+
+public sealed class CollectionPill : INotifyPropertyChanged
+{
+    private bool _isSelected;
+
+    public required string Name { get; init; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
 
 public partial class MainWindow : Window
 {
@@ -19,6 +40,7 @@ public partial class MainWindow : Window
 
     private readonly List<string> _allClips = new();
     private readonly ObservableCollection<string> _visibleClips = new();
+    private readonly ObservableCollection<CollectionPill> _collections = new();
     private HwndSource? _hwndSource;
     private bool _ignoreNextClipboardUpdate;
 
@@ -26,6 +48,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ClipsList.ItemsSource = _visibleClips;
+        CollectionsList.ItemsSource = _collections;
+        LoadInitialCollections();
         LoadInitialClips();
     }
 
@@ -64,6 +88,15 @@ public partial class MainWindow : Window
             }
         }
         return IntPtr.Zero;
+    }
+
+    private void LoadInitialCollections()
+    {
+        string[] names = { "All Clips", "Favorites", "Work", "Code", "Links", "Personal", "Prompts", "Notes", "+ New" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            _collections.Add(new CollectionPill { Name = names[i], IsSelected = i == 0 });
+        }
     }
 
     private void LoadInitialClips()
@@ -147,5 +180,22 @@ public partial class MainWindow : Window
                 _ignoreNextClipboardUpdate = false;
             }
         }
+    }
+
+    private void CollectionPill_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CollectionPill clicked } || clicked.Name == "+ New")
+            return;
+
+        foreach (CollectionPill pill in _collections)
+        {
+            pill.IsSelected = ReferenceEquals(pill, clicked);
+        }
+    }
+
+    private void CollectionsScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        CollectionsScroll.ScrollToHorizontalOffset(CollectionsScroll.HorizontalOffset - (e.Delta * 0.5));
+        e.Handled = true;
     }
 }
