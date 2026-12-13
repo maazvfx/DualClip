@@ -1648,6 +1648,23 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     } catch (e) { return false; }
   }
 
+  function pauseMenuHtml() {
+    let paused = false;
+    try { paused = !!(typeof window.isCapturePaused !== 'undefined' ? window.isCapturePaused : isCapturePaused); } catch (e) {}
+    if (paused) {
+      return '<button type="button" class="compact-menu-item active" role="menuitem" data-action="resume_capture">'
+        + '<span class="compact-menu-label">Resume Capture</span>'
+        + '<span class="compact-menu-count">Paused</span>'
+        + '</button>';
+    }
+    const pauseBody = '<button type="button" class="compact-menu-item" role="menuitem" data-pause="0"><span class="compact-menu-label">Until I Resume</span></button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-pause="5"><span class="compact-menu-label">For 5 Minutes</span></button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-pause="15"><span class="compact-menu-label">For 15 Minutes</span></button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-pause="30"><span class="compact-menu-label">For 30 Minutes</span></button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-pause="60"><span class="compact-menu-label">For 1 Hour</span></button>';
+    return sectionHtml('pause_capture', 'Pause Capture', pauseBody);
+  }
+
   // Rebuilt on every open so counts and freshly made collections are current.
   function renderMenu() {
     let pinned = false;
@@ -1673,6 +1690,8 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+Q</span><span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span></span>`
         + '</button>'
         + '<div class="compact-menu-sep"></div>'
+        + pauseMenuHtml()
+        + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
         + '<span class="compact-menu-label">Refresh</span>'
         + '</button>'
@@ -1697,6 +1716,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
       + '</button>'
+      + pauseMenuHtml()
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'
       + '</button>'
@@ -1808,6 +1828,26 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     if (row.getAttribute('data-action') === 'settings') {
       closeMenu();
       if (typeof openSettingsView === 'function') openSettingsView();
+      return;
+    }
+
+    if (row.getAttribute('data-action') === 'resume_capture') {
+      closeMenu();
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_paused === 'function') {
+        window.pywebview.api.set_paused(false).catch(() => {});
+      }
+      return;
+    }
+
+    const pauseAttr = row.getAttribute('data-pause');
+    if (pauseAttr !== null) {
+      closeMenu();
+      const mins = parseInt(pauseAttr, 10) || 0;
+      if (mins > 0 && window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_timed_incognito === 'function') {
+        window.pywebview.api.set_timed_incognito(mins).catch(() => {});
+      } else if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_paused === 'function') {
+        window.pywebview.api.set_paused(true).catch(() => {});
+      }
       return;
     }
 

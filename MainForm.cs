@@ -836,69 +836,6 @@ public partial class MainForm : Form
         }
         _tray.ToggleRequested += () => ToggleWindow(true);
 
-        _tray.PauseIndefiniteRequested += () =>
-        {
-            _timedPauseTimer?.Dispose();
-            _timedPauseTimer = null;
-            _timedPauseEndTime = null;
-            _listener.IsPaused = true;
-            _tray.SetPaused(true, "Until Resumed");
-            var cur = AppSettings.Load();
-            cur.IsPaused = true;
-            cur.PausedUntilUtc = null;
-            AppSettings.Save(cur);
-            PostEventToJs("onPauseChanged", new { paused = true });
-            PostEventToJs("onCaptureStateChanged", new { paused = true, is_timed = false, remaining_seconds = 0 });
-        };
-
-        _tray.TimedPauseRequested += (minutes) =>
-        {
-            _timedPauseTimer?.Dispose();
-            _timedPauseEndTime = DateTime.UtcNow.AddMinutes(minutes);
-            _listener.IsPaused = true;
-            _tray.SetPaused(true, $"{minutes}m", minutes);
-            var cur = AppSettings.Load();
-            cur.IsPaused = true;
-            cur.PausedUntilUtc = _timedPauseEndTime;
-            AppSettings.Save(cur);
-
-            _timedPauseTimer = new System.Threading.Timer(_ =>
-            {
-                BeginInvoke(() =>
-                {
-                    _timedPauseTimer?.Dispose();
-                    _timedPauseTimer = null;
-                    _timedPauseEndTime = null;
-                    _listener.IsPaused = false;
-                    _tray.SetPaused(false);
-                    var cur2 = AppSettings.Load();
-                    cur2.IsPaused = false;
-                    cur2.PausedUntilUtc = null;
-                    AppSettings.Save(cur2);
-                    PostEventToJs("onPauseChanged", new { paused = false });
-                    PostEventToJs("onCaptureStateChanged", new { paused = false, is_timed = false, remaining_seconds = 0 });
-                });
-            }, null, TimeSpan.FromMinutes(minutes), Timeout.InfiniteTimeSpan);
-
-            PostEventToJs("onPauseChanged", new { paused = true });
-            PostEventToJs("onCaptureStateChanged", new { paused = true, is_timed = true, remaining_seconds = minutes * 60 });
-        };
-
-        _tray.ResumeRequested += () =>
-        {
-            _timedPauseTimer?.Dispose();
-            _timedPauseTimer = null;
-            _timedPauseEndTime = null;
-            _listener.IsPaused = false;
-            _tray.SetPaused(false);
-            var cur = AppSettings.Load();
-            cur.IsPaused = false;
-            cur.PausedUntilUtc = null;
-            AppSettings.Save(cur);
-            PostEventToJs("onPauseChanged", new { paused = false });
-            PostEventToJs("onCaptureStateChanged", new { paused = false, is_timed = false, remaining_seconds = 0 });
-        };
-
         _tray.ClearOlderThanRequested += (days) =>
         {
             Task.Run(() =>

@@ -33,13 +33,6 @@ public class TrayService : IDisposable
     private static readonly Color TrayMenuTextDisabledLight = Color.FromArgb(160, 162, 172);
 
     private readonly NotifyIcon _notifyIcon;
-    private readonly ToolStripMenuItem _pauseItem;
-    private readonly ToolStripMenuItem _pauseUntilResumeItem;
-    private readonly ToolStripMenuItem _pause5mItem;
-    private readonly ToolStripMenuItem _pause15mItem;
-    private readonly ToolStripMenuItem _pause30mItem;
-    private readonly ToolStripMenuItem _pause1hItem;
-    private readonly ToolStripMenuItem _resumeItem;
     private readonly ContextMenuStrip _contextMenu;
     private readonly TrayMenuColors _colorTable;
     private readonly TrayMenuRenderer _renderer;
@@ -48,9 +41,6 @@ public class TrayService : IDisposable
     private bool _menuOpen;
 
     public event Action? ToggleRequested;
-    public event Action? PauseIndefiniteRequested;
-    public event Action<int>? TimedPauseRequested;
-    public event Action? ResumeRequested;
     public event Action<int>? ClearOlderThanRequested;
     public event Action? ClearExceptOrganizedRequested;
     public event Action? ClearImagesOnlyRequested;
@@ -77,46 +67,6 @@ public class TrayService : IDisposable
 
         var openItem = new ToolStripMenuItem("Open DualClip", null, (_, _) => ToggleRequested?.Invoke());
         _contextMenu.Items.Add(openItem);
-
-        var pauseItem = new ToolStripMenuItem("Pause Capture");
-        var pauseUntilResume = new ToolStripMenuItem("Until I Resume", null, (_, _) => PauseIndefiniteRequested?.Invoke());
-        var pause5m = new ToolStripMenuItem("For 5 Minutes", null, (_, _) => TimedPauseRequested?.Invoke(5));
-        var pause15m = new ToolStripMenuItem("For 15 Minutes", null, (_, _) => TimedPauseRequested?.Invoke(15));
-        var pause30m = new ToolStripMenuItem("For 30 Minutes", null, (_, _) => TimedPauseRequested?.Invoke(30));
-        var pause1h = new ToolStripMenuItem("For 1 Hour", null, (_, _) => TimedPauseRequested?.Invoke(60));
-        var resumeItem = new ToolStripMenuItem("Resume Capture", null, (_, _) => ResumeRequested?.Invoke())
-        {
-            Enabled = false
-        };
-
-        if (TrayMenuStylingEnabled && pauseItem.DropDown is ToolStripDropDownMenu pauseMenu)
-        {
-            pauseMenu.RenderMode = ToolStripRenderMode.Professional;
-            pauseMenu.Renderer = _renderer;
-            if (UseCustomFont)
-            {
-                pauseMenu.Font = _contextMenu.Font;
-            }
-            pauseMenu.ShowImageMargin = false;
-            pauseMenu.ShowCheckMargin = true;
-        }
-
-        pauseItem.DropDownItems.Add(pauseUntilResume);
-        pauseItem.DropDownItems.Add(pause5m);
-        pauseItem.DropDownItems.Add(pause15m);
-        pauseItem.DropDownItems.Add(pause30m);
-        pauseItem.DropDownItems.Add(pause1h);
-        pauseItem.DropDownItems.Add(new ToolStripSeparator());
-        pauseItem.DropDownItems.Add(resumeItem);
-
-        _pauseUntilResumeItem = pauseUntilResume;
-        _pause5mItem = pause5m;
-        _pause15mItem = pause15m;
-        _pause30mItem = pause30m;
-        _pause1hItem = pause1h;
-        _resumeItem = resumeItem;
-        _pauseItem = pauseItem;
-        _contextMenu.Items.Add(_pauseItem);
 
         var clearItem = new ToolStripMenuItem("Clear History");
 
@@ -240,15 +190,6 @@ public class TrayService : IDisposable
 
     public void SetPaused(bool isPaused, string? label = null, int? activeMinutes = null)
     {
-        _pauseItem.Checked = isPaused;
-        _resumeItem.Enabled = isPaused;
-
-        _pauseUntilResumeItem.Checked = isPaused && !activeMinutes.HasValue;
-        _pause5mItem.Checked = isPaused && activeMinutes == 5;
-        _pause15mItem.Checked = isPaused && activeMinutes == 15;
-        _pause30mItem.Checked = isPaused && activeMinutes == 30;
-        _pause1hItem.Checked = isPaused && activeMinutes == 60;
-
         string tooltip = isPaused
             ? (!string.IsNullOrWhiteSpace(label) ? $"DualClip - PAUSED ({label})" : "DualClip - PAUSED")
             : "DualClip";
