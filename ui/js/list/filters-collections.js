@@ -1690,14 +1690,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+Q</span><span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span></span>`
         + '</button>'
         + '<div class="compact-menu-sep"></div>'
-        + pauseMenuHtml()
-        + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
         + '<span class="compact-menu-label">Refresh</span>'
         + '</button>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
         + '<span class="compact-menu-label">Settings</span>'
         + '</button>'
+        + '<div class="compact-menu-sep"></div>'
+        + pauseMenuHtml()
         + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="test_deep_sleep">'
         + '<span class="compact-menu-label">Test Deep Sleep</span>'
@@ -1716,13 +1716,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
       + '</button>'
-      + pauseMenuHtml()
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'
       + '</button>'
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
       + '<span class="compact-menu-label">Settings</span>'
       + '</button>'
+      + '<div class="compact-menu-sep"></div>'
+      + pauseMenuHtml()
       + '<div class="compact-menu-sep"></div>';
 
     let viewsBody = itemHtml('all', 'All Clips', cur === 'all')
