@@ -244,7 +244,11 @@ public partial class MainForm : Form
 
     private System.Windows.Forms.Timer? _modifierReleaseTimer;
     private System.Windows.Forms.Timer? _webViewIdleTimer;
+    private System.Windows.Forms.Timer? _webViewSuspendTimer;
     private const int WebViewIdleLowMemoryMs = 300_000;
+    private const int WebViewIdleSuspendMs = 1_800_000;
+    private bool _webViewSuspended;
+    private bool _dirtyWhileSuspended;
 
     private delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
     [DllImport("user32.dll")]
@@ -650,6 +654,7 @@ public partial class MainForm : Form
         }
         catch { }
         try { _webViewIdleTimer?.Dispose(); } catch { }
+        try { _webViewSuspendTimer?.Dispose(); } catch { }
         try { _timedPauseTimer?.Dispose(); } catch { }
         PerformCleanExitFlush();
         try { _db?.Dispose(); } catch { }
@@ -1033,6 +1038,13 @@ public partial class MainForm : Form
             catch { }
         };
 
+        _webViewSuspendTimer = new System.Windows.Forms.Timer { Interval = WebViewIdleSuspendMs };
+        _webViewSuspendTimer.Tick += async (s, e) =>
+        {
+            _webViewSuspendTimer?.Stop();
+            await SuspendWebViewIfHiddenAsync();
+        };
+
         if (!startHidden)
         {
             ShowWindow();
@@ -1040,6 +1052,7 @@ public partial class MainForm : Form
         else
         {
             _webViewIdleTimer.Start();
+            _webViewSuspendTimer.Start();
         }
     }
 
@@ -1387,12 +1400,26 @@ public partial class MainForm : Form
         Location = new Point(x, y);
         EnsureOnScreen(); // H4: guarantee every show path lands on-screen
         try { _webViewIdleTimer?.Stop(); } catch { }
+        try { _webViewSuspendTimer?.Stop(); } catch { }
+        bool needRefreshAfterWake = false;
         try
         {
-            if (_webView?.CoreWebView2 != null &&
-                _webView.CoreWebView2.MemoryUsageTargetLevel != CoreWebView2MemoryUsageTargetLevel.Normal)
+            if (_webView?.CoreWebView2 != null)
             {
-                _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                if (_webViewSuspended || _webView.CoreWebView2.IsSuspended)
+                {
+                    _webViewSuspended = false;
+                    _webView.CoreWebView2.Resume();
+                    if (_dirtyWhileSuspended)
+                    {
+                        _dirtyWhileSuspended = false;
+                        needRefreshAfterWake = true;
+                    }
+                }
+                if (_webView.CoreWebView2.MemoryUsageTargetLevel != CoreWebView2MemoryUsageTargetLevel.Normal)
+                {
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                }
             }
             if (_webView != null && !_webView.Visible) _webView.Visible = true;
             if (_webViewController != null)
@@ -1413,6 +1440,39 @@ public partial class MainForm : Form
 
         popupSw.Stop();
         PostEventToJs("onWindowShow", new { });
+        if (needRefreshAfterWake)
+        {
+            PostEventToJs("refreshClips", new { });
+        }
+    }
+
+    private async Task SuspendWebViewIfHiddenAsync()
+    {
+        try
+        {
+            if (IsDisposed || Disposing || Visible || _webViewSuspended) return;
+            var core = _webView?.CoreWebView2;
+            if (core == null) return;
+            if (core.IsSuspended)
+            {
+                _webViewSuspended = true;
+                return;
+            }
+            bool suspended = await core.TrySuspendAsync();
+            if (suspended)
+            {
+                if (Visible || IsDisposed || Disposing)
+                {
+                    try { core.Resume(); } catch { }
+                    _webViewSuspended = false;
+                }
+                else
+                {
+                    _webViewSuspended = true;
+                }
+            }
+        }
+        catch { }
     }
 
     private void ForceForegroundWindow()
@@ -1602,6 +1662,8 @@ public partial class MainForm : Form
         {
             _webViewIdleTimer?.Stop();
             _webViewIdleTimer?.Start();
+            _webViewSuspendTimer?.Stop();
+            _webViewSuspendTimer?.Start();
         }
         catch { }
         hideSw.Stop();
@@ -2683,6 +2745,15 @@ public partial class MainForm : Form
 
         try
         {
+            if (_webViewSuspended || (_webView?.CoreWebView2?.IsSuspended == true))
+            {
+                if (eventName is "onClipAdded" or "onClipUpdated" or "refreshClips")
+                {
+                    _dirtyWhileSuspended = true;
+                }
+                return;
+            }
+
             var json = JsonSerializer.Serialize(new { @event = eventName, data = data });
             if (_webView?.CoreWebView2 == null)
             {
