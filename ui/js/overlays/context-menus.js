@@ -39,6 +39,7 @@ function openContextMenu(e, idx) {
   const copyPlain = document.getElementById('ctxCopyPlain');
   const openUrl = document.getElementById('ctxOpenUrl');
   const favoriteLabel = document.getElementById('ctxFavoriteLabel');
+  const pinLabel = document.getElementById('ctxPinLabel');
   const nickLabel = document.getElementById('ctxNicknameLabel');
   const renameLabel = document.getElementById('ctxRenameLabel');
 
@@ -59,6 +60,18 @@ function openContextMenu(e, idx) {
       else favoriteLabel.innerText = clip.favorite ? 'Remove from Favorites' : 'Add to Favorites';
     } else {
       favoriteLabel.innerText = clip.favorite ? 'Remove from Favorites' : 'Add to Favorites';
+    }
+  }
+
+  if (pinLabel) {
+    if (isMulti) {
+      const pinCount = Array.from(selectedIndices).filter(i => clips[i] && clips[i].pinned).length;
+      const total = selectedIndices.size;
+      if (pinCount === total) pinLabel.innerText = 'Unpin';
+      else if (pinCount === 0) pinLabel.innerText = 'Pin to Top';
+      else pinLabel.innerText = clip.pinned ? 'Unpin' : 'Pin to Top';
+    } else {
+      pinLabel.innerText = clip.pinned ? 'Unpin' : 'Pin to Top';
     }
   }
 

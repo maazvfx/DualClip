@@ -610,7 +610,12 @@ function bumpClipToTop(clipOrId, fallbackIdx) {
       t.sort_rank = newSortRank;
       t.manually_used = true;
       foundClip = t;
-      arr.unshift(t);
+      const p = arr.findIndex(c => !c.pinned);
+      const isSearchActive = (typeof isSearchQueryActive === 'function')
+        ? isSearchQueryActive()
+        : (() => { try { const si = document.getElementById('searchInput'); return !!(si && si.value && si.value.trim()); } catch(e) { return false; } })();
+      if (isSearchActive || t.pinned || p === -1) arr.unshift(t);
+      else arr.splice(p, 0, t);
     }
   });
 
@@ -950,13 +955,18 @@ function renderList(opts) {
     const groups = {};
 
     if (groupingMode === 'date' || groupingMode === 'time') {
+      groups['pinned'] = { title: 'Pinned', items: [] };
       groups['today'] = { title: 'Today', items: [] };
       groups['yesterday'] = { title: 'Yesterday', items: [] };
       groups['older'] = { title: 'Older', items: [] };
       clips.forEach((clip, idx) => {
-        const grp = clip.time_group || 'older';
-        if (!groups[grp]) groups[grp] = { title: grp.charAt(0).toUpperCase() + grp.slice(1), items: [] };
-        groups[grp].items.push({ clip, originalIdx: idx });
+        if (clip.pinned) {
+          groups['pinned'].items.push({ clip, originalIdx: idx });
+        } else {
+          const grp = clip.time_group || 'older';
+          if (!groups[grp]) groups[grp] = { title: grp.charAt(0).toUpperCase() + grp.slice(1), items: [] };
+          groups[grp].items.push({ clip, originalIdx: idx });
+        }
       });
     } else if (groupingMode === 'app') {
       clips.forEach((clip, idx) => {
@@ -982,10 +992,13 @@ function renderList(opts) {
         groups[key].items.push({ clip, originalIdx: idx });
       });
     } else if (groupingMode === 'priority') {
+      groups['pinned'] = { title: '📌 Pinned to Top', items: [] };
       groups['favorite'] = { title: '⭐ Favorites', items: [] };
       groups['recent'] = { title: 'Recent Clipboard History', items: [] };
       clips.forEach((clip, idx) => {
-        if (clip.favorite) {
+        if (clip.pinned) {
+          groups['pinned'].items.push({ clip, originalIdx: idx });
+        } else if (clip.favorite) {
           groups['favorite'].items.push({ clip, originalIdx: idx });
         } else {
           groups['recent'].items.push({ clip, originalIdx: idx });

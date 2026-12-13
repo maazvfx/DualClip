@@ -311,6 +311,8 @@ function contextAction(action) {
     })();
   } else if (action === 'favorite') {
     toggleClipProperty('favorite', contextTargetIndex, { invalidateCounts: false });
+  } else if (action === 'pin') {
+    toggleClipProperty('pin', contextTargetIndex);
   } else if (action === 'merge') {
     mergeSelectedClips();
   } else if (action === 'delete') {
