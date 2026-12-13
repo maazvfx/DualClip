@@ -39,6 +39,26 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <ContextMenu x:Key="EmptyClipContextMenu"
+                     Background="#1C1E23"
+                     BorderBrush="#2A2D34"
+                     BorderThickness="1"
+                     HasDropShadow="True">
+            <ContextMenu.Template>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4"
+                            MinWidth="130"
+                            MinHeight="72"
+                            Padding="4">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </ContextMenu.Template>
+        </ContextMenu>
     </Window.Resources>
     <Border BorderBrush="#2A2D34" BorderThickness="1">
         <Grid>
@@ -126,6 +146,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Click="ClipItem_Click"
+                                    ContextMenu="{StaticResource EmptyClipContextMenu}"
                                     Margin="0"
                                     Padding="6,6"
                                     HorizontalContentAlignment="Left"
