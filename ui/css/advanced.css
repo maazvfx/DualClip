@@ -35,15 +35,6 @@ html[data-adv-transforms="off"] #ctxTransformMenu .submenu {
   display: none !important;
 }
 
-/* Auto-sort rules */
-html[data-adv-autosort="off"] #row_autosort_rules,
-html[data-adv-autosort="off"] #autoSortInputBar,
-html[data-adv-autosort="off"] #autoSortRulesContainer,
-html[data-adv-autosort="off"] #pillMenuAutoSortRow,
-html[data-adv-autosort="off"] #autoSortCollectionRow {
-  display: none !important;
-}
-
 /* Paste count badges */
 html[data-adv-usecount="off"] .row-use-badge {
   display: none !important;

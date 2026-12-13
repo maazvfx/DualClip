@@ -109,13 +109,7 @@ function saveAutoSortRules() {
 
 function syncAutoSortRulesToBackend() {
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_auto_sort_rules === 'function') {
-    // Auto-Sort is an Advanced feature and starts off. While it is off the
-    // rules stay in localStorage but the backend gets an empty list, so new
-    // clips are never routed and the matcher costs nothing per copy.
-    const enabled = (typeof isAdvancedFeatureEnabled === 'function')
-      ? isAdvancedFeatureEnabled('autosort')
-      : true;
-    const rules = enabled && Array.isArray(autoSortRules) ? autoSortRules : [];
+    const rules = Array.isArray(autoSortRules) ? autoSortRules : [];
     window.pywebview.api.set_auto_sort_rules(rules).catch(() => {});
   }
 }
@@ -469,9 +463,6 @@ function handleAutoSortRuleKeydown(e) {
 
 
 function findAutoSortRule(srcApp, text, title) {
-  // Same gate as syncAutoSortRulesToBackend: while Auto-Sort is off, local
-  // matching is skipped too, not just the backend copy.
-  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('autosort')) return null;
   if (!Array.isArray(autoSortRules) || autoSortRules.length === 0) return null;
 
   // 1. Priority 1: URL / domain rules on copied text

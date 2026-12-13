@@ -5,13 +5,12 @@
 // feature's UI, and exposed through isAdvancedFeatureEnabled() for the render
 // and routing code that must skip the work entirely, not just the pixels.
 
-const ADVANCED_FEATURE_KEYS = ['tags', 'nicknames', 'transforms', 'autosort', 'usecount'];
+const ADVANCED_FEATURE_KEYS = ['tags', 'nicknames', 'transforms', 'usecount'];
 
 const ADVANCED_FEATURE_STORAGE = {
   tags: 'dualclip_adv_tags',
   nicknames: 'dualclip_adv_nicknames',
   transforms: 'dualclip_adv_transforms',
-  autosort: 'dualclip_adv_autosort',
   // Paste-count badges keep their own legacy key so the moved toggle and any
   // value already saved under it stay in sync.
   usecount: 'dualclip_show_use_count_badge'
@@ -57,11 +56,6 @@ function applyAdvancedFlags() {
   ADVANCED_FEATURE_KEYS.forEach(f => {
     root.setAttribute('data-adv-' + f, isAdvancedFeatureEnabled(f) ? 'on' : 'off');
   });
-  // The Auto-Sort rules only reach the backend while the feature is on, so
-  // disabling it stops routing instead of only hiding the settings.
-  try {
-    if (typeof syncAutoSortRulesToBackend === 'function') syncAutoSortRulesToBackend();
-  } catch (e) {}
   // Drop tag chips / nickname-only titles that may already be painted, and
   // repaint so enabling a feature brings its UI straight back.
   try { if (typeof refreshCachedPreferences === 'function') refreshCachedPreferences(); } catch (e) {}
@@ -104,7 +98,6 @@ function syncAdvancedSettingsUI() {
     tags: 'stAdvTagsToggle',
     nicknames: 'stAdvNicknamesToggle',
     transforms: 'stAdvTransformsToggle',
-    autosort: 'stAdvAutoSortToggle',
     usecount: 'stShowUseCountBadgeToggle'
   };
   Object.keys(map).forEach(feature => {

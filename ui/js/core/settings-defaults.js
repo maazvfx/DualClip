@@ -40,7 +40,6 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_adv_tags: { def: false, type: 'bool' },
   dualclip_adv_nicknames: { def: false, type: 'bool' },
   dualclip_adv_transforms: { def: false, type: 'bool' },
-  dualclip_adv_autosort: { def: false, type: 'bool' },
 
   // Window Layout & Sizing
   dualclip_view_layout: { def: 'standard', type: 'enum', values: ['standard', 'sidebar'] },
