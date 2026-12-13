@@ -2130,7 +2130,46 @@ public partial class MainForm
                             if (hasPayload)
                             {
                                 dataObj.SetData("application/x-dualclip-source", "true");
-                                var effect = DoDragDrop(dataObj, DragDropEffects.Copy | DragDropEffects.Move);
+
+                                var first = clips[0];
+                                string ghostLabel = first.IsImage
+                                    ? (!string.IsNullOrWhiteSpace(first.CustomTitle) ? first.CustomTitle : "Image")
+                                    : (!string.IsNullOrWhiteSpace(first.CustomTitle)
+                                        ? first.CustomTitle
+                                        : (!string.IsNullOrWhiteSpace(first.Preview) ? first.Preview : first.Text));
+                                ghostLabel = (ghostLabel ?? "Clip").Replace("\r", " ").Replace("\n", " ").Trim();
+                                string? ghostImgPath = (clips.Count == 1 && first.IsImage) ? first.ImagePath : null;
+                                bool isLight = string.Equals(AppSettings.Load().Theme, "light", StringComparison.OrdinalIgnoreCase);
+
+                                DragGhostForm? ghost = null;
+                                System.Windows.Forms.Timer? ghostTimer = null;
+                                GiveFeedbackEventHandler? onGiveFeedback = null;
+                                DragDropEffects effect = DragDropEffects.None;
+
+                                try
+                                {
+                                    ghost = new DragGhostForm(ghostLabel, clips.Count, ghostImgPath, isLight);
+                                    ghost.FollowCursor();
+                                    ghost.Show();
+
+                                    onGiveFeedback = (_, _) => ghost?.FollowCursor();
+                                    GiveFeedback += onGiveFeedback;
+
+                                    ghostTimer = new System.Windows.Forms.Timer { Interval = 16 };
+                                    ghostTimer.Tick += (_, _) => ghost?.FollowCursor();
+                                    ghostTimer.Start();
+
+                                    effect = DoDragDrop(dataObj, DragDropEffects.Copy | DragDropEffects.Move);
+                                }
+                                finally
+                                {
+                                    if (onGiveFeedback != null) GiveFeedback -= onGiveFeedback;
+                                    try { ghostTimer?.Stop(); } catch { }
+                                    try { ghostTimer?.Dispose(); } catch { }
+                                    try { ghost?.Close(); } catch { }
+                                    try { ghost?.Dispose(); } catch { }
+                                }
+
                                 foreach (var c in clips)
                                 {
                                     _db.MarkUsed(c.Id);

@@ -1438,7 +1438,54 @@ function renderVirtualWindow() {
   _lastRenderedScrollTop = container.scrollTop;
 }
 
+function showDragGhost(clipRef, dragIds, clientX, clientY) {
+  try {
+    let el = document.getElementById('dcDragGhost');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dcDragGhost';
+      el.className = 'dc-drag-ghost';
+      document.body.appendChild(el);
+    }
+    const count = Array.isArray(dragIds) ? dragIds.length : 1;
+    let html = '';
+    if (count > 1) {
+      html += `<span class="dc-drag-ghost-badge">${count} clips</span>`;
+    } else if (clipRef && clipRef.is_image) {
+      const thumbSrc = typeof sanitizeImageSrc === 'function'
+        ? sanitizeImageSrc(clipRef.thumbnail_data || clipRef.image_data || '')
+        : '';
+      if (thumbSrc) {
+        html += `<img class="dc-drag-ghost-thumb" src="${thumbSrc}" alt="">`;
+      }
+    }
+    const rawLabel = clipRef
+      ? (clipRef.custom_title || (clipRef.is_image ? 'Image' : (clipRef.preview || clipRef.text_content || 'Clip')))
+      : 'Clip';
+    const label = String(rawLabel).replace(/\s+/g, ' ').trim().slice(0, 48) || 'Clip';
+    const safeLabel = typeof escapeHtml === 'function' ? escapeHtml(label) : label;
+    html += `<span class="dc-drag-ghost-text">${safeLabel}</span>`;
+    el.innerHTML = html;
+    el.style.transform = `translate3d(${Math.round(clientX + 12)}px, ${Math.round(clientY + 12)}px, 0)`;
+  } catch {}
+}
+
+function moveDragGhost(clientX, clientY) {
+  const el = document.getElementById('dcDragGhost');
+  if (el) {
+    el.style.transform = `translate3d(${Math.round(clientX + 12)}px, ${Math.round(clientY + 12)}px, 0)`;
+  }
+}
+
+function hideDragGhost() {
+  try {
+    const el = document.getElementById('dcDragGhost');
+    if (el) el.remove();
+  } catch {}
+}
+
 function clearAllDraggingState() {
+  hideDragGhost();
   try {
     document.querySelectorAll('.clip-row.dragging').forEach(r => r.classList.remove('dragging'));
     document.querySelectorAll('.col-pill.drop-target-hover').forEach(p => p.classList.remove('drop-target-hover'));
@@ -1532,8 +1579,10 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
           if (dragIds.length > 1) {
             try { document.querySelectorAll('.clip-row.selected').forEach(r => r.classList.add('dragging')); } catch {}
           }
+          showDragGhost(clipRef, dragIds, ev.clientX, ev.clientY);
         }
         if (!dragState.active) return;
+        moveDragGhost(ev.clientX, ev.clientY);
 
         // Check live hover over collection bar pills with generous proximity or sidebar nav items
         let nearestPill = findNearestPill(ev.clientX, ev.clientY, 28);
@@ -1613,6 +1662,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
         }
       };
       const onUp = (ev) => {
+        hideDragGhost();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -1717,6 +1767,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
       };
       // Guard window hide mid-gesture
       const onHideCleanup = () => {
+        hideDragGhost();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
