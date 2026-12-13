@@ -1580,13 +1580,14 @@ window.getTagStats = getTagStats;
               }
               const targetW = Math.max(needW, window.innerWidth);
               const targetH = Math.max(needH, window.innerHeight);
+              const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
               if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
                 // persist=false: dialog enlargement is transient geometry (same contract as
                 // the lightbox expand). Persisting it would leak the dialog size into the
                 // remembered/mirrored window size and the next summon would reopen at it.
-                window.pywebview.api.set_window_size(targetW, targetH, true, false);
+                window.pywebview.api.set_window_size(targetW, targetH, animate, false);
               } else if (typeof callHost === 'function') {
-                callHost('set_window_size', [targetW, targetH, true, false]);
+                callHost('set_window_size', [targetW, targetH, animate, false]);
               }
             }
           }
@@ -1600,11 +1601,12 @@ window.getTagStats = getTagStats;
             const restoreW = window.__compactPreModalSize && window.__compactPreModalSize.w ? window.__compactPreModalSize.w : 300;
             const restoreH = window.__compactPreModalSize && window.__compactPreModalSize.h ? window.__compactPreModalSize.h : 240;
             window.__compactPreModalSize = null;
+            const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
             if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
               // persist=true: the restore returns the window to the user's preset size.
-              window.pywebview.api.set_window_size(restoreW, restoreH, true, true);
+              window.pywebview.api.set_window_size(restoreW, restoreH, animate, true);
             } else if (typeof callHost === 'function') {
-              callHost('set_window_size', [restoreW, restoreH, true, true]);
+              callHost('set_window_size', [restoreW, restoreH, animate, true]);
             }
           }
         } catch (_) {}

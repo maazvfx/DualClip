@@ -95,10 +95,11 @@ function openFullPreviewModal(clip) {
       _compactPreviewExpanded = true;
       const targetW = Math.max(Math.round(660 * zoom), window.innerWidth);
       const targetH = Math.max(Math.round(520 * zoom), window.innerHeight);
+      const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
-        window.pywebview.api.set_window_size(targetW, targetH, true, false);
+        window.pywebview.api.set_window_size(targetW, targetH, animate, false);
       } else if (typeof callHost === 'function') {
-        callHost('set_window_size', [targetW, targetH, true, false]);
+        callHost('set_window_size', [targetW, targetH, animate, false]);
       }
     }
   } catch (_) {}
@@ -760,11 +761,12 @@ function closePreviewModal(event, force = false) {
       const restoreW = _compactPreExpandSize && _compactPreExpandSize.w ? _compactPreExpandSize.w : 300;
       const restoreH = _compactPreExpandSize && _compactPreExpandSize.h ? _compactPreExpandSize.h : 240;
       _compactPreExpandSize = null;
+      const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
         // Restoring is a real, persisting size: it puts the window back on the mode's preset.
-        window.pywebview.api.set_window_size(restoreW, restoreH, true, true);
+        window.pywebview.api.set_window_size(restoreW, restoreH, animate, true);
       } else if (typeof callHost === 'function') {
-        callHost('set_window_size', [restoreW, restoreH, true, true]);
+        callHost('set_window_size', [restoreW, restoreH, animate, true]);
       }
     }
   } catch (_) {}
