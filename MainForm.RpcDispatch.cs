@@ -114,6 +114,20 @@ public partial class MainForm
                     SendRpcResponse(rpcId, new { ok = true });
                     break;
 
+                case "test_deep_sleep":
+                    HideWindow();
+                    try
+                    {
+                        if (_webView?.CoreWebView2 != null)
+                        {
+                            _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                        }
+                    }
+                    catch { }
+                    _ = SuspendWebViewIfHiddenAsync();
+                    SendRpcResponse(rpcId, new { ok = true });
+                    break;
+
                 case "open_external_url":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && args[0].ValueKind == JsonValueKind.String)
                     {

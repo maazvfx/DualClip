@@ -1678,6 +1678,10 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + '</button>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
         + '<span class="compact-menu-label">Settings</span>'
+        + '</button>'
+        + '<div class="compact-menu-sep"></div>'
+        + '<button type="button" class="compact-menu-item" role="menuitem" data-action="test_deep_sleep">'
+        + '<span class="compact-menu-label">Test Deep Sleep</span>'
         + '</button>';
       return;
     }
@@ -1712,6 +1716,10 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       cols.forEach(c => { colsBody += itemHtml(c.id, c.name || c.id, cur === c.id); });
       html += sectionHtml('collections', 'Collections', colsBody);
     }
+    html += '<div class="compact-menu-sep"></div>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="test_deep_sleep">'
+      + '<span class="compact-menu-label">Test Deep Sleep</span>'
+      + '</button>';
     menu.innerHTML = html;
   }
 
@@ -1800,6 +1808,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     if (row.getAttribute('data-action') === 'settings') {
       closeMenu();
       if (typeof openSettingsView === 'function') openSettingsView();
+      return;
+    }
+
+    if (row.getAttribute('data-action') === 'test_deep_sleep') {
+      closeMenu();
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.test_deep_sleep === 'function') {
+        window.pywebview.api.test_deep_sleep();
+      }
       return;
     }
 

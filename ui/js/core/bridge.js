@@ -142,6 +142,7 @@
       toggle_pin: (id) => callHost('toggle_pin', [id]),
       toggle_favorite: (id) => callHost('toggle_favorite', [id]),
       hide_window: () => callHost('hide_window', []),
+      test_deep_sleep: () => callHost('test_deep_sleep', []),
       window_show_ack: () => callHost('window_show_ack', []),
       set_pinned: (pinned) => callHost('set_pinned', [pinned]),
       set_modal_open: (open) => callHost('set_modal_open', [!!open]),

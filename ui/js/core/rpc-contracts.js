@@ -9,6 +9,7 @@
     get_clips: { args: ['collection', 'filterType', 'filterApp', 'filterTime', 'query', 'sort', 'limit', 'offset', 'fuzzyEnabled'], defaults: { collection: 'all', filterType: 'all', filterApp: 'all', filterTime: 'any', query: '', sort: 'default', limit: 100, offset: 0, fuzzyEnabled: false } },
     // Window & Viewport
     hide_window: { args: [] },
+    test_deep_sleep: { args: [] },
     window_show_ack: { args: [] },
     set_window_pos: { args: ['x', 'y'] },
     start_drag: { args: [] },
