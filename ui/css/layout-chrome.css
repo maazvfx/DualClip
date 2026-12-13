@@ -75,6 +75,23 @@
     #btnViewModeToggleSearch {
       display: none;
     }
+    /* Compact-only static menu glyph. It takes the magnifier's place at the
+       left of the row (that icon is hidden below), drawn from the same stroke
+       weight so the two never look mismatched. Decorative: no hit area, so a
+       press still drags the window like the rest of the row. */
+    .search-burger {
+      display: none;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted, var(--text-sub));
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+    /* Compact only: Standard keeps the magnifier, so it needs no second glyph. */
+    html[data-layout-preset="compact"] .search-burger,
+    .layout-compact .search-burger {
+      display: block;
+    }
     /* In compact mode: hide search magnifier icon, hide filter button, show search viewmode & pin buttons */
     html[data-layout-preset="compact"] .search-wrapper .search-icon,
     .layout-compact .search-wrapper .search-icon,
