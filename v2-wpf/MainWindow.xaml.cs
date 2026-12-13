@@ -12,6 +12,7 @@ namespace DualClipV2;
 public sealed class ClipEntry : INotifyPropertyChanged
 {
     private bool _isStarred;
+    private bool _isSelected;
 
     public required string Text { get; init; }
 
@@ -25,6 +26,17 @@ public sealed class ClipEntry : INotifyPropertyChanged
             if (_isStarred == value) return;
             _isStarred = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsStarred)));
+        }
+    }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
         }
     }
 
@@ -66,12 +78,18 @@ public sealed class CollectionPill : INotifyPropertyChanged
 public partial class MainWindow : Window
 {
     private const int WmClipboardUpdate = 0x031D;
+    private const byte VkControl = 0x11;
+    private const byte VkV = 0x56;
+    private const uint KeyeventfKeyup = 0x0002;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
     private readonly List<ClipEntry> _allClips = new();
     private readonly ObservableCollection<ClipEntry> _visibleClips = new();
@@ -214,6 +232,7 @@ public partial class MainWindow : Window
 
         foreach (ClipEntry clip in _allClips)
         {
+            clip.IsSelected = false;
             bool matchesCollection = _activeCollection switch
             {
                 "All Clips" => true,
@@ -228,6 +247,11 @@ public partial class MainWindow : Window
             {
                 _visibleClips.Add(clip);
             }
+        }
+
+        if (_visibleClips.Count > 0)
+        {
+            _visibleClips[0].IsSelected = true;
         }
     }
 
@@ -286,9 +310,84 @@ public partial class MainWindow : Window
 
         if (sender is Border { DataContext: ClipEntry clip })
         {
+            SelectClip(clip);
+            if (e.ClickCount == 2)
+            {
+                _dragStartPoint = null;
+                _dragCandidate = null;
+                _ = PasteClipAsync(clip);
+                e.Handled = true;
+                return;
+            }
+
             _dragStartPoint = e.GetPosition(this);
             _dragCandidate = clip;
         }
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_visibleClips.Count == 0)
+            return;
+
+        int currentIndex = -1;
+        for (int i = 0; i < _visibleClips.Count; i++)
+        {
+            if (_visibleClips[i].IsSelected)
+            {
+                currentIndex = i;
+                break;
+            }
+        }
+
+        if (e.Key == Key.Down)
+        {
+            int next = Math.Min(_visibleClips.Count - 1, currentIndex + 1);
+            SelectClip(_visibleClips[next]);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up)
+        {
+            int prev = Math.Max(0, currentIndex - 1);
+            SelectClip(_visibleClips[prev]);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            ClipEntry target = currentIndex >= 0 ? _visibleClips[currentIndex] : _visibleClips[0];
+            _ = PasteClipAsync(target);
+            e.Handled = true;
+        }
+    }
+
+    private void SelectClip(ClipEntry target)
+    {
+        foreach (ClipEntry item in _visibleClips)
+        {
+            item.IsSelected = ReferenceEquals(item, target);
+        }
+    }
+
+    private async Task PasteClipAsync(ClipEntry clip)
+    {
+        try
+        {
+            _ignoreNextClipboardUpdate = true;
+            Clipboard.SetText(clip.Text);
+        }
+        catch (COMException)
+        {
+            _ignoreNextClipboardUpdate = false;
+            return;
+        }
+
+        WindowState = WindowState.Minimized;
+        await Task.Delay(90);
+
+        keybd_event(VkControl, 0, 0, UIntPtr.Zero);
+        keybd_event(VkV, 0, 0, UIntPtr.Zero);
+        keybd_event(VkV, 0, KeyeventfKeyup, UIntPtr.Zero);
+        keybd_event(VkControl, 0, KeyeventfKeyup, UIntPtr.Zero);
     }
 
     private void ClipRow_PreviewMouseMove(object sender, MouseEventArgs e)
