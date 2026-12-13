@@ -179,7 +179,7 @@
         st.id = styleId;
         st.textContent = [
           'html, body { background: #0b0c10 !important; margin: 0 !important; width: 100% !important; height: 100% !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: auto !important; }',
-          '#appFrame { position: relative !important; flex: 0 0 auto !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08) !important; overflow: hidden !important; transition: width 0.16s ease, height 0.16s ease; }'
+          '#appFrame { position: relative !important; flex: 0 0 auto !important; border-radius: 0 !important; box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08) !important; overflow: hidden !important; transition: width 0.16s ease, height 0.16s ease; }'
         ].join('\n');
         (document.head || document.documentElement).appendChild(st);
       }
