@@ -1661,7 +1661,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + '<div class="compact-menu-sep"></div>'
         + `<button type="button" class="compact-menu-item${pinned ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${pinned}" data-toggle="pin">`
         + '<span class="compact-menu-label">Always on Top</span>'
-        + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
+        + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
         + '</button>'
         + '<div class="compact-menu-sep"></div>'
         + `<button type="button" class="compact-menu-item${sidebarOn() ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${sidebarOn()}" data-toggle="sidebar">`
@@ -1670,7 +1670,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + '</button>'
         + `<button type="button" class="compact-menu-item${previewOn() ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${previewOn()}" data-toggle="preview">`
         + '<span class="compact-menu-label">Preview Sidebar</span>'
-        + `<span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span>`
+        + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+Q</span><span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span></span>`
         + '</button>'
         + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
@@ -1691,7 +1691,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '</button>'
       + `<button type="button" class="compact-menu-item${pinned ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${pinned}" data-toggle="pin">`
       + '<span class="compact-menu-label">Pin window</span>'
-      + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
+      + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
       + '</button>'
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'

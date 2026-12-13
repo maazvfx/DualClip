@@ -223,6 +223,18 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .compact-menu-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .compact-menu-shortcut {
+      font-size: 9.5px;
+      color: var(--text-muted, var(--text-sub));
+      opacity: 0.72;
+      white-space: nowrap;
+    }
     .compact-menu-count {
       flex-shrink: 0;
       font-size: 10.5px;

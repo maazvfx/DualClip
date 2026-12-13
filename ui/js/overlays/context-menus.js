@@ -287,10 +287,13 @@ window.closeContextMenu = closeContextMenu;
     try { return !!window.isWindowPinned; } catch (e) { return false; }
   }
 
-  function toggleRow(attr, label, on, action) {
+  function toggleRow(attr, label, on, shortcut) {
+    const right = shortcut
+      ? `<span class="compact-menu-right"><span class="compact-menu-shortcut">${esc(shortcut)}</span><span class="compact-menu-count">${on ? 'On' : 'Off'}</span></span>`
+      : `<span class="compact-menu-count">${on ? 'On' : 'Off'}</span>`;
     return `<button type="button" class="compact-menu-item${on ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${on}" ${attr}>
       <span class="compact-menu-label">${esc(label)}</span>
-      <span class="compact-menu-count">${on ? 'On' : 'Off'}</span>
+      ${right}
     </button>`;
   }
 
@@ -311,10 +314,10 @@ window.closeContextMenu = closeContextMenu;
       + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
       + '</button>'
       + '<div class="compact-menu-sep"></div>'
-      + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn())
+      + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn(), 'Ctrl+E')
       + '<div class="compact-menu-sep"></div>'
       + toggleRow('data-toggle="sidebar"', 'Sidebar View', sidebarOn())
-      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn())
+      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn(), 'Ctrl+Q')
       + '<div class="compact-menu-sep"></div>'
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'

@@ -53,6 +53,8 @@
           if (typeof window.onDropZoneHide === 'function') window.onDropZoneHide();
         } else if (msg.event === 'refreshStorageStats') {
           if (typeof window.refreshStorageStats === 'function') window.refreshStorageStats();
+        } else if (msg.event === 'onOpenSettings') {
+          if (typeof window.openSettingsView === 'function') window.openSettingsView();
         }
       }
     });

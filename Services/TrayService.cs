@@ -13,15 +13,15 @@ public class TrayService : IDisposable
     private static readonly bool TrayMenuStylingEnabled = true;
     private static readonly bool UseThemeBackground = true;
     private static readonly bool UseBorderColour = true;
-    private static readonly bool UseHoverColour = false;
+    private static readonly bool UseHoverColour = true;
     private static readonly bool UseCustomFont = true;
     private static readonly int TrayMenuCorner = 8;
-    private static readonly int TrayMenuHoverRadius = 0;
+    private static readonly int TrayMenuHoverRadius = 6;
 
-    // Dark theme palette
-    private static readonly Color TrayMenuBgDark = ColorTranslator.FromHtml("#141416");
-    private static readonly Color TrayMenuHoverDark = ColorTranslator.FromHtml("#3F3F46");
-    private static readonly Color TrayMenuBorderDark = ColorTranslator.FromHtml("#3C3C42");
+    // Dark theme palette (matched to burger menu)
+    private static readonly Color TrayMenuBgDark = ColorTranslator.FromHtml("#1D1D1F");
+    private static readonly Color TrayMenuHoverDark = ColorTranslator.FromHtml("#2C2C2E");
+    private static readonly Color TrayMenuBorderDark = ColorTranslator.FromHtml("#38383A");
     private static readonly Color TrayMenuTextDark = Color.White;
     private static readonly Color TrayMenuTextDisabledDark = Color.FromArgb(120, 120, 130);
 
@@ -54,6 +54,7 @@ public class TrayService : IDisposable
     public event Action<int>? ClearOlderThanRequested;
     public event Action? ClearExceptOrganizedRequested;
     public event Action? ClearImagesOnlyRequested;
+    public event Action? OpenSettingsRequested;
     public event Action? ExitRequested;
 
     public TrayService()
@@ -144,6 +145,9 @@ public class TrayService : IDisposable
         _contextMenu.Items.Add(clearItem);
 
         _contextMenu.Items.Add(new ToolStripSeparator());
+
+        var settingsItem = new ToolStripMenuItem("Settings", null, (_, _) => OpenSettingsRequested?.Invoke());
+        _contextMenu.Items.Add(settingsItem);
 
         var exitItem = new ToolStripMenuItem("Exit DualClip", null, (_, _) => ExitRequested?.Invoke());
         _contextMenu.Items.Add(exitItem);
@@ -505,7 +509,7 @@ public class TrayService : IDisposable
             {
                 if (e.Item.Selected && e.Item.Enabled)
                 {
-                    e.TextColor = Color.White;
+                    e.TextColor = _colors.IsLight && UseHoverColour ? TrayMenuTextLight : Color.White;
                 }
                 else if (!e.Item.Enabled)
                 {
@@ -524,7 +528,7 @@ public class TrayService : IDisposable
             if (UseThemeBackground)
             {
                 e.ArrowColor = (e.Item?.Selected == true)
-                    ? Color.White
+                    ? (_colors.IsLight && UseHoverColour ? TrayMenuTextLight : Color.White)
                     : (_colors.IsLight ? Color.FromArgb(100, 105, 118) : Color.White);
             }
             base.OnRenderArrow(e);

@@ -951,6 +951,11 @@ public partial class MainForm : Form
                 }
             });
         };
+        _tray.OpenSettingsRequested += () =>
+        {
+            ShowWindow(true);
+            PostEventToJs("onOpenSettings", new { });
+        };
         _tray.ExitRequested += () =>
         {
             _tray.Dispose();
