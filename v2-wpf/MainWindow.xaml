@@ -193,7 +193,8 @@
                                     ContextMenu="{StaticResource EmptyClipContextMenu}"
                                     PreviewMouseLeftButtonDown="ClipRow_PreviewMouseLeftButtonDown"
                                     PreviewMouseMove="ClipRow_PreviewMouseMove"
-                                    MouseLeftButtonUp="ClipRow_MouseLeftButtonUp">
+                                    MouseLeftButtonUp="ClipRow_MouseLeftButtonUp"
+                                    GiveFeedback="ClipRow_GiveFeedback">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Style.Triggers>

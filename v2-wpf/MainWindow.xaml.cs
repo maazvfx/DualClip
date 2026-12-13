@@ -416,6 +416,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ClipRow_GiveFeedback(object sender, GiveFeedbackEventArgs e)
+    {
+        e.UseDefaultCursors = false;
+        Mouse.SetCursor(Cursors.Hand);
+        e.Handled = true;
+    }
+
     private void ClipRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragCandidate == null)
