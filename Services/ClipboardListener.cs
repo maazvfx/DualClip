@@ -657,7 +657,10 @@ public class ClipboardListener : IDisposable
     public bool IsBlocklisted(string proc, string? title, string? sourceUrl, string? text, int contentHash)
     {
         if (!EnableBlocklist) return false;
-        bool inBlocklist = BlocklistedApps.Contains(proc) || BlocklistedApps.Contains(Path.GetFileName(proc));
+        bool inBlocklist = BlocklistedApps.Contains(proc);
+        // Only pay for a path split when the process name actually carries a directory.
+        if (!inBlocklist && (proc.IndexOf('\\') >= 0 || proc.IndexOf('/') >= 0))
+            inBlocklist = BlocklistedApps.Contains(Path.GetFileName(proc));
         bool siteBlocked = !inBlocklist && IsSiteBlocklisted(sourceUrl, text, title);
         if (!inBlocklist && !siteBlocked) return false;
 
@@ -684,48 +687,134 @@ public class ClipboardListener : IDisposable
         return true; // Excluded
     }
 
+    /// <summary>
+    /// A blocklist entry parsed once when settings are applied, so a copy never has to
+    /// trim, normalize or re-scan the same pattern text again.
+    /// </summary>
+    private sealed class SiteRule
+    {
+        public SiteRule(string raw)
+        {
+            Raw = raw;
+            IsWildcard = raw.IndexOf('*') >= 0 || raw.IndexOf('?') >= 0;
+            Normalized = IsWildcard ? string.Empty : NormalizeUrlForMatch(raw);
+            HasPath = Normalized.IndexOf('/') >= 0;
+        }
+
+        public string Raw { get; }
+        public bool IsWildcard { get; }
+        /// <summary>Pattern minus protocol, leading www and trailing slash. Empty for wildcards.</summary>
+        public string Normalized { get; }
+        /// <summary>True when the pattern names a page path rather than only a domain.</summary>
+        public bool HasPath { get; }
+    }
+
+    private SiteRule[] _siteRules = Array.Empty<SiteRule>();
+    private bool _siteRulesHaveWildcard;
+
+    /// <summary>Called from ApplySettings: the only place blocklist text is parsed.</summary>
+    private void PrepareSiteRules(IEnumerable<string>? sites)
+    {
+        var rules = new List<SiteRule>();
+        bool wildcard = false;
+        if (sites != null)
+        {
+            foreach (var raw in sites)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                var rule = new SiteRule(raw.Trim());
+                if (!rule.IsWildcard && rule.Normalized.Length == 0) continue;
+                if (rule.IsWildcard) wildcard = true;
+                rules.Add(rule);
+            }
+        }
+
+        _siteRulesHaveWildcard = wildcard;
+        _siteRules = rules.ToArray(); // single swap; readers see either list, never a partial one
+    }
+
     private bool IsSiteBlocklisted(string? sourceUrl, string? text, string? title)
     {
-        if (BlocklistedSites.Count == 0) return false;
+        var rules = _siteRules;
+        if (rules.Length == 0) return false;
+        bool hasWildcard = _siteRulesHaveWildcard;
 
-        foreach (var raw in BlocklistedSites)
+        // The page address is checked for every rule before any copied text is looked
+        // at: it is the cheapest signal, and a hit returns without ever scanning a
+        // large paste. Normalization happens once per field, not once per rule.
+        if (!string.IsNullOrEmpty(sourceUrl))
         {
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            var pattern = raw.Trim();
-            bool wildcard = pattern.IndexOf('*') >= 0 || pattern.IndexOf('?') >= 0;
+            string normUrl = NormalizeUrlForMatch(sourceUrl);
+            bool looksLikeUrl = IsHttpUrl(sourceUrl);
+            string? urlHost = null;
+            if (hasWildcard && Uri.TryCreate(sourceUrl, UriKind.Absolute, out var urlUri)) urlHost = urlUri.Host;
 
-            if (wildcard)
+            foreach (var rule in rules)
             {
-                if (ContainsWildcardMatch(sourceUrl, pattern)) return true;
-                if (ContainsWildcardMatch(text, pattern)) return true;
-                if (ContainsWildcardMatch(title, pattern)) return true;
-                continue;
+                if (rule.IsWildcard)
+                {
+                    if (WildcardMatches(sourceUrl, normUrl, urlHost, rule.Raw)) return true;
+                }
+                else if (MatchSitePattern(sourceUrl, normUrl, looksLikeUrl, rule))
+                {
+                    return true;
+                }
             }
+        }
 
-            var normPat = NormalizeUrlForMatch(pattern);
-            if (string.IsNullOrEmpty(normPat)) continue;
+        // Text and titles only match when they literally mention the blocked
+        // domain/path, so blocking google.com cannot swallow a note about Google.
+        if (!string.IsNullOrEmpty(text))
+        {
+            string? normText = hasWildcard ? NormalizeUrlForMatch(text) : null;
+            string? textHost = null;
+            if (hasWildcard && Uri.TryCreate(text, UriKind.Absolute, out var textUri)) textHost = textUri.Host;
 
-            // The page the copy came from (browser SourceURL) gets strict matching.
-            if (!string.IsNullOrEmpty(sourceUrl) && MatchSitePattern(sourceUrl, pattern)) return true;
+            foreach (var rule in rules)
+            {
+                if (rule.IsWildcard)
+                {
+                    if (WildcardMatches(text, normText, textHost, rule.Raw)) return true;
+                }
+                else if (text.Contains(rule.Normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
 
-            // Text and titles only match when they literally mention the blocked
-            // domain/path, so blocking google.com cannot swallow a note about Google.
-            if (!string.IsNullOrEmpty(text) && text.Contains(normPat, StringComparison.OrdinalIgnoreCase)) return true;
-            if (!string.IsNullOrEmpty(title) && title.Contains(normPat, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!string.IsNullOrEmpty(title))
+        {
+            string? normTitle = hasWildcard ? NormalizeUrlForMatch(title) : null;
+            string? titleHost = null;
+            if (hasWildcard && Uri.TryCreate(title, UriKind.Absolute, out var titleUri)) titleHost = titleUri.Host;
+
+            foreach (var rule in rules)
+            {
+                if (rule.IsWildcard)
+                {
+                    if (WildcardMatches(title, normTitle, titleHost, rule.Raw)) return true;
+                }
+                else if (title.Contains(rule.Normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
         }
 
         return false;
     }
 
-    private static bool ContainsWildcardMatch(string? input, string pattern)
+    private static bool IsHttpUrl(string value) =>
+        value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+        value.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Wildcard evaluation against a value that is already normalized for the caller.</summary>
+    private static bool WildcardMatches(string input, string? normalizedInput, string? host, string pattern)
     {
-        if (string.IsNullOrEmpty(input)) return false;
         if (MatchWildcard(input, pattern)) return true;
-
-        var normalized = NormalizeUrlForMatch(input);
-        if (MatchWildcard(normalized, pattern)) return true;
-
-        return Uri.TryCreate(input, UriKind.Absolute, out var uri) && MatchWildcard(uri.Host, pattern);
+        if (normalizedInput != null && MatchWildcard(normalizedInput, pattern)) return true;
+        return host != null && MatchWildcard(host, pattern);
     }
 
     /// <summary>
@@ -733,33 +822,18 @@ public class ClipboardListener : IDisposable
     /// match that page only, not the whole domain. Routing keeps using MatchUrlPattern
     /// unchanged so existing rules behave exactly as before.
     /// </summary>
-    private static bool MatchSitePattern(string input, string pattern)
+    private static bool MatchSitePattern(string input, string normInput, bool looksLikeUrl, SiteRule rule)
     {
-        if (string.IsNullOrWhiteSpace(input) || string.IsNullOrWhiteSpace(pattern)) return false;
-        var pat = pattern.Trim();
-
-        if (pat.Contains('*') || pat.Contains('?'))
-        {
-            if (MatchWildcard(input, pat)) return true;
-            var wildcardInput = NormalizeUrlForMatch(input);
-            if (MatchWildcard(wildcardInput, pat)) return true;
-            if (Uri.TryCreate(input, UriKind.Absolute, out var wUri) && MatchWildcard(wUri.Host, pat)) return true;
-            return false;
-        }
-
-        var normPat = NormalizeUrlForMatch(pat);
-
         // Domain-only patterns reuse the routing matcher (exact host and subdomains).
-        if (!normPat.Contains('/')) return MatchUrlPattern(input, pat);
+        if (!rule.HasPath) return MatchUrlPattern(input, rule.Raw);
 
         // Path-aware pattern: the page URL must actually contain that host + path.
         // A boundary check keeps "example.com/private" from swallowing "privateer"
         // while still allowing "/private/settings", "/private?x=1" or "/private.html".
-        var normInput = NormalizeUrlForMatch(input);
-        int hit = normInput.IndexOf(normPat, StringComparison.OrdinalIgnoreCase);
+        int hit = normInput.IndexOf(rule.Normalized, StringComparison.OrdinalIgnoreCase);
         if (hit >= 0)
         {
-            int end = hit + normPat.Length;
+            int end = hit + rule.Normalized.Length;
             if (end >= normInput.Length) return true;
             char next = normInput[end];
             if (next == '/' || next == '?' || next == '#' || next == '&' || next == '.' || next == '-' || next == '=') return true;
@@ -767,9 +841,7 @@ public class ClipboardListener : IDisposable
 
         // A real URL must match on its host/path boundary; only loose text falls
         // back to plain containment.
-        bool looksLikeUrl = input.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                            input.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-        return !looksLikeUrl && input.Contains(normPat, StringComparison.OrdinalIgnoreCase);
+        return !looksLikeUrl && input.Contains(rule.Normalized, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string NormalizeUrlForMatch(string value)
@@ -822,6 +894,8 @@ public class ClipboardListener : IDisposable
                 if (!string.IsNullOrWhiteSpace(site)) BlocklistedSites.Add(site.Trim());
             }
         }
+        // Parse the site patterns here, once, instead of on every clipboard copy.
+        PrepareSiteRules(s.BlocklistedSites);
 
         AutoSortRules.Clear();
         if (s.AutoSortRules != null)

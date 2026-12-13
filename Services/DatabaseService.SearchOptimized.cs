@@ -529,7 +529,10 @@ public partial class DatabaseService
         var pageMap = new Dictionary<long, ClipItem>();
         using (var hydrateCmd = conn.CreateCommand())
         {
-            hydrateCmd.CommandText = "SELECT c.id, c.text_content, c.preview, c.pinned, c.track, c.src_process, c.src_title, c.created_at, c.last_used_at, c.use_count, c.collection, c.is_image, c.image_path, c.thumbnail_data, c.img_dims, c.img_size, c.favorite, c.nickname, c.sort_rank, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.custom_title, c.rich_text FROM clips c WHERE c.id IN (" + string.Join(",", pageParamNames) + ")";
+            // Same bounded list projection as the legacy path: a 4001-character text slice,
+            // no rich_text, and the real text length as the last column. The full text stays
+            // available through get_clip / get_clip_text when a row is actually opened.
+            hydrateCmd.CommandText = "SELECT c.id, COALESCE(substr(c.text_content, 1, 4001), ''), c.preview, c.pinned, c.track, c.src_process, c.src_title, c.created_at, c.last_used_at, c.use_count, c.collection, c.is_image, c.image_path, c.thumbnail_data, c.img_dims, c.img_size, c.favorite, c.nickname, c.sort_rank, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.custom_title, NULL, COALESCE(length(c.text_content), 0) FROM clips c WHERE c.id IN (" + string.Join(",", pageParamNames) + ")";
             foreach (var pm in pageParms) hydrateCmd.Parameters.Add(pm);
             using var rHydrate = hydrateCmd.ExecuteReader();
             while (rHydrate.Read())

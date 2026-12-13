@@ -245,6 +245,9 @@ public partial class DatabaseService : IDisposable
                 CREATE INDEX IF NOT EXISTS idx_clips_mru ON clips(pinned DESC, sort_rank DESC, id DESC);
                 CREATE INDEX IF NOT EXISTS idx_clips_track ON clips(track, last_used_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_clips_nickname_nocase ON clips(nickname COLLATE NOCASE);
+                -- Time-window filters and the newest/oldest sort otherwise fall back to a
+                -- full scan plus a temp b-tree sort.
+                CREATE INDEX IF NOT EXISTS idx_clips_created ON clips(created_at DESC);
                 /* One row per paste. use_count is a lifetime total, so it cannot answer
                    "how many pastes happened this week" without inflating old history. */
                 CREATE TABLE IF NOT EXISTS paste_events (
@@ -2575,7 +2578,9 @@ public partial class DatabaseService : IDisposable
             // Optional column 20: custom_title.
             CustomTitle = r.FieldCount > 20 && !r.IsDBNull(20) ? r.GetString(20) : null,
             // Optional column 21: rich_text.
-            RichText = r.FieldCount > 21 && !r.IsDBNull(21) ? r.GetString(21) : null
+            RichText = r.FieldCount > 21 && !r.IsDBNull(21) ? r.GetString(21) : null,
+            // Optional column 22: full text length, for list queries that read only a slice.
+            TextLength = r.FieldCount > 22 && !r.IsDBNull(22) ? r.GetInt32(22) : 0
         };
     }
 }

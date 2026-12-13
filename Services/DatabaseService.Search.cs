@@ -283,8 +283,12 @@ public partial class DatabaseService
             };
 
             var whereSql = where.Count > 0 ? "WHERE " + string.Join(" AND ", where) : "";
+            // List projection: only the first 4001 characters are ever sent to the UI
+            // (FormatClipForJs truncates at 4000), so read that slice instead of the whole
+            // text blob, and report the true length separately. rich_text is never used by
+            // the list at all — reading it cost ~1 MB of avoidable allocation per page load.
             var sql = $"""
-                SELECT c.id, c.text_content, c.preview, c.pinned, c.track, c.src_process, c.src_title, c.created_at, c.last_used_at, c.use_count, c.collection, c.is_image, c.image_path, c.thumbnail_data, c.img_dims, c.img_size, c.favorite, c.nickname, c.sort_rank, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.custom_title, c.rich_text
+                SELECT c.id, COALESCE(substr(c.text_content, 1, 4001), ''), c.preview, c.pinned, c.track, c.src_process, c.src_title, c.created_at, c.last_used_at, c.use_count, c.collection, c.is_image, c.image_path, c.thumbnail_data, c.img_dims, c.img_size, c.favorite, c.nickname, c.sort_rank, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = c.id), c.custom_title, NULL, COALESCE(length(c.text_content), 0)
                 FROM clips c
                 {whereSql}
                 ORDER BY {orderClause}

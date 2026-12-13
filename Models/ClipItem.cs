@@ -25,6 +25,12 @@ public class ClipItem
     public string Nickname { get; set; } = string.Empty;
     public string? CustomTitle { get; set; }
     public string? RichText { get; set; }
+    /// <summary>
+    /// Full character count of the stored text. List queries only read a bounded
+    /// slice of the text, so they report the real length through this instead of
+    /// loading the whole blob just to call <see cref="Text"/>.Length.
+    /// </summary>
+    public int TextLength { get; set; }
     public System.Collections.Generic.List<string> Tags { get; set; } = new();
 
     public bool IsVoice => string.Equals(Track, "voice", StringComparison.OrdinalIgnoreCase);

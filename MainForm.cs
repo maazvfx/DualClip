@@ -2008,7 +2008,16 @@ public partial class MainForm : Form
                 return;
             }
             var formatted = raw.Select(c => FormatClipForJs(c, truncateLargeText: true)).ToList();
-            SendRpcResponse(rpcId, new { ok = true, clips = formatted, data = formatted, gen = _db.DataGeneration });
+            // This is the largest message the app sends, and it used to carry the same
+            // list twice (`clips` and `data`) — the UI reads `clips` and only falls back
+            // to `data` when it is absent. Serializing here also keeps the work off the
+            // UI thread; SendRpcResponse would otherwise serialize it after marshalling.
+            var payload = JsonSerializer.Serialize(new
+            {
+                __rpc_response_id = rpcId,
+                result = new { ok = true, clips = formatted, gen = _db.DataGeneration }
+            });
+            PostRpcJson(payload);
         }
         catch (OperationCanceledException)
         {
@@ -2781,6 +2790,29 @@ public partial class MainForm : Form
         catch { }
     }
 
+    /// <summary>
+    /// Posts an already-serialized RPC envelope. Used for the clip list so the JSON is
+    /// built on the caller's worker thread instead of blocking the UI thread.
+    /// </summary>
+    private void PostRpcJson(string json)
+    {
+        if (InvokeRequired)
+        {
+            try
+            {
+                BeginInvoke(new Action(() => PostRpcJson(json)));
+            }
+            catch { }
+            return;
+        }
+
+        try
+        {
+            _webView?.CoreWebView2?.PostWebMessageAsJson(json);
+        }
+        catch { }
+    }
+
     private static string SafeTruncateString(string text, int maxLength)
     {
         if (string.IsNullOrEmpty(text) || text.Length <= maxLength) return text;
@@ -2836,7 +2868,9 @@ public partial class MainForm : Form
             img_size = c.ImgSize,
             text_content = truncateLargeText && c.Text.Length > 4000 ? SafeTruncateString(c.Text, 4000) : c.Text,
             preview = c.Preview,
-            char_count = c.Text.Length,
+            // List rows carry only a text slice now; TextLength reports the real size so
+            // the "12.3k chars" label stays exact without loading the whole clip.
+            char_count = c.TextLength > 0 ? c.TextLength : c.Text.Length,
             created_at = c.CreatedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
             last_used_at = lastUsedUtc.ToString("yyyy-MM-ddTHH:mm:ssZ"),
             time_group = timeGroup,
