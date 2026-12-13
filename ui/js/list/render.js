@@ -596,15 +596,17 @@ function bumpClipToTop(clipOrId, fallbackIdx) {
     : 0;
   const newSortRank = maxRank + 1;
 
+  let trackStatsOn = true;
+  try { trackStatsOn = localStorage.getItem('dualclip_track_stats') !== '0'; } catch (_) {}
+
   [allClips, clips].forEach(arr => {
     if (!Array.isArray(arr)) return;
     const i = arr.findIndex(c => c && c.id === clipId);
     if (i > -1) {
       const [t] = arr.splice(i, 1);
-      const newUseCount = (t.use_count || 0) + 1;
       t.last_used_at = nowIso;
       t.time_group = 'today';
-      t.use_count = newUseCount;
+      if (trackStatsOn) t.use_count = (t.use_count || 0) + 1;
       t.sort_rank = newSortRank;
       t.manually_used = true;
       foundClip = t;
@@ -615,7 +617,7 @@ function bumpClipToTop(clipOrId, fallbackIdx) {
   if (foundClip) {
     foundClip.last_used_at = nowIso;
     foundClip.time_group = 'today';
-    foundClip.use_count = (foundClip.use_count || 0) + 1;
+    if (trackStatsOn) foundClip.use_count = (foundClip.use_count || 0) + 1;
     foundClip.sort_rank = newSortRank;
     foundClip.manually_used = true;
   }

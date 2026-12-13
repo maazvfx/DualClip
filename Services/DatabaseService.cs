@@ -1170,8 +1170,9 @@ public partial class DatabaseService
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE clips SET use_count = 0; DELETE FROM paste_events;";
+            cmd.CommandText = "UPDATE clips SET use_count = 0, last_pasted_at = NULL; DELETE FROM paste_events;";
             cmd.ExecuteNonQuery();
+            BumpDataGeneration();
         }
     }
 

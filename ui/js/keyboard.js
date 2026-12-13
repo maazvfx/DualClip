@@ -642,7 +642,7 @@ document.addEventListener('keydown', (e) => {
               const [t] = arr.splice(i, 1);
               t.last_used_at = futureIso;
               t.time_group = 'today';
-              t.use_count = (t.use_count || 0) + 1;
+              if (localStorage.getItem('dualclip_track_stats') !== '0') t.use_count = (t.use_count || 0) + 1;
               const p = arr.findIndex(c => !c.pinned);
               if (t.pinned || p === -1) arr.unshift(t);
               else arr.splice(p, 0, t);
@@ -670,7 +670,7 @@ document.addEventListener('keydown', (e) => {
       const futureIso = new Date(Date.now() + 60000).toISOString();
       clip.last_used_at = futureIso;
       clip.time_group = 'today';
-      clip.use_count = (clip.use_count || 0) + 1;
+      if (localStorage.getItem('dualclip_track_stats') !== '0') clip.use_count = (clip.use_count || 0) + 1;
       clip.manually_used = true;
       [allClips, clips].forEach(arr => {
         const i = arr.findIndex(c => c.id === clip.id);
@@ -678,7 +678,7 @@ document.addEventListener('keydown', (e) => {
           const [t] = arr.splice(i, 1);
           t.last_used_at = futureIso;
           t.time_group = 'today';
-          t.use_count = (t.use_count || 0) + 1;
+          if (localStorage.getItem('dualclip_track_stats') !== '0') t.use_count = (t.use_count || 0) + 1;
           t.manually_used = true;
           const p = arr.findIndex(c => !c.pinned);
           if (t.pinned || p === -1) arr.unshift(t);

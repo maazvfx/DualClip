@@ -1402,8 +1402,19 @@ public partial class MainForm
                     break;
 
                 case "reset_usage_stats":
-                    _db.ResetUsageStats();
-                    SendRpcResponse(rpcId, new { ok = true });
+                    _ = Task.Run(() =>
+                    {
+                        try
+                        {
+                            _db.ResetUsageStats();
+                            PostEventToJs("refreshClips", new { });
+                            SendRpcResponse(rpcId, new { ok = true });
+                        }
+                        catch (Exception ex)
+                        {
+                            SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                        }
+                    });
                     break;
 
                 case "set_supporter_status":

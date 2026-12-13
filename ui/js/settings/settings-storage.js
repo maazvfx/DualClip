@@ -3,6 +3,9 @@
 
 
 function loadUsageStats() {
+  try {
+    if (localStorage.getItem('dualclip_track_stats') === '0') return;
+  } catch (_) {}
   if (!window.pywebview || !window.pywebview.api || typeof window.pywebview.api.get_usage_stats !== 'function') {
     return;
   }
@@ -303,12 +306,7 @@ Object.assign(window.DC.settings, {
 });
 
 
-// Moved from core for balance
-function syncTrackStatsToBackend(enabled) {
-  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_track_stats === 'function') {
-    window.pywebview.api.set_track_stats(enabled).catch(() => {});
-  }
-}
+// syncTrackStatsToBackend lives in settings-core.js (needed at boot)
 
 
 

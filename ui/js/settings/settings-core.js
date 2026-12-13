@@ -771,6 +771,12 @@ function ensureSettingsLoaded() {
 }
 window.ensureSettingsLoaded = ensureSettingsLoaded;
 
+function syncTrackStatsToBackend(enabled) {
+  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_track_stats === 'function') {
+    window.pywebview.api.set_track_stats(enabled).catch(() => {});
+  }
+}
+
 function openSettingsView() {
   ensureSettingsLoaded().then(() => {
     try { if (typeof syncSettingsUiFromStorage === 'function') syncSettingsUiFromStorage(); } catch (e) {}
