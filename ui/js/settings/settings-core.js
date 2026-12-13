@@ -768,8 +768,6 @@ function openSettingsView() {
   if (titlebarMain) titlebarMain.style.display = 'none';
   if (titlebarSettings) titlebarSettings.style.display = 'flex';
   document.body.classList.add('in-settings');
-  const gearBtn = document.getElementById('btnSettingsTop');
-  if (gearBtn) gearBtn.classList.add('active');
   clearSettingsSearch();
   const targetTab = currentSettingsTab || 'behavior';
   if (document.getElementById(`tabBtn_${targetTab}`)) {
@@ -827,8 +825,6 @@ function closeSettingsView() {
   if (titlebarSettings) titlebarSettings.style.display = 'none';
   if (titlebarMain) titlebarMain.style.display = 'flex';
   document.body.classList.remove('in-settings');
-  const gearBtn = document.getElementById('btnSettingsTop');
-  if (gearBtn) gearBtn.classList.remove('active');
 
   // Back to History: restore the user's selected History window size.
   try {

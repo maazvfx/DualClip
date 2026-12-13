@@ -633,9 +633,7 @@
     html:not([data-clip-details="hidden"]) body.density-dense[data-line-display="3"] .clip-row { min-height: 58px !important; }
     body.density-dense .filter-menu-btn,
     body.density-dense .icon-only-btn,
-    body.density-dense #btnLivePreviewTop,
     body.density-dense #btnFilters,
-    body.density-dense #btnSettingsTop,
     body.density-dense #btnViewModeToggleSearch,
     body.density-dense #pinWindowBtnSearch {
       width: 26px !important;

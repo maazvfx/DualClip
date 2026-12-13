@@ -75,11 +75,6 @@
     #btnViewModeToggleSearch {
       display: none;
     }
-    /* Settings > Appearance can hide the sidebar-view and side-preview buttons. */
-    html[data-sidebar-icon="off"] #btnToggleLayout,
-    html[data-preview-icon="off"] #btnLivePreviewTop {
-      display: none !important;
-    }
     /* Compact-only menu button, parked at the right end of the row after the
        button cluster. Compact hides the sidebar and has no room for a filter
        button, so this is the one place to reach views and collections. */
@@ -309,6 +304,27 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      position: relative;
+    }
+    /* Header burger menu: shell only until it gets items. */
+    .header-menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 180px;
+      max-width: 240px;
+      /* No rows yet: the padding is what gives the empty shell its shape. */
+      padding: 7px 0;
+      background: var(--card-bg, #1e222a);
+      border: 1px solid var(--border, #2a303c);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      z-index: 10002;
+      animation: popoverFadeIn 0.1s ease-out;
+    }
+    .header-menu-dropdown.open {
+      display: block;
     }
     .paused-pill {
       width: 8px;
@@ -953,16 +969,6 @@
     }
 
     /* Static buttons: no transform or spin animations */
-    #btnLivePreviewTop,
-    #btnLivePreviewTop svg,
-    #btnLivePreviewTop:hover,
-    #btnLivePreviewTop.active,
-    #btnLivePreviewTop.active svg,
-    #btnToggleLayoutSearch,
-    #btnToggleLayoutSearch svg,
-    #btnToggleLayoutSearch:hover,
-    #btnToggleLayoutSearch.active,
-    #btnToggleLayoutSearch.active svg,
     #pinWindowBtnSearch,
     #pinWindowBtnSearch svg,
     #pinWindowBtnSearch:hover,

@@ -2232,7 +2232,6 @@ function toggleLivePreview(forceState) {
   } catch(e) {}
 
   const panel = document.getElementById('livePreviewPanel');
-  const topBtn = document.getElementById('btnLivePreviewTop');
   const resizer = document.getElementById('livePreviewResizer');
   const toggleBtn = document.getElementById('stLivePreviewToggle');
 
@@ -2248,10 +2247,6 @@ function toggleLivePreview(forceState) {
 
   if (resizer) {
     resizer.style.display = isLivePreviewEnabled ? 'block' : 'none';
-  }
-
-  if (topBtn) {
-    topBtn.classList.toggle('active', isLivePreviewEnabled);
   }
 
   if (toggleBtn) {

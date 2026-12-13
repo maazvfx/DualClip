@@ -258,3 +258,47 @@ window.openContextMenu = openContextMenu;
 window.positionSubmenu = positionSubmenu;
 window.initSubmenuListeners = initSubmenuListeners;
 window.closeContextMenu = closeContextMenu;
+
+// Header burger menu. The panel is intentionally empty for now: this is the
+// shell the header actions will move into, so the toggle/close plumbing is
+// already in place.
+(function initHeaderMenu() {
+  const btn = document.getElementById('btnHeaderMenu');
+  const menu = document.getElementById('headerMenuDropdown');
+  if (!btn || !menu || btn.__dcHeaderMenuBound) return;
+  btn.__dcHeaderMenuBound = true;
+
+  const isOpen = () => menu.classList.contains('open');
+
+  function closeMenu() {
+    menu.classList.remove('open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openMenu() {
+    menu.classList.add('open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isOpen()) closeMenu(); else openMenu();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!isOpen()) return;
+    if (e.target.closest('#btnHeaderMenu, #headerMenuDropdown')) return;
+    closeMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !isOpen()) return;
+    closeMenu();
+    try { btn.focus(); } catch (_) {}
+  });
+
+  window.closeHeaderMenu = closeMenu;
+})();

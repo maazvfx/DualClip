@@ -46,8 +46,6 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_remember_window_size: { def: false, type: 'bool' },
   dualclip_preview_width: { def: 420, type: 'int' },
   dualclip_sidebar_hide_counts: { def: false, type: 'bool' },
-  dualclip_show_sidebar_icon: { def: true, type: 'bool' },
-  dualclip_show_preview_icon: { def: true, type: 'bool' },
 
   // Collections & Organization
   dualclip_remember_collection: { def: true, type: 'bool' },

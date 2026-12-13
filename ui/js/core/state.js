@@ -1125,8 +1125,6 @@ window.onWindowHide = function() {
           if (tbm) tbm.style.display = 'flex';
           if (tbs) tbs.style.display = 'none';
           document.body.classList.remove('in-settings');
-          const gearBtn = document.getElementById('btnSettingsTop');
-          if (gearBtn) gearBtn.classList.remove('active');
         }
       }
       if (typeof closeContextMenu === 'function') closeContextMenu();
@@ -1205,8 +1203,6 @@ window.onWindowShow = function() {
           if (tbm) tbm.style.display = 'none';
           if (tbs) tbs.style.display = 'flex';
           document.body.classList.add('in-settings');
-          const gearBtn = document.getElementById('btnSettingsTop');
-          if (gearBtn) gearBtn.classList.add('active');
           // Force layout recalculation so flexbox height is valid and non-zero
           if (sv) void sv.offsetHeight;
         } catch(_) {}
@@ -1221,8 +1217,6 @@ window.onWindowShow = function() {
           if (tbm) tbm.style.display = 'flex';
           if (tbs) tbs.style.display = 'none';
           document.body.classList.remove('in-settings');
-          const gearBtn = document.getElementById('btnSettingsTop');
-          if (gearBtn) gearBtn.classList.remove('active');
         }
       }
     }

@@ -2,11 +2,6 @@
 
 function toggleWindowPin() {
   isWindowPinned = !isWindowPinned;
-  const pinBtn = document.getElementById('pinWindowBtn');
-  if (pinBtn) {
-    pinBtn.classList.toggle('active', isWindowPinned);
-    try { pinBtn.blur(); } catch {}
-  }
   const pinBtnSearch = document.getElementById('pinWindowBtnSearch');
   if (pinBtnSearch) {
     pinBtnSearch.classList.toggle('active', isWindowPinned);

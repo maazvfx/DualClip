@@ -4,29 +4,6 @@
   display: none;
 }
 
-#btnToggleLayout {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted, #71717a);
-  transition: all 0.12s ease;
-}
-
-#btnToggleLayout:hover {
-  background: var(--toggle-bg, rgba(255, 255, 255, 0.08));
-  color: var(--text, #f4f4f5);
-  border-color: var(--border, rgba(255, 255, 255, 0.08));
-}
-
-#btnToggleLayout.active {
-  background: var(--toggle-bg, rgba(255, 255, 255, 0.08));
-  color: var(--text, #f4f4f5);
-  border-color: var(--border, rgba(255, 255, 255, 0.12));
-}
-
-#btnToggleLayout.active svg {
-  stroke: var(--text, #f4f4f5);
-}
-
 /* Sidebar Split Mode */
 .layout-sidebar .list-view-container {
   display: flex !important;

@@ -1347,8 +1347,6 @@ window.addEventListener('pywebviewready', () => {
       window.pywebview.api.get_pinned().then(res => {
         if (res && typeof res.pinned === 'boolean') {
           window.isWindowPinned = res.pinned;
-          const pinBtn = document.getElementById('pinWindowBtn');
-          if (pinBtn) pinBtn.classList.toggle('active', res.pinned);
           const pinBtnSearch = document.getElementById('pinWindowBtnSearch');
           if (pinBtnSearch) pinBtnSearch.classList.toggle('active', res.pinned);
         }

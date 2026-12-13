@@ -58,18 +58,10 @@ function isSidebarBlockedByPreset() {
 function applySidebarLayout(layout) {
   setSidebarLayoutSetting(layout);
   const mainView = document.getElementById('mainView');
-  const btn = document.getElementById('btnToggleLayout') || document.getElementById('btnToggleLayoutSearch');
   const isSidebar = layout === 'sidebar';
 
   if (mainView) {
     mainView.classList.toggle('layout-sidebar', isSidebar);
-  }
-
-  if (btn) {
-    btn.classList.toggle('active', isSidebar);
-    const tipText = isSidebar ? 'Switch to Standard View (Compact)' : 'Switch to Sidebar View';
-    btn.setAttribute('data-tooltip', tipText);
-    btn.removeAttribute('title');
   }
 
   if (isSidebar) {
