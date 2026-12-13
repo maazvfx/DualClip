@@ -145,11 +145,6 @@ function hideGlobalInfoTooltip() {
     hideGlobalInfoTooltip();
   }, true);
 
-  document.addEventListener('mousemove', (e) => {
-    
-    
-  }, { passive: true, capture: true });
-
   document.addEventListener('mousedown', hideGlobalInfoTooltip, true);
   window.addEventListener('scroll', hideGlobalInfoTooltip, true);
   window.addEventListener('blur', hideGlobalInfoTooltip);

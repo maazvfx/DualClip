@@ -23,6 +23,7 @@ namespace DualClip;
 public partial class MainForm : Form
 {
     private readonly WebView2 _webView;
+    private Microsoft.Web.WebView2.Core.CoreWebView2Controller? _webViewController;
     private readonly DatabaseService _db;
     // get_clips background worker: each keystroke cancels the previous scan.
     // _getClipsSeq mirrors the UI clipFetchSeq — stale completions answer
@@ -138,6 +139,8 @@ public partial class MainForm : Form
     private const int SM_REMOTESESSION = 0x1000;
 
     private static readonly IntPtr HWND_TOP = IntPtr.Zero;
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private static readonly IntPtr HWND_NOTOPMOST = new(-2);
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_SHOWWINDOW = 0x0040;
@@ -356,6 +359,17 @@ public partial class MainForm : Form
         else if (e.Mode == Microsoft.Win32.PowerModes.Resume)
         {
             try { _listener?.ReArmListener(); } catch { }
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        try { _hotkeys?.ReRegister(Handle); } catch { }
+                    }));
+                }
+            }
+            catch { }
         }
     }
 
@@ -377,6 +391,17 @@ public partial class MainForm : Form
         {
             try { _listener?.ReArmListener(); } catch { }
             try { ApplyScreenCaptureProtection(AppSettings.Load().PreventScreenCapture); } catch { }
+            try
+            {
+                if (IsHandleCreated && !IsDisposed)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        try { _hotkeys?.ReRegister(Handle); } catch { }
+                    }));
+                }
+            }
+            catch { }
         }
     }
 
@@ -687,14 +712,19 @@ public partial class MainForm : Form
                 if (AppSettings.Load().SuppressInFullscreen && Services.ClipboardListener.IsFullscreenForeground()) return;
             }
             catch { }
-            if (InvokeRequired)
+            if (IsDisposed || Disposing || !IsHandleCreated) return;
+            try
             {
-                BeginInvoke(new Action(ToggleWindow));
+                if (InvokeRequired)
+                {
+                    BeginInvoke(new Action(ToggleWindow));
+                }
+                else
+                {
+                    ToggleWindow();
+                }
             }
-            else
-            {
-                ToggleWindow();
-            }
+            catch { }
         };
 
         var settings = AppSettings.Load();
@@ -935,7 +965,7 @@ public partial class MainForm : Form
             {
                 return;
             }
-            if ((DateTime.UtcNow - _lastShowTime).TotalMilliseconds < 250)
+            if ((DateTime.UtcNow - _lastShowTime).TotalMilliseconds < 400)
             {
                 return;
             }
@@ -1298,11 +1328,23 @@ public partial class MainForm : Form
 
         Location = new Point(x, y);
         EnsureOnScreen(); // H4: guarantee every show path lands on-screen
-        _lastShowTime = DateTime.UtcNow;
+        try
+        {
+            if (_webView != null && !_webView.Visible) _webView.Visible = true;
+            if (_webViewController != null)
+            {
+                _webViewController.IsVisible = true;
+                _webViewController.NotifyParentWindowPositionChanged();
+            }
+        }
+        catch { }
         Show();
+        if (!Visible) Visible = true;
         Activate();
         ForceForegroundWindow();
+        _lastShowTime = DateTime.UtcNow;
         try { _webView?.Focus(); } catch { }
+        try { _webView?.Invalidate(true); } catch { }
         try { ApplyScreenCaptureProtection(settings.PreventScreenCapture); } catch { }
 
         popupSw.Stop();
@@ -1322,11 +1364,12 @@ public partial class MainForm : Form
                 return;
             }
 
-            // Harmless null key input unlocks Windows foreground lock without tying thread input queues
-            keybd_event(0, 0, 0, UIntPtr.Zero);
-            if (SetForegroundWindow(Handle))
+            // Z-order topmost/not-topmost nudge helps lift the window above other surfaces
+            // when Windows foreground lock temporarily blocks direct SetForegroundWindow.
+            if (!_userPinned && !TopMost)
             {
-                return;
+                SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+                SetWindowPos(Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
             }
 
             var fg = GetForegroundWindow();
@@ -1340,6 +1383,7 @@ public partial class MainForm : Form
                 {
                     BringWindowToTop(Handle);
                     SetForegroundWindow(Handle);
+                    Activate();
                 }
                 finally
                 {
@@ -1350,6 +1394,7 @@ public partial class MainForm : Form
             {
                 BringWindowToTop(Handle);
                 SetForegroundWindow(Handle);
+                Activate();
             }
         }
         catch
@@ -1581,8 +1626,42 @@ public partial class MainForm : Form
             // Controller-level external drop guard & accelerator blocking
             try
             {
+                _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+            }
+            catch { }
+            try
+            {
+                _webView.CoreWebView2.ProcessFailed += (s, e) =>
+                {
+                    try
+                    {
+                        DualClipLog.Write("WebView2.ProcessFailed", new Exception($"Kind={e.ProcessFailedKind}, Reason={e.Reason}"));
+                        if (IsDisposed || !IsHandleCreated) return;
+                        BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                                {
+                                    InitWebViewAsync();
+                                }
+                                else if (_webView?.CoreWebView2 != null)
+                                {
+                                    _webView.Reload();
+                                }
+                            }
+                            catch { }
+                        }));
+                    }
+                    catch { }
+                };
+            }
+            catch { }
+            try
+            {
                 var controllerProp = _webView.GetType().GetProperty("CoreWebView2Controller");
                 var controller = controllerProp?.GetValue(_webView) as Microsoft.Web.WebView2.Core.CoreWebView2Controller;
+                _webViewController = controller;
                 if (controller != null)
                 {
                     try { controller.AllowExternalDrop = true; } catch { }
@@ -1876,95 +1955,99 @@ public partial class MainForm : Form
                 // and restore DualClip to the foreground after pasting.
                 bool stayOpen = args.GetArrayLength() > 1 && TryGetBool(args[1], out bool stayOpenVal) && stayOpenVal;
                 if (stayOpen) _inSequentialPaste = true;
-                var clip = _db.GetClipById(id);
-                if (clip != null)
+                var targetHwnd = CapturePasteTarget();
+
+                if (!TopMost && !stayOpen)
                 {
-                    var targetHwnd = CapturePasteTarget();
+                    HideWindow();
+                }
 
-                    if (!TopMost && !stayOpen)
+                bool shouldRestore = AppSettings.Load().RestoreClipboard;
+                long currentPasteToken = Interlocked.Increment(ref _pasteSequenceToken);
+
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    _pasteExecutionLock.Wait();
+                    object? prevSnapshot = null;
+                    try
                     {
-                        HideWindow();
-                    }
-
-                    bool shouldRestore = AppSettings.Load().RestoreClipboard;
-                    long currentPasteToken = Interlocked.Increment(ref _pasteSequenceToken);
-
-                    ThreadPool.QueueUserWorkItem(_ =>
-                    {
-                        _pasteExecutionLock.Wait();
-                        object? prevSnapshot = null;
-                        try
+                        var clip = _db.GetClipById(id);
+                        if (clip == null)
                         {
-                            prevSnapshot = shouldRestore ? _listener.GetClipboardSnapshot() : null;
-                            bool writeOk;
-                            if (clip.IsImage)
-                            {
-                                writeOk = _listener.CopyImage(clip.ImagePath);
-                            }
-                            else if (string.Equals(clip.Track, "file", StringComparison.OrdinalIgnoreCase))
-                            {
-                                var paths = (clip.Text ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-                                writeOk = _listener.CopyFileDrop(paths);
-                            }
-                            else
-                            {
-                                writeOk = _listener.CopyRichText(clip.Text, clip.RichText);
-                            }
+                            SendRpcResponse(rpcId, new { ok = false });
+                            return;
+                        }
 
-                            if (!writeOk)
-                            {
-                                if (stayOpen) RestoreWindowForSequentialPaste();
-                                else ReturnFocusIfPinned();
-                                return;
-                            }
+                        prevSnapshot = shouldRestore ? _listener.GetClipboardSnapshot() : null;
+                        bool writeOk;
+                        if (clip.IsImage)
+                        {
+                            writeOk = _listener.CopyImage(clip.ImagePath);
+                        }
+                        else if (string.Equals(clip.Track, "file", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var paths = (clip.Text ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+                            writeOk = _listener.CopyFileDrop(paths);
+                        }
+                        else
+                        {
+                            writeOk = _listener.CopyRichText(clip.Text, clip.RichText);
+                        }
 
-                            _db.MarkUsed(id);
-
-                            Thread.Sleep(30);
-                            bool focusOk = true;
-                            if (targetHwnd != IntPtr.Zero && targetHwnd != Handle)
-                            {
-                                focusOk = ForceForegroundWindow(targetHwnd);
-                            }
-                            Thread.Sleep(60);
-                            bool pasteLanded = focusOk || GetForegroundWindow() == targetHwnd;
-                            if (pasteLanded)
-                            {
-                                SimulatePaste();
-                            }
-                            else
-                            {
-                                NotifyElevatedPasteFallback();
-                            }
-
-                            if (pasteLanded && shouldRestore && prevSnapshot != null)
-                            {
-                                Thread.Sleep(300);
-                                if (Interlocked.Read(ref _pasteSequenceToken) == currentPasteToken)
-                                {
-                                    _listener.RestoreClipboardSnapshot(prevSnapshot);
-                                }
-                            }
-
+                        if (!writeOk)
+                        {
                             if (stayOpen) RestoreWindowForSequentialPaste();
                             else ReturnFocusIfPinned();
+                            SendRpcResponse(rpcId, new { ok = false });
+                            return;
                         }
-                        catch
+
+                        _db.MarkUsed(id);
+                        SendRpcResponse(rpcId, new { ok = true });
+
+                        Thread.Sleep(30);
+                        bool focusOk = true;
+                        if (targetHwnd != IntPtr.Zero && targetHwnd != Handle)
                         {
+                            focusOk = ForceForegroundWindow(targetHwnd);
                         }
-                        finally
+                        Thread.Sleep(60);
+                        bool pasteLanded = focusOk || GetForegroundWindow() == targetHwnd;
+                        if (pasteLanded)
                         {
-                            _pasteExecutionLock.Release();
-                            if (prevSnapshot is IDisposable disposable)
+                            SimulatePaste();
+                        }
+                        else
+                        {
+                            NotifyElevatedPasteFallback();
+                        }
+
+                        if (pasteLanded && shouldRestore && prevSnapshot != null)
+                        {
+                            Thread.Sleep(300);
+                            if (Interlocked.Read(ref _pasteSequenceToken) == currentPasteToken)
                             {
-                                try { disposable.Dispose(); } catch { }
+                                _listener.RestoreClipboardSnapshot(prevSnapshot);
                             }
                         }
-                    });
 
-                    SendRpcResponse(rpcId, new { ok = true });
-                    return;
-                }
+                        if (stayOpen) RestoreWindowForSequentialPaste();
+                        else ReturnFocusIfPinned();
+                    }
+                    catch
+                    {
+                        SendRpcResponse(rpcId, new { ok = false });
+                    }
+                    finally
+                    {
+                        _pasteExecutionLock.Release();
+                        if (prevSnapshot is IDisposable disposable)
+                        {
+                            try { disposable.Dispose(); } catch { }
+                        }
+                    }
+                });
+                return;
             }
         }
         catch
@@ -2064,62 +2147,66 @@ public partial class MainForm : Form
         {
             if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetClipId(args[0], out long id))
             {
-                var clip = _db.GetClipById(id);
-                if (clip != null)
+                var targetHwnd = CapturePasteTarget();
+                if (!TopMost)
                 {
-                    var targetHwnd = CapturePasteTarget();
-                    if (!TopMost)
-                    {
-                        HideWindow();
-                    }
-
-                    ThreadPool.QueueUserWorkItem(_ =>
-                    {
-                        _pasteExecutionLock.Wait();
-                        try
-                        {
-                            bool writeOk = clip.IsImage
-                                ? _listener.CopyImage(clip.ImagePath)
-                                : _listener.CopyRichText(clip.Text, clip.RichText);
-
-                            if (!writeOk)
-                            {
-                                ReturnFocusIfPinned();
-                                return;
-                            }
-
-                            _db.DeleteClip(id);
-
-                            Thread.Sleep(30);
-                            bool focusOk = true;
-                            if (targetHwnd != IntPtr.Zero && targetHwnd != Handle)
-                            {
-                                focusOk = ForceForegroundWindow(targetHwnd);
-                            }
-                            Thread.Sleep(60);
-                            bool pasteLanded = focusOk || GetForegroundWindow() == targetHwnd;
-                            if (pasteLanded)
-                            {
-                                SimulatePaste();
-                            }
-                            else
-                            {
-                                NotifyElevatedPasteFallback();
-                            }
-                            ReturnFocusIfPinned();
-                        }
-                        catch
-                        {
-                        }
-                        finally
-                        {
-                            _pasteExecutionLock.Release();
-                        }
-                    });
-
-                    SendRpcResponse(rpcId, new { ok = true });
-                    return;
+                    HideWindow();
                 }
+
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    _pasteExecutionLock.Wait();
+                    try
+                    {
+                        var clip = _db.GetClipById(id);
+                        if (clip == null)
+                        {
+                            SendRpcResponse(rpcId, new { ok = false });
+                            return;
+                        }
+
+                        bool writeOk = clip.IsImage
+                            ? _listener.CopyImage(clip.ImagePath)
+                            : _listener.CopyRichText(clip.Text, clip.RichText);
+
+                        if (!writeOk)
+                        {
+                            ReturnFocusIfPinned();
+                            SendRpcResponse(rpcId, new { ok = false });
+                            return;
+                        }
+
+                        _db.DeleteClip(id);
+                        SendRpcResponse(rpcId, new { ok = true });
+
+                        Thread.Sleep(30);
+                        bool focusOk = true;
+                        if (targetHwnd != IntPtr.Zero && targetHwnd != Handle)
+                        {
+                            focusOk = ForceForegroundWindow(targetHwnd);
+                        }
+                        Thread.Sleep(60);
+                        bool pasteLanded = focusOk || GetForegroundWindow() == targetHwnd;
+                        if (pasteLanded)
+                        {
+                            SimulatePaste();
+                        }
+                        else
+                        {
+                            NotifyElevatedPasteFallback();
+                        }
+                        ReturnFocusIfPinned();
+                    }
+                    catch
+                    {
+                        SendRpcResponse(rpcId, new { ok = false });
+                    }
+                    finally
+                    {
+                        _pasteExecutionLock.Release();
+                    }
+                });
+                return;
             }
         }
         catch
@@ -2142,35 +2229,7 @@ public partial class MainForm : Form
                         if (TryGetClipId(elem, out var cid)) idList.Add(cid);
                     }
                 }
-                var texts = new List<string>();
-                var validTextIds = new List<long>();
-                int imageCount = 0;
-                string? firstImagePath = null;
-                long? firstImageId = null;
-
-                foreach (var id in idList)
-                {
-                    var clip = _db.GetClipById(id);
-                    if (clip != null)
-                    {
-                        if (clip.IsImage && !string.IsNullOrEmpty(clip.ImagePath))
-                        {
-                            imageCount++;
-                            if (firstImagePath == null)
-                            {
-                                firstImagePath = clip.ImagePath;
-                                firstImageId = id;
-                            }
-                        }
-                        else if (!clip.IsImage && !string.IsNullOrEmpty(clip.Text))
-                        {
-                            texts.Add(clip.Text);
-                            validTextIds.Add(id);
-                        }
-                    }
-                }
-
-                if (texts.Count > 0 || !string.IsNullOrEmpty(firstImagePath))
+                if (idList.Count > 0)
                 {
                     // args[1] stayOpen (Shift+Enter sequential paste): see HandlePasteClip.
                     bool stayOpen = args.GetArrayLength() > 1 &&
@@ -2190,6 +2249,41 @@ public partial class MainForm : Form
                         _pasteExecutionLock.Wait();
                         try
                         {
+                            var texts = new List<string>();
+                            var validTextIds = new List<long>();
+                            int imageCount = 0;
+                            string? firstImagePath = null;
+                            long? firstImageId = null;
+
+                            foreach (var id in idList)
+                            {
+                                var clip = _db.GetClipById(id);
+                                if (clip != null)
+                                {
+                                    if (clip.IsImage && !string.IsNullOrEmpty(clip.ImagePath))
+                                    {
+                                        imageCount++;
+                                        if (firstImagePath == null)
+                                        {
+                                            firstImagePath = clip.ImagePath;
+                                            firstImageId = id;
+                                        }
+                                    }
+                                    else if (!clip.IsImage && !string.IsNullOrEmpty(clip.Text))
+                                    {
+                                        texts.Add(clip.Text);
+                                        validTextIds.Add(id);
+                                    }
+                                }
+                            }
+
+                            if (texts.Count == 0 && string.IsNullOrEmpty(firstImagePath))
+                            {
+                                if (stayOpen) RestoreWindowForSequentialPaste();
+                                SendRpcResponse(rpcId, new { ok = false });
+                                return;
+                            }
+
                             bool writeOk = false;
                             var pastedIds = new List<long>();
 
@@ -2223,6 +2317,7 @@ public partial class MainForm : Form
                             {
                                 if (stayOpen) RestoreWindowForSequentialPaste();
                                 else ReturnFocusIfPinned();
+                                SendRpcResponse(rpcId, new { ok = false });
                                 return;
                             }
 
@@ -2230,6 +2325,7 @@ public partial class MainForm : Form
                             {
                                 _db.MarkUsed(id);
                             }
+                            SendRpcResponse(rpcId, new { ok = true });
 
                             Thread.Sleep(30);
                             bool focusOk = true;
@@ -2252,14 +2348,13 @@ public partial class MainForm : Form
                         }
                         catch
                         {
+                            SendRpcResponse(rpcId, new { ok = false });
                         }
                         finally
                         {
                             _pasteExecutionLock.Release();
                         }
                     });
-
-                    SendRpcResponse(rpcId, new { ok = true });
                     return;
                 }
             }
@@ -2270,64 +2365,59 @@ public partial class MainForm : Form
         SendRpcResponse(rpcId, new { ok = false });
     }
 
+    private bool CopyClipItemToClipboard(ClipItem clip)
+    {
+        if (clip.IsImage)
+        {
+            return _listener.CopyImage(clip.ImagePath);
+        }
+        if (string.Equals(clip.Track, "file", StringComparison.OrdinalIgnoreCase))
+        {
+            var paths = (clip.Text ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            return _listener.CopyFileDrop(paths);
+        }
+        return _listener.CopyRichText(clip.Text, clip.RichText);
+    }
+
     private void HandleCopyClip(long rpcId, JsonElement args)
     {
         try
         {
             if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0)
             {
-                if (args[0].ValueKind == JsonValueKind.Number && TryGetClipId(args[0], out long id))
+                if ((args[0].ValueKind == JsonValueKind.Number || args[0].ValueKind == JsonValueKind.Object) && TryGetClipId(args[0], out long id))
                 {
-                    var clip = _db.GetClipById(id);
-                    if (clip != null)
+                    _ = Task.Run(() =>
                     {
-                        bool writeOk;
-                        if (clip.IsImage)
+                        try
                         {
-                            writeOk = _listener.CopyImage(clip.ImagePath);
+                            var clip = _db.GetClipById(id);
+                            bool writeOk = clip != null && CopyClipItemToClipboard(clip);
+                            SendRpcResponse(rpcId, new { ok = writeOk });
                         }
-                        else if (string.Equals(clip.Track, "file", StringComparison.OrdinalIgnoreCase))
+                        catch
                         {
-                            var paths = (clip.Text ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-                            writeOk = _listener.CopyFileDrop(paths);
+                            SendRpcResponse(rpcId, new { ok = false });
                         }
-                        else
-                        {
-                            writeOk = _listener.CopyRichText(clip.Text, clip.RichText);
-                        }
-                        SendRpcResponse(rpcId, new { ok = writeOk });
-                        return;
-                    }
+                    });
+                    return;
                 }
                 else if (args[0].ValueKind == JsonValueKind.String)
                 {
                     string text = args[0].GetString() ?? "";
-                    bool writeTextOk = _listener.CopyText(text);
-                    SendRpcResponse(rpcId, new { ok = writeTextOk });
-                    return;
-                }
-                else if (args[0].ValueKind == JsonValueKind.Object && TryGetClipId(args[0], out long objId))
-                {
-                    var clip = _db.GetClipById(objId);
-                    if (clip != null)
+                    _ = Task.Run(() =>
                     {
-                        bool writeOk;
-                        if (clip.IsImage)
+                        try
                         {
-                            writeOk = _listener.CopyImage(clip.ImagePath);
+                            bool writeTextOk = _listener.CopyText(text);
+                            SendRpcResponse(rpcId, new { ok = writeTextOk });
                         }
-                        else if (string.Equals(clip.Track, "file", StringComparison.OrdinalIgnoreCase))
+                        catch
                         {
-                            var paths = (clip.Text ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-                            writeOk = _listener.CopyFileDrop(paths);
+                            SendRpcResponse(rpcId, new { ok = false });
                         }
-                        else
-                        {
-                            writeOk = _listener.CopyRichText(clip.Text, clip.RichText);
-                        }
-                        SendRpcResponse(rpcId, new { ok = writeOk });
-                        return;
-                    }
+                    });
+                    return;
                 }
             }
         }

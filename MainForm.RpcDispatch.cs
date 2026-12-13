@@ -221,8 +221,18 @@ public partial class MainForm
                 case "toggle_pin":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetClipId(args[0], out long pinId))
                     {
-                        _db.TogglePin(pinId);
-                        SendRpcResponse(rpcId, new { ok = true });
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                _db.TogglePin(pinId);
+                                SendRpcResponse(rpcId, new { ok = true });
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                         break;
                     }
                     SendRpcResponse(rpcId, new { ok = true });
@@ -231,8 +241,18 @@ public partial class MainForm
                 case "toggle_favorite":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetClipId(args[0], out long favId))
                     {
-                        _db.ToggleFavorite(favId);
-                        SendRpcResponse(rpcId, new { ok = true });
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                _db.ToggleFavorite(favId);
+                                SendRpcResponse(rpcId, new { ok = true });
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                         break;
                     }
                     SendRpcResponse(rpcId, new { ok = true });
@@ -666,8 +686,18 @@ public partial class MainForm
                             if (args[0].ValueKind == JsonValueKind.Number) args[0].TryGetInt64(out clipId);
                             else if (args[0].ValueKind == JsonValueKind.String) long.TryParse(args[0].GetString(), out clipId);
                         }
-                        var tags = clipId > 0 ? _db.GetTagsForClip(clipId) : new List<string>();
-                        SendRpcResponse(rpcId, new { ok = true, tags });
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                var tags = clipId > 0 ? _db.GetTagsForClip(clipId) : new List<string>();
+                                SendRpcResponse(rpcId, new { ok = true, tags });
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                     }
                     break;
 
@@ -684,16 +714,26 @@ public partial class MainForm
                             tagName = tnProp.GetString() ?? "";
                         }
 
-                        if (!string.IsNullOrWhiteSpace(tagName))
+                        _ = Task.Run(() =>
                         {
-                            var stat = _db.GetTagStats(tagName);
-                            SendRpcResponse(rpcId, new { ok = true, stat, stats = stat != null ? new List<TagInfo> { stat } : new List<TagInfo>() });
-                        }
-                        else
-                        {
-                            var stats = _db.GetAllTagsWithStats();
-                            SendRpcResponse(rpcId, new { ok = true, stats });
-                        }
+                            try
+                            {
+                                if (!string.IsNullOrWhiteSpace(tagName))
+                                {
+                                    var stat = _db.GetTagStats(tagName);
+                                    SendRpcResponse(rpcId, new { ok = true, stat, stats = stat != null ? new List<TagInfo> { stat } : new List<TagInfo>() });
+                                }
+                                else
+                                {
+                                    var stats = _db.GetAllTagsWithStats();
+                                    SendRpcResponse(rpcId, new { ok = true, stats });
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                     }
                     break;
 
@@ -704,8 +744,18 @@ public partial class MainForm
                         {
                             limit = args[0].GetInt32();
                         }
-                        var tags = _db.GetSuggestedTags(limit);
-                        SendRpcResponse(rpcId, new { ok = true, tags });
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                var tags = _db.GetSuggestedTags(limit);
+                                SendRpcResponse(rpcId, new { ok = true, tags });
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                     }
                     break;
 
@@ -901,38 +951,62 @@ public partial class MainForm
                     break;
 
                 case "get_collections":
+                    _ = Task.Run(() =>
                     {
-                        var defs = _db.GetCollections();
-                        SendRpcResponse(rpcId, new { ok = true, collections = defs.Select(d => new { id = d.Id, name = d.Name, pinned = d.Pinned, sortOrder = d.SortOrder, parentId = d.ParentId }) });
-                    }
+                        try
+                        {
+                            var defs = _db.GetCollections();
+                            SendRpcResponse(rpcId, new { ok = true, collections = defs.Select(d => new { id = d.Id, name = d.Name, pinned = d.Pinned, sortOrder = d.SortOrder, parentId = d.ParentId }) });
+                        }
+                        catch (Exception ex)
+                        {
+                            SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                        }
+                    });
                     break;
 
                 case "get_collection_counts":
+                    _ = Task.Run(() =>
                     {
-                        var data = _db.GetCollectionCountsData();
-                        var totals = new Dictionary<string, int>
+                        try
                         {
-                            ["all_total"] = data.AllTotal,
-                            ["all_unorganized"] = data.AllUnorganized,
-                            ["pins"] = data.Pins,
-                            ["most_used"] = data.MostUsed
-                        };
-                        SendRpcResponse(rpcId, new { ok = true, counts = data.Collections, totals = totals });
-                    }
+                            var data = _db.GetCollectionCountsData();
+                            var totals = new Dictionary<string, int>
+                            {
+                                ["all_total"] = data.AllTotal,
+                                ["all_unorganized"] = data.AllUnorganized,
+                                ["pins"] = data.Pins,
+                                ["most_used"] = data.MostUsed
+                            };
+                            SendRpcResponse(rpcId, new { ok = true, counts = data.Collections, totals = totals });
+                        }
+                        catch (Exception ex)
+                        {
+                            SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                        }
+                    });
                     break;
 
                 case "get_clear_stats":
+                    _ = Task.Run(() =>
                     {
-                        var stats = _db.GetClearStats();
-                        SendRpcResponse(rpcId, new { 
-                            ok = true, 
-                            unpinned = stats.unpinned, 
-                            images = stats.images, 
-                            pinned = stats.pinned, 
-                            starred = stats.starred, 
-                            collections = stats.collections 
-                        });
-                    }
+                        try
+                        {
+                            var stats = _db.GetClearStats();
+                            SendRpcResponse(rpcId, new {
+                                ok = true,
+                                unpinned = stats.unpinned,
+                                images = stats.images,
+                                pinned = stats.pinned,
+                                starred = stats.starred,
+                                collections = stats.collections
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                        }
+                    });
                     break;
 
                 case "reassign_collection":
@@ -1911,13 +1985,27 @@ public partial class MainForm
                 case "get_clip":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetClipId(args[0], out long gcId))
                     {
-                        var clip = _db.GetClipById(gcId);
-                        if (clip != null)
+                        _ = Task.Run(() =>
                         {
-                            var jsObj = FormatClipForJs(clip);
-                            SendRpcResponse(rpcId, new { ok = true, clip = jsObj, data = jsObj });
-                            break;
-                        }
+                            try
+                            {
+                                var clip = _db.GetClipById(gcId);
+                                if (clip != null)
+                                {
+                                    var jsObj = FormatClipForJs(clip);
+                                    SendRpcResponse(rpcId, new { ok = true, clip = jsObj, data = jsObj });
+                                }
+                                else
+                                {
+                                    SendRpcResponse(rpcId, new { ok = false });
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
+                        break;
                     }
                     SendRpcResponse(rpcId, new { ok = false });
                     break;
@@ -1925,8 +2013,18 @@ public partial class MainForm
                 case "get_clip_text":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetClipId(args[0], out long gctId))
                     {
-                        var clip = _db.GetClipById(gctId);
-                        SendRpcResponse(rpcId, new { ok = clip != null, text = clip?.Text ?? "" });
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                var clip = _db.GetClipById(gctId);
+                                SendRpcResponse(rpcId, new { ok = clip != null, text = clip?.Text ?? "" });
+                            }
+                            catch (Exception ex)
+                            {
+                                SendRpcResponse(rpcId, new { ok = false, error = ex.Message });
+                            }
+                        });
                         break;
                     }
                     SendRpcResponse(rpcId, new { ok = false });

@@ -1439,10 +1439,10 @@ try {
   window.addEventListener('blur', () => { clearAllDraggingState(); });
   window.addEventListener('pointerenter', (e) => { if (e.buttons === 0) clearAllDraggingState(); });
   window.addEventListener('pointermove', (e) => {
-    if (e.buttons === 0 && document.querySelector('.clip-row.dragging')) {
+    if (e.buttons === 0 && window._draggedClipIds && document.querySelector('.clip-row.dragging')) {
       clearAllDraggingState();
     }
-  });
+  }, { passive: true });
 } catch (_) {}
 
 function findNearestPill(x, y, maxDistance = 32) {
