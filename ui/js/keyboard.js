@@ -503,6 +503,14 @@ document.addEventListener('keydown', (e) => {
         showToast(`Deleted ${count} items`, toastOptions);
       }
     }
+  } else if ((e.key === 'e' || e.key === 'E') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !isModalOrSettingsOpen) {
+    // Ctrl+E: Toggle Always on Top (Pin Window)
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    if (typeof toggleWindowPin === 'function') {
+      toggleWindowPin();
+    }
   } else if ((((e.key === 'q' || e.key === 'Q') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) || e.key === 'F8') && !isInputActive && !isModalOrSettingsOpen) {
     // Ctrl+Q or F8: Toggle Live Preview Panel
     if (typeof dispatchKeyboardAction === 'function' && dispatchKeyboardAction('toggleLivePreview', e)) return;
