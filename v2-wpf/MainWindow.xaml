@@ -142,7 +142,6 @@
                                     BorderBrush="#2C2C2E"
                                     BorderThickness="0,0,0,1"
                                     ContextMenu="{StaticResource EmptyClipContextMenu}"
-                                    Cursor="Hand"
                                     PreviewMouseLeftButtonDown="ClipRow_PreviewMouseLeftButtonDown"
                                     PreviewMouseMove="ClipRow_PreviewMouseMove"
                                     MouseLeftButtonUp="ClipRow_MouseLeftButtonUp">
