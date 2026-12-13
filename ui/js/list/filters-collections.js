@@ -29,7 +29,6 @@ function resolveCollectionDisplayName(colId) {
   return colId;
 }
 window.resolveCollectionDisplayName = resolveCollectionDisplayName;
-window.getCollectionDisplayName = resolveCollectionDisplayName;
 
 // Tombstones for deleted collection ids (M8): prevents auto-sort rules from
 // silently resurrecting a collection the user deleted.
@@ -1737,8 +1736,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     try { btn.focus(); } catch (_) {}
   });
 
-  window.toggleCompactMenu = toggleMenu;
-  window.closeCompactMenu = closeMenu;
 })();
 
 window.DC = window.DC || {};

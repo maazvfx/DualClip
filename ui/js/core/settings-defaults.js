@@ -9,7 +9,6 @@ const SETTING_DEFAULTS = Object.freeze({
   // Search & Filters
   dualclip_autofocus_search: { def: false, type: 'bool' },
   dualclip_fuzzy_search: { def: false, type: 'bool' },
-  dualclip_boost_starred: { def: false, type: 'bool' },
   dualclip_recent_search_enabled: { def: true, type: 'bool' },
   dualclip_recent_searches: { def: '[]', type: 'string' },
   dualclip_recent_tags: { def: '[]', type: 'string' },
@@ -63,8 +62,6 @@ const SETTING_DEFAULTS = Object.freeze({
   // Capture Behavior & Filtering
   dualclip_track_stats: { def: true, type: 'bool' },
   dualclip_capture_images: { def: true, type: 'bool' },
-  
-  dualclip_enable_syntax_highlighting: { def: false, type: 'bool' },
   dualclip_ignore_passwords: { def: true, type: 'bool' },
   dualclip_ignore_whitespace: { def: true, type: 'bool' },
   dualclip_ignore_blocklist: { def: true, type: 'bool' },
@@ -93,17 +90,11 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_drag_out_mode: { def: 'file', type: 'enum', values: ['file', 'text'] },
   dualclip_plain_copy_shortcut_enabled: { def: true, type: 'bool' },
   dualclip_live_preview_enabled: { def: false, type: 'bool' },
-  dualclip_hover_preview_enabled: { def: true, type: 'bool' },
-  dualclip_hover_mode: { def: 'full', type: 'enum', values: ['full', 'preview_only', 'off'] },
-  dualclip_hover_delay: { def: 200, type: 'int' },
 
   // UI State & Transitions
   dualclip_settings_tab: { def: 'general', type: 'string' },
   dualclip_onboarding_done: { def: true, type: 'bool' },
   dualclip_seen_onboarding_tip: { def: true, type: 'bool' },
-  dualclip_meta_before_dense: { def: 'app-time', type: 'string' },
-  dualclip_thumb_before_dense: { def: 'sm', type: 'string' },
-  dualclip_imgmode_before_dense: { def: 'thumbnail_only', type: 'string' },
 
   // Internal State & Security Registers (audit S-P3)
   dualclip_deleted_collections: { def: '[]', type: 'string' },

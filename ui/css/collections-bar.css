@@ -626,33 +626,8 @@
       height: 13px;
       stroke: currentColor;
     }
-    /* Collection pill visual variants (Classic = default .col-pill above) */
-    body.pills-subtle .col-pill, [data-pill-style="subtle"] .col-pill {
-      background: transparent !important;
-      border-color: transparent !important;
-      border-radius: 6px !important;
-    }
-    body.pills-subtle .col-pill.active, [data-pill-style="subtle"] .col-pill.active {
-      background: var(--toggle-active) !important;
-      border-color: var(--border-selected) !important;
-    }
-    body.pills-glass .col-pill, [data-pill-style="glass"] .col-pill {
-      /* "Glass" look without a blur pass: almost-opaque fill plus the inner
-         highlight reads the same over the list, but costs no backdrop filter. */
-      background: color-mix(in srgb, var(--card-bg) 92%, transparent) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    }
-    body.pills-elevated-subtle .col-pill, [data-pill-style="elevated-subtle"] .col-pill {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-    }
-    body.pills-chamfer .col-pill, [data-pill-style="chamfer"] .col-pill {
-      border-radius: 999px !important;
-      padding: 0 12px !important;
-    }
-    body.pills-glow .col-pill.active, [data-pill-style="glow"] .col-pill.active {
-      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent) !important;
-      border-color: var(--accent) !important;
-    }
+    /* Collection pill variants beyond Classic were retired; only the default
+       .col-pill styling above remains. */
     /* Light-mode pill + menu contrast hardening (must stay last) */
     /* Light-mode active pill — prototype 1:1 (soft slate fill, readable dark text) */
     [data-theme="light"] .col-pill.active,

@@ -92,12 +92,9 @@ window.getAnimateModeSwitchSetting = getAnimateModeSwitchSetting;
 window.applySelectionHighlightMode = function(m) {
   applyOutlineSelectionSetting(m === 'outlined');
 };
-window.setSelectionHighlightMode = window.applySelectionHighlightMode;
 window.getSelectionHighlightMode = function() {
   return getOutlineSelectionSetting() ? 'outlined' : 'tint';
 };
-window.toggleSoftSelectionSetting = toggleSoftenTintSetting;
-window.toggleSoftSelection = toggleSoftenTintSetting;
 
 
 
@@ -389,9 +386,7 @@ function changePillStyleSetting(val, notify = true) {
   if (qvSel && qvSel.value !== val) qvSel.value = val;
   if (notify && typeof notifySettingSaved === 'function') notifySettingSaved('row_collection_bar_style');
 }
-window.applyPillStyle = changePillStyleSetting;
 window.changePillStyleSetting = changePillStyleSetting;
-window.changeCollectionBarStyle = changePillStyleSetting;
 
 
 function syncPillStyleDropdownUi(val) {
