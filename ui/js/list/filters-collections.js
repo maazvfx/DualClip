@@ -1580,6 +1580,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 // the filter button, so this short list is the only way to switch views.
 (function initCompactMenu() {
   const btn = document.getElementById('compactMenuBtn');
+  const legacyBtn = document.getElementById('legacyMenuBtn');
   const menu = document.getElementById('compactMenuDropdown');
   if (!btn || !menu || btn.__dcCompactMenuBound) return;
   btn.__dcCompactMenuBound = true;
@@ -1721,6 +1722,10 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     menu.classList.remove('open');
     btn.classList.remove('active');
     btn.setAttribute('aria-expanded', 'false');
+    if (legacyBtn) {
+      legacyBtn.classList.remove('active');
+      legacyBtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   function openNativeMenu() {
@@ -1792,15 +1797,21 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     });
   }
 
+  function openHtmlMenu(triggerBtn) {
+    renderMenu();
+    menu.classList.add('open');
+    if (triggerBtn) {
+      triggerBtn.classList.add('active');
+      triggerBtn.setAttribute('aria-expanded', 'true');
+    }
+  }
+
   function openMenu() {
     if (window.chrome && window.chrome.webview && typeof callHost === 'function') {
       openNativeMenu();
       return;
     }
-    renderMenu();
-    menu.classList.add('open');
-    btn.classList.add('active');
-    btn.setAttribute('aria-expanded', 'true');
+    openHtmlMenu(btn);
   }
 
   function toggleMenu(e) {
@@ -1809,6 +1820,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   }
 
   btn.addEventListener('click', toggleMenu);
+
+  if (legacyBtn) {
+    legacyBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isOpen()) closeMenu(); else openHtmlMenu(legacyBtn);
+    });
+  }
 
   menu.addEventListener('click', (e) => {
     // Section headers fold their own list away; keep the menu open meanwhile.
@@ -1883,7 +1902,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
   document.addEventListener('click', (e) => {
     if (!isOpen()) return;
-    if (e.target.closest('#compactMenuBtn, #compactMenuDropdown')) return;
+    if (e.target.closest('#compactMenuBtn, #legacyMenuBtn, #compactMenuDropdown')) return;
     closeMenu();
   });
 
