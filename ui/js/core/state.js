@@ -60,10 +60,9 @@ if (typeof window !== 'undefined') {
   window.pendingFavOverrides = pendingFavOverrides;
 }
 
-// Calculate the date group ('pinned', 'today', 'yesterday', 'older') for a clip
+// Calculate the date group ('today', 'yesterday', 'older') for a clip
 function calcClipTimeGroup(c) {
   if (!c) return 'today';
-  if (c.pinned) return 'pinned';
   try {
     const d = new Date(c.last_used_at || c.created_at || Date.now());
     const now = new Date();
@@ -1166,8 +1165,6 @@ window.onWindowShow = function() {
     window.addEventListener('pointermove', clearHoverSuppression, { once: true });
     window.addEventListener('mousemove', clearHoverSuppression, { once: true });
   } catch (_) {}
-  try { if (typeof checkPendingSupporterPrompt === 'function') checkPendingSupporterPrompt(); } catch(e) {}
-  try { if (typeof checkAndTriggerMilestones === 'function') checkAndTriggerMilestones(); } catch(e) {}
   windowShowTimestamp = Date.now();
   _windowVisible = true;
   if (typeof currentSettingsTab !== 'undefined') {
@@ -1388,30 +1385,6 @@ window.onWindowShow = function() {
   setTimeout(_applyAndReveal, 120);
 };
 
-function checkOnboardingTip() {
-  try {
-    const seen = localStorage.getItem('dualclip_onboarding_done') === '1' || localStorage.getItem('dualclip_seen_onboarding_tip') === '1';
-    const bar = document.getElementById('onboardingTip') || document.getElementById('onboardingTipBar');
-    if (bar) {
-      bar.style.display = seen ? 'none' : 'flex';
-    }
-  } catch (e) {}
-}
-
-function dismissOnboardingTip() {
-  try {
-    localStorage.setItem('dualclip_onboarding_done', '1');
-    localStorage.setItem('dualclip_seen_onboarding_tip', '1');
-  } catch (e) {}
-  const bar = document.getElementById('onboardingTip') || document.getElementById('onboardingTipBar');
-  if (bar) {
-    bar.style.display = 'none';
-  }
-}
-
-// Check onboarding on initial paint
-setTimeout(checkOnboardingTip, 200);
-
 // Global & Namespace Exposure
 window.formatClipForUI = formatClipForUI;
 window.notifyUiReadyOnce = notifyUiReadyOnce;
@@ -1420,8 +1393,6 @@ window.loadNextClipPage = loadNextClipPage;
 window.updatePauseStateUI = updatePauseStateUI;
 window.toggleIncognitoSetting = toggleIncognitoSetting;
 window.syncPauseStateFromBackend = syncPauseStateFromBackend;
-window.checkOnboardingTip = checkOnboardingTip;
-window.dismissOnboardingTip = dismissOnboardingTip;
 
 window.DC = window.DC || {};
 window.DC.state = Object.assign(window.DC.state || {}, {

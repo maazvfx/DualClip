@@ -607,12 +607,7 @@ function bumpClipToTop(clipOrId, fallbackIdx) {
       t.sort_rank = newSortRank;
       t.manually_used = true;
       foundClip = t;
-      const p = arr.findIndex(c => !c.pinned);
-      const isSearchActive = (typeof isSearchQueryActive === 'function')
-        ? isSearchQueryActive()
-        : (() => { try { const si = document.getElementById('searchInput'); return !!(si && si.value && si.value.trim()); } catch(e) { return false; } })();
-      if (isSearchActive || t.pinned || p === -1) arr.unshift(t);
-      else arr.splice(p, 0, t);
+      arr.unshift(t);
     }
   });
 
@@ -952,18 +947,13 @@ function renderList(opts) {
     const groups = {};
 
     if (groupingMode === 'date' || groupingMode === 'time') {
-      groups['pinned'] = { title: 'Pinned', items: [] };
       groups['today'] = { title: 'Today', items: [] };
       groups['yesterday'] = { title: 'Yesterday', items: [] };
       groups['older'] = { title: 'Older', items: [] };
       clips.forEach((clip, idx) => {
-        if (clip.pinned) {
-          groups['pinned'].items.push({ clip, originalIdx: idx });
-        } else {
-          const grp = clip.time_group || 'older';
-          if (!groups[grp]) groups[grp] = { title: grp.charAt(0).toUpperCase() + grp.slice(1), items: [] };
-          groups[grp].items.push({ clip, originalIdx: idx });
-        }
+        const grp = clip.time_group || 'older';
+        if (!groups[grp]) groups[grp] = { title: grp.charAt(0).toUpperCase() + grp.slice(1), items: [] };
+        groups[grp].items.push({ clip, originalIdx: idx });
       });
     } else if (groupingMode === 'app') {
       clips.forEach((clip, idx) => {
@@ -989,13 +979,10 @@ function renderList(opts) {
         groups[key].items.push({ clip, originalIdx: idx });
       });
     } else if (groupingMode === 'priority') {
-      groups['pinned'] = { title: '📌 Pinned to Top', items: [] };
       groups['favorite'] = { title: '⭐ Favorites', items: [] };
       groups['recent'] = { title: 'Recent Clipboard History', items: [] };
       clips.forEach((clip, idx) => {
-        if (clip.pinned) {
-          groups['pinned'].items.push({ clip, originalIdx: idx });
-        } else if (clip.favorite) {
+        if (clip.favorite) {
           groups['favorite'].items.push({ clip, originalIdx: idx });
         } else {
           groups['recent'].items.push({ clip, originalIdx: idx });
@@ -1483,11 +1470,9 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   const isUsed = Boolean(clip.manually_used || (clip.use_count && clip.use_count > 0));
   const isSel = selectedIndices.has(idx);
   const isExp = false;
-  const isPinned = !!clip.pinned;
   const isFavorite = !!clip.favorite;
   const parityIdx = typeof visualRowIdx === 'number' ? visualRowIdx : idx;
-  const zebraClass = (parityIdx % 2 === 0) ? ' zebra-even' : ' zebra-odd';
-  row.className = 'clip-row' + zebraClass + (isUsed ? ' used' : '') + (isSel ? ' selected' : '') + (isExp ? ' expanded' : '') + (isPinned ? ' is-pinned' : '') + (isFavorite ? ' is-favorite' : '') + (clip.is_image ? ' has-thumb' : '');
+  const zebraClass = (parityIdx % 2 === 0) ? ' zebra-even' : ' zebra-odd';    row.className = 'clip-row' + zebraClass + (isUsed ? ' used' : '') + (isSel ? ' selected' : '') + (isExp ? ' expanded' : '') + (isFavorite ? ' is-favorite' : '') + (clip.is_image ? ' has-thumb' : '');
   row.setAttribute('data-idx', String(idx));
   row.setAttribute('tabindex', '-1');
   row.setAttribute('draggable', 'false');
@@ -1964,10 +1949,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
     : `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 
-  const pinSvg = isPinned
-    ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22" stroke-width="2"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>`
-    : `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>`;
-
   const showCountBadge = _cachedUseCountBadgePref;
   const countBadgeHtml = (showCountBadge && !isVoice && clip.use_count && clip.use_count > 1) 
     ? `<span class="row-use-badge" title="Pasted ${clip.use_count} times">×${clip.use_count}</span>` 
@@ -2019,7 +2000,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
           ${collectionBadgeHtml}
           ${countBadgeHtml}
           <button class="row-action-btn btn-star favorite-btn ${isFavorite ? 'active favorite' : ''}" title="${isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}" onclick="quickToggleFavorite(event, ${idx})">${starSvg}</button>
-          <button class="row-action-btn btn-pin pin-btn ${isPinned ? 'active pinned' : ''}" title="${isPinned ? 'Unpin from Top' : 'Pin to Top'}" onclick="quickTogglePin(event, ${idx})">${pinSvg}</button>
         </div>
         <span class="compact-time" title="${ageTime}">${ageTime}</span>
       </div>
@@ -2371,6 +2351,8 @@ function syncLivePreview() {
     srcApp = meta && meta.src_process ? meta.src_process : '';
   } catch (e) {}
   if (srcApp && srcApp.toLowerCase().endsWith('.exe')) srcApp = srcApp.slice(0, -4);
+  // customTitle is a per-row local elsewhere in this file; the preview panel needs its own.
+  const customTitle = (clip.custom_title && clip.custom_title.trim()) ? clip.custom_title.trim() : '';
   if (clip.is_image) {
     if (appLabel) appLabel.textContent = customTitle ? (customTitle + ' • ' + (srcApp || 'Image')) : (srcApp || 'Image');
   } else {
@@ -2465,56 +2447,6 @@ function getEffectiveViewMode() {
   return 'standard';
 }
 
-const VIEW_MODE_SVG_OUTWARD = '<polyline points="15 3 21 3 21 9"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><polyline points="9 21 3 21 3 15"></polyline><line x1="10" y1="14" x2="3" y2="21"></line>';
-const VIEW_MODE_SVG_INWARD = '<polyline points="4 14 10 14 10 20"></polyline><line x1="10" y1="14" x2="3" y2="21"></line><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line>';
-
-function updateViewModeButton(mode) {
-  const m = mode || getEffectiveViewMode();
-  const btn = document.getElementById('btnViewModeToggle');
-  const btnSearch = document.getElementById('btnViewModeToggleSearch');
-  const icon = document.getElementById('viewModeIcon');
-  const iconSearch = document.getElementById('viewModeIconSearch');
-
-  if (btn) btn.classList.remove('active');
-  if (btnSearch) btnSearch.classList.remove('active');
-
-  let tipText = '';
-  let svgContent = '';
-  if (m === 'standard') {
-    // In standard mode, show inward arrows indicating contracting into compact mode
-    svgContent = VIEW_MODE_SVG_INWARD;
-    tipText = 'View: Standard (Click for Compact)';
-    if (btn) btn.setAttribute('aria-label', 'Standard view, click for compact');
-    if (btnSearch) btnSearch.setAttribute('aria-label', 'Standard view, click for compact');
-  } else {
-    // In compact mode, show outward arrows indicating expanding back to standard mode
-    svgContent = VIEW_MODE_SVG_OUTWARD;
-    tipText = 'View: Compact (Click for Standard)';
-    if (btn) btn.setAttribute('aria-label', 'Compact view, click for standard');
-    if (btnSearch) btnSearch.setAttribute('aria-label', 'Compact view, click for standard');
-  }
-
-  if (icon) icon.innerHTML = svgContent;
-  if (iconSearch) iconSearch.innerHTML = svgContent;
-
-  if (btn) {
-    btn.setAttribute('data-tooltip', tipText);
-    btn.removeAttribute('title');
-  }
-  if (btnSearch) {
-    btnSearch.setAttribute('data-tooltip', tipText);
-    btnSearch.removeAttribute('title');
-  }
-
-  [icon, iconSearch].forEach((ic) => {
-    if (ic) {
-      ic.classList.remove('icon-mode-transition');
-      void ic.offsetWidth;
-      ic.classList.add('icon-mode-transition');
-    }
-  });
-}
-
 function applyViewMode(mode) {
   const animate = localStorage.getItem('dualclip_animate_mode_switch') !== '0';
   if (mode === 'compact') {
@@ -2534,7 +2466,6 @@ function applyViewMode(mode) {
     }
     toggleLivePreview(false);
   }
-  updateViewModeButton(mode);
   // NOTE (TASK-002): the C# view-mode mirror RPC was deleted.
   // Persistence authority is localStorage 'dualclip_layout_preset' only.
 }
@@ -2548,7 +2479,6 @@ function cycleViewMode() {
 window.cycleViewMode = cycleViewMode;
 window.applyViewMode = applyViewMode;
 window.getEffectiveViewMode = getEffectiveViewMode;
-window.updateViewModeButton = updateViewModeButton;
 
 toggleLivePreview(isLivePreviewEnabled);
 

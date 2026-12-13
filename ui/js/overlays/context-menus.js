@@ -39,7 +39,6 @@ function openContextMenu(e, idx) {
   const copyPlain = document.getElementById('ctxCopyPlain');
   const openUrl = document.getElementById('ctxOpenUrl');
   const favoriteLabel = document.getElementById('ctxFavoriteLabel');
-  const pinLabel = document.getElementById('ctxPinLabel');
   const nickLabel = document.getElementById('ctxNicknameLabel');
   const renameLabel = document.getElementById('ctxRenameLabel');
 
@@ -60,18 +59,6 @@ function openContextMenu(e, idx) {
       else favoriteLabel.innerText = clip.favorite ? 'Remove from Favorites' : 'Add to Favorites';
     } else {
       favoriteLabel.innerText = clip.favorite ? 'Remove from Favorites' : 'Add to Favorites';
-    }
-  }
-
-  if (pinLabel) {
-    if (isMulti) {
-      const pinCount = Array.from(selectedIndices).filter(i => clips[i] && clips[i].pinned).length;
-      const total = selectedIndices.size;
-      if (pinCount === total) pinLabel.innerText = 'Unpin';
-      else if (pinCount === 0) pinLabel.innerText = 'Pin to Top';
-      else pinLabel.innerText = clip.pinned ? 'Unpin' : 'Pin to Top';
-    } else {
-      pinLabel.innerText = clip.pinned ? 'Unpin' : 'Pin to Top';
     }
   }
 
@@ -259,9 +246,7 @@ window.positionSubmenu = positionSubmenu;
 window.initSubmenuListeners = initSubmenuListeners;
 window.closeContextMenu = closeContextMenu;
 
-// Header burger menu. The panel is intentionally empty for now: this is the
-// shell the header actions will move into, so the toggle/close plumbing is
-// already in place.
+// Header burger menu: the window actions that used to be titlebar icons.
 (function initHeaderMenu() {
   const btn = document.getElementById('btnHeaderMenu');
   const menu = document.getElementById('headerMenuDropdown');
@@ -270,6 +255,56 @@ window.closeContextMenu = closeContextMenu;
 
   const isOpen = () => menu.classList.contains('open');
 
+  const esc = (v) => (typeof escapeHtml === 'function' ? escapeHtml(String(v)) : String(v));
+
+  function sidebarOn() {
+    try {
+      return (typeof getSidebarLayoutSetting === 'function')
+        ? getSidebarLayoutSetting() === 'sidebar'
+        : localStorage.getItem('dualclip_view_layout') === 'sidebar';
+    } catch (e) { return false; }
+  }
+
+  function previewOn() {
+    try {
+      if (typeof isLivePreviewEnabled !== 'undefined') return !!isLivePreviewEnabled;
+      return localStorage.getItem('dualclip_live_preview_enabled') === '1';
+    } catch (e) { return false; }
+  }
+
+  function pinnedOn() {
+    try { return !!window.isWindowPinned; } catch (e) { return false; }
+  }
+
+  function toggleRow(attr, label, on, action) {
+    return `<button type="button" class="compact-menu-item${on ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${on}" ${attr}>
+      <span class="compact-menu-label">${esc(label)}</span>
+      <span class="compact-menu-count">${on ? 'On' : 'Off'}</span>
+    </button>`;
+  }
+
+  function isCompactMode() {
+    try {
+      if (typeof getEffectiveViewMode === 'function') return getEffectiveViewMode() === 'compact';
+      return document.documentElement.getAttribute('data-layout-preset') === 'compact';
+    } catch (e) { return false; }
+  }
+
+  function renderMenu() {
+    // The switch row always offers the other mode, so the burger stays useful in both.
+    const toCompact = !isCompactMode();
+    menu.innerHTML =
+      toggleRow('data-toggle="sidebar"', 'Sidebar View', sidebarOn())
+      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn())
+      + '<div class="compact-menu-sep"></div>'
+      + `<button type="button" class="compact-menu-item" role="menuitem" data-switch="${toCompact ? 'compact' : 'standard'}">`
+      + `<span class="compact-menu-label">Switch to ${toCompact ? 'Compact' : 'Standard'}</span>`
+      + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
+      + '</button>'
+      + '<div class="compact-menu-sep"></div>'
+      + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn());
+  }
+
   function closeMenu() {
     menu.classList.remove('open');
     btn.classList.remove('active');
@@ -277,6 +312,7 @@ window.closeContextMenu = closeContextMenu;
   }
 
   function openMenu() {
+    renderMenu();
     menu.classList.add('open');
     btn.classList.add('active');
     btn.setAttribute('aria-expanded', 'true');
@@ -286,6 +322,35 @@ window.closeContextMenu = closeContextMenu;
     e.preventDefault();
     e.stopPropagation();
     if (isOpen()) closeMenu(); else openMenu();
+  });
+
+  menu.addEventListener('click', (e) => {
+    const row = e.target.closest('.compact-menu-item');
+    if (!row) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const sw = row.getAttribute('data-switch');
+    if (sw) {
+      closeMenu();
+      if (typeof applyViewMode === 'function') applyViewMode(sw);
+      return;
+    }
+
+    const toggle = row.getAttribute('data-toggle');
+    if (toggle === 'sidebar') {
+      if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
+    } else if (toggle === 'preview') {
+      if (typeof toggleLivePreview === 'function') toggleLivePreview();
+    } else if (toggle === 'pinned') {
+      if (typeof toggleWindowPin === 'function') toggleWindowPin();
+    } else {
+      return;
+    }
+    // Toggles are settings, not navigation: repaint and stay open.
+    renderMenu();
+    const again = menu.querySelector('[data-toggle="' + toggle + '"]');
+    if (again) again.focus();
   });
 
   document.addEventListener('click', (e) => {

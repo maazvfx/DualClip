@@ -2,11 +2,6 @@
 
 function toggleWindowPin() {
   isWindowPinned = !isWindowPinned;
-  const pinBtnSearch = document.getElementById('pinWindowBtnSearch');
-  if (pinBtnSearch) {
-    pinBtnSearch.classList.toggle('active', isWindowPinned);
-    try { pinBtnSearch.blur(); } catch {}
-  }
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_pinned === 'function') {
     window.pywebview.api.set_pinned(isWindowPinned);
   }
@@ -318,8 +313,6 @@ function contextAction(action) {
     })();
   } else if (action === 'favorite') {
     toggleClipProperty('favorite', contextTargetIndex, { invalidateCounts: false });
-  } else if (action === 'pin') {
-    toggleClipProperty('pin', contextTargetIndex);
   } else if (action === 'merge') {
     mergeSelectedClips();
   } else if (action === 'delete') {
@@ -1102,14 +1095,6 @@ function quickToggleFavorite(event, idx) {
   toggleClipProperty('favorite', idx, { invalidateCounts: true, anchorIndex: typeof selectedIndex !== 'undefined' ? selectedIndex : idx });
 }
 
-function quickTogglePin(event, idx) {
-  if (event) {
-    event.stopPropagation();
-    event.preventDefault();
-  }
-  toggleClipProperty('pin', idx, { anchorIndex: typeof selectedIndex !== 'undefined' ? selectedIndex : idx });
-}
-
 function quickDeleteClip(event, idx) {
   if (event) {
     event.stopPropagation();
@@ -1403,7 +1388,6 @@ window.closeClearConfirmModal = closeClearConfirmModal;
 window.executeClearHistory = executeClearHistory;
 window.quickCopyClip = quickCopyClip;
 window.quickToggleFavorite = quickToggleFavorite;
-window.quickTogglePin = quickTogglePin;
 window.quickDeleteClip = quickDeleteClip;
 window.executePasteDelete = executePasteDelete;
 window.setClipboardTextSafely = setClipboardTextSafely;
@@ -1420,7 +1404,6 @@ window.DC.actions = {
   executeClearHistory,
   quickCopyClip,
   quickToggleFavorite,
-  quickTogglePin,
   quickDeleteClip,
   executePasteDelete,
   setClipboardTextSafely

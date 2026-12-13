@@ -55,8 +55,6 @@
     window.toggleWindowPin = window.toggleWindowPin || function() {
       try {
         window.isWindowPinned = !window.isWindowPinned;
-        var btnSearch = document.getElementById('pinWindowBtnSearch');
-        if (btnSearch) { try { btnSearch.classList.toggle('active', window.isWindowPinned); } catch {} }
         if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_pinned === 'function') {
           window.pywebview.api.set_pinned(window.isWindowPinned);
         } else if (window.chrome && window.chrome.webview) {
@@ -69,25 +67,6 @@
     (function attachEarlyTitlebarHandlers() {
       function bind() {
         try {
-          var closeBtn = document.querySelector('.tb-btn.close');
-          if (closeBtn && !closeBtn._earlyBound) {
-            closeBtn._earlyBound = true;
-            // Remove inline handler to avoid double-execution; early listener is the single source
-            try { closeBtn.onclick = null; } catch {}
-            closeBtn.addEventListener('click', function(e) {
-              try {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                closeBtn.blur();
-                closeBtn.classList.add('no-hover');
-                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-                document.body.classList.add('suppress-hover');
-                window.hideWindow(true);
-              } catch {}
-            }, true);
-            closeBtn.addEventListener('mouseleave', function() { closeBtn.classList.remove('no-hover'); });
-            closeBtn.addEventListener('mouseenter', function() { closeBtn.classList.remove('no-hover'); });
-          }
         } catch {}
       }
       if (document.readyState === 'loading') {
@@ -138,7 +117,6 @@
             </svg>
           </button>
           <div id="headerMenuDropdown" class="header-menu-dropdown" role="menu"></div>
-          <span id="pausedIndicator" class="paused-pill" style="display: none;" onclick="toggleIncognitoSetting()" title="Click to resume clipboard capture" role="button">PAUSED</span>
         </div>
       </div>
 
@@ -147,11 +125,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
           <span>Back to History</span>
         </button>
-      </div>
-
-      <!-- Right Titlebar Controls -->
-      <div class="titlebar-right" style="-webkit-app-region: no-drag; app-region: no-drag;">
-        <button class="tb-btn close" type="button" tabindex="-1" title="Close" onclick="hideWindow(true)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
 
     </div>
@@ -169,6 +142,8 @@
           <span class="search-scope-close" onclick="resetScopeToAll(event)" title="Clear scope (search all items)">&times;</span>
         </div>
         <input type="text" id="searchInput" class="search-input" placeholder="Search clipboard history..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <!-- Capture-paused pill lives here so the header stays a single glyph. -->
+        <span id="pausedIndicator" class="paused-pill" style="display: none;" onclick="toggleIncognitoSetting()" title="Click to resume clipboard capture" role="button">PAUSED</span>
         <span id="searchResultCount" class="search-result-count" style="display: none;"></span>
         <svg id="searchClear" class="search-clear" onclick="clearSearch()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
 
@@ -180,20 +155,6 @@
           </button>
           <button id="btnFilters" class="filter-menu-btn icon-only-btn" onclick="toggleFilterDropdown()" title="Filter clipboard history">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-          </button>
-          <button id="btnViewModeToggleSearch" class="filter-menu-btn icon-only-btn" type="button" tabindex="-1" onclick="cycleViewMode()" title="View Mode: Compact (Ctrl+Tab for Standard)">
-            <svg id="viewModeIconSearch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="14" y1="10" x2="21" y2="3"></line>
-              <polyline points="9 21 3 21 3 15"></polyline>
-              <line x1="10" y1="14" x2="3" y2="21"></line>
-            </svg>
-          </button>
-          <button id="pinWindowBtnSearch" class="filter-menu-btn icon-only-btn pin-icon-btn" type="button" tabindex="-1" onclick="toggleWindowPin()" title="Pin window on top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="17" x2="12" y2="22"></line>
-              <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
-            </svg>
           </button>
         </div>
 
@@ -264,27 +225,6 @@
         <div class="filter-actions">
           <button class="btn-filter-reset" onclick="resetAllFilters()">Reset</button>
           <button class="btn-filter-done" onclick="toggleFilterDropdown()">Done</button>
-        </div>
-      </div>
-
-      <!-- First-Run Onboarding Tip Bar -->
-      <div id="onboardingTip" class="onboarding-tip-bar" style="display: none;">
-        <div class="onboarding-tip-content">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          <span>Press <strong>Ctrl+Shift+V</strong> to toggle • <strong>Ctrl+,</strong> for Settings • Type to search</span>
-        </div>
-        <button class="onboarding-tip-close" onclick="dismissOnboardingTip()" title="Dismiss tip">&times;</button>
-      </div>
-
-      <!-- Milestone Celebration Banner -->
-      <div id="milestoneBanner" class="milestone-banner" style="display: none;">
-        <div class="milestone-banner-content">
-          <span class="milestone-emoji">🎉</span>
-          <span id="milestoneBannerText" class="milestone-text"></span>
-        </div>
-        <div class="milestone-banner-actions">
-          <button type="button" class="btn-milestone-support" onclick="teleportToTipSection()">Tip DualClip</button>
-          <button type="button" class="btn-milestone-dismiss" onclick="dismissMilestoneBanner()" title="Dismiss">&times;</button>
         </div>
       </div>
 
@@ -1097,10 +1037,6 @@
                   <div class="shortcut-keys"><kbd class="st-keycap">1</kbd>–<kbd class="st-keycap">9</kbd></div>
                 </div>
                 <div class="shortcut-item-row">
-                  <div class="shortcut-desc">Pin / Unpin to Top</div>
-                  <div class="shortcut-keys"><kbd class="st-keycap">Ctrl</kbd> + <kbd class="st-keycap">B</kbd></div>
-                </div>
-                <div class="shortcut-item-row">
                   <div class="shortcut-desc">Favorite / Star Clip</div>
                   <div class="shortcut-keys"><kbd class="st-keycap">Ctrl</kbd> + <kbd class="st-keycap">S</kbd></div>
                 </div>
@@ -1310,13 +1246,6 @@
       <div class="menu-item-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
         <span id="ctxFavoriteLabel">Add to Favorites</span>
-      </div>
-    </div>
-
-    <div class="menu-item" onclick="contextAction('pin')">
-      <div class="menu-item-left">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
-        <span id="ctxPinLabel">Pin to Top</span>
       </div>
     </div>
 
@@ -1828,31 +1757,6 @@
     </div>
   </div>
 
-  <!-- Supporter Verification Modal (Honor System) -->
-  <div id="supporterPromptModal" class="modal-overlay" onclick="closeSupporterModal()" style="display: none; z-index: 10005;">
-    <div class="modal-card" style="width: 400px; max-width: 92vw; padding: 0; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75);" onclick="event.stopPropagation()">
-      <div class="settings-header">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          <span style="font-weight: 600;">Support DualClip</span>
-        </div>
-        <button class="tb-btn close" onclick="closeSupporterModal()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div style="padding: 16px 20px 14px 20px; display: flex; flex-direction: column; gap: 8px; text-align: left;">
-        <div style="font-size: 13.5px; font-weight: 600; color: var(--text);">Thank you for checking out the tip page!</div>
-        <div style="font-size: 12px; color: var(--text-sub); line-height: 1.5;">
-          Were you able to leave a tip or support DualClip's development?
-        </div>
-      </div>
-      <div class="settings-footer" style="justify-content: flex-end; gap: 8px;">
-        <button type="button" class="btn-sm" onclick="confirmSupporterStatus(false)">Maybe Later</button>
-        <button type="button" class="btn-sm btn-primary" style="background: #eab308; border-color: #ca8a04; color: #000; font-weight: 600;" onclick="confirmSupporterStatus(true)">Yes, I supported! 💖</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Global Unclipped Info Tooltip -->
   <div id="globalInfoTooltip" class="global-info-tooltip"></div>
 
@@ -1880,15 +1784,15 @@
     <script src="js/core/namespace.js?v=32"></script>
     <script src="js/core/bridge.js?v=31"></script>
     <script src="js/core/window-drag.js?v=1"></script>
-    <script src="js/core/state.js?v=33"></script>
-    <script src="js/list/render.js?v=39"></script>
+    <script src="js/core/state.js?v=34"></script>
+    <script src="js/list/render.js?v=41"></script>
     <script src="js/list/filters-search.js?v=33"></script>
     <script src="js/list/filters-collections.js?v=30"></script>
     <script src="js/list/filters.js?v=30"></script>
-    <script src="js/list/actions.js?v=32"></script>
+    <script src="js/list/actions.js?v=33"></script>
     <script src="js/list/sidebar-layout.js?v=31"></script>
     <!-- Modular settings (split from settings.js 2564 -> 5 focused modules <513 each) -->
-    <script src="js/settings/settings-core.js?v=39"></script>
+    <script src="js/settings/settings-core.js?v=40"></script>
     <script src="js/settings/settings-appearance.js?v=37"></script>
     <script src="js/settings/settings-shortcuts.js?v=37"></script>
     <script src="js/settings/settings-storage.js?v=30"></script>
@@ -1896,13 +1800,12 @@
     <script src="js/settings/quick-view-menu.js?v=33"></script>
     <!-- Modular overlays (split from overlays.js 1795 lines -> 4 focused modules) -->
     <script src="js/overlays/tooltips-toasts.js?v=30"></script>
-    <script src="js/overlays/context-menus.js?v=30"></script>
+    <script src="js/overlays/context-menus.js?v=32"></script>
     <script src="js/overlays/preview-lightbox.js?v=38"></script>
     <script src="js/overlays/modals.js?v=37"></script>
-    <script src="js/overlays/milestones.js?v=30"></script>
     <script src="js/overlays/drop-zone.js?v=30"></script>
     <script src="js/overlays.js?v=31"></script>
     <script src="js/core/keyboard-map.js?v=30"></script>
-    <script src="js/keyboard.js?v=37"></script>
+    <script src="js/keyboard.js?v=38"></script>
 </body>
 </html>

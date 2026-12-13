@@ -241,8 +241,7 @@ document.addEventListener('keydown', (e) => {
       '.pause-for-dropdown',
       '.tag-overflow-popover',
       '.submenu.submenu-open',
-      '#dropZoneOverlay',
-      '.milestone-banner'
+      '#dropZoneOverlay'
     ];
     let closedTransient = false;
     const isTransientVisible = (el) => {
@@ -263,7 +262,6 @@ document.addEventListener('keydown', (e) => {
         else if (sel === '.submenu.submenu-open') { el.classList.remove('submenu-open'); }
         else if (sel === '.preview-image-lightbox') { if (typeof teardownImageLightbox === 'function') teardownImageLightbox(); else el.remove(); }
         else if (sel === '#dropZoneOverlay') { if (typeof hideDropZone === 'function') hideDropZone(); else el.style.display = 'none'; }
-        else if (sel === '.milestone-banner') { if (typeof dismissMilestoneBanner === 'function') dismissMilestoneBanner(); else el.style.display = 'none'; }
         closedTransient = true;
         break;
       }
@@ -285,13 +283,8 @@ document.addEventListener('keydown', (e) => {
     const isNewColOpen = document.getElementById('newCollectionModal') && document.getElementById('newCollectionModal').style.display === 'flex';
     const isMergeOpen = document.getElementById('mergeCollectionModal') && document.getElementById('mergeCollectionModal').style.display === 'flex';
     const isExportOpen = document.getElementById('exportClipsModal') && document.getElementById('exportClipsModal').style.display === 'flex';
-    const isSupporterPromptOpen = document.getElementById('supporterPromptModal') && document.getElementById('supporterPromptModal').style.display === 'flex';
     const isManageTagsOpen = document.getElementById('manageTagsModal') && document.getElementById('manageTagsModal').style.display === 'flex';
 
-    if (isSupporterPromptOpen) {
-      if (typeof closeSupporterModal === 'function') closeSupporterModal();
-      return;
-    }
     if (isMoveColOpen) {
       if (typeof closeMoveCollectionModal === 'function') closeMoveCollectionModal();
       return;
@@ -423,13 +416,6 @@ document.addEventListener('keydown', (e) => {
     if (typeof syncLivePreview === 'function') syncLivePreview();
     // Selection-only change: patch the visible rows instead of rebuilding the window.
     syncSelectionDom();
-  } else if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B') && !e.shiftKey && !isInputActive && !isModalOrSettingsOpen) {
-    // Ctrl + B: Toggle Pin to Top (Sticky Zone)
-    e.preventDefault();
-    if (e.repeat) return;
-    if (typeof toggleClipProperty === 'function') {
-      toggleClipProperty('pin', selectedIndex, { anchorIndex: selectedIndex });
-    }
   } else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S') && !e.shiftKey && !isInputActive && !isModalOrSettingsOpen) {
     // Ctrl + S: Toggle Favorite (⭐)
     e.preventDefault();
@@ -1347,8 +1333,6 @@ window.addEventListener('pywebviewready', () => {
       window.pywebview.api.get_pinned().then(res => {
         if (res && typeof res.pinned === 'boolean') {
           window.isWindowPinned = res.pinned;
-          const pinBtnSearch = document.getElementById('pinWindowBtnSearch');
-          if (pinBtnSearch) pinBtnSearch.classList.toggle('active', res.pinned);
         }
       }).catch(() => {});
     }

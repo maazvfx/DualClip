@@ -777,7 +777,6 @@ function openSettingsView() {
   }
   try { if (typeof refreshStorageStats === 'function') refreshStorageStats(); } catch(e){}
   try { if (typeof loadUsageStats === 'function') loadUsageStats(); } catch(e){}
-  try { if (typeof syncSupporterBadge === 'function') syncSupporterBadge(); } catch(e){}
   // Settings opens at user's adjusted/reset size, independent of History.
   // Direct native call — deliberately NOT persisted as the user preset.
   // Saved sizes smaller than the default are ignored so the pane never opens too short to show its first section.
