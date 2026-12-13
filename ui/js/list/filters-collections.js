@@ -1634,9 +1634,11 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     // single one-way row is enough and it never hides below the long list.
     let pinned = false;
     try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
+    // The row says what it does; a plain arrow marks the action instead of
+    // spelling out the target pixel size.
     let html = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
       + '<span class="compact-menu-label">Switch to Standard</span>'
-      + '<span class="compact-menu-count">780\u00d7580</span>'
+      + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
       + '</button>'
       + `<button type="button" class="compact-menu-item${pinned ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${pinned}" data-toggle="pin">`
       + '<span class="compact-menu-label">Pin window</span>'

@@ -148,6 +148,17 @@
     .compact-menu-switch .compact-menu-label {
       font-weight: 500;
     }
+    .compact-menu-go {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      color: var(--text-muted, var(--text-sub));
+      transition: color 120ms ease;
+    }
+    .compact-menu-switch:hover .compact-menu-go {
+      color: var(--text);
+    }
     .compact-menu-header {
       display: flex;
       align-items: center;
