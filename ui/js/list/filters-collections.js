@@ -1493,37 +1493,78 @@ window.executeMergeCollection = executeMergeCollection;
 window.invalidateBackendColCounts = invalidateBackendColCounts;
 window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
-// Smooth horizontal wheel scrolling for #collectionsScrollArea
+// Smooth horizontal wheel scrolling for #collectionsScrollArea.
+// Vertical and horizontal wheel input both drive one eased glide toward a
+// clamped target, so rapid wheel ticks blend into a single 60fps motion
+// instead of jumping pill-lengths at a time.
 (function initCollectionsSmoothScroll() {
+  // Per-frame approach factor: higher = snappier, lower = floatier.
+  const EASE = 0.22;
+  // Snap distance that ends the loop so a glide never strands sub-pixel short.
+  const STOP_PX = 0.4;
+
+  function wheelDeltaInPixels(e, scroller) {
+    let unit = 1;
+    if (e.deltaMode === 1) unit = 16;                              // lines -> px
+    else if (e.deltaMode === 2) unit = scroller.clientWidth || 1;   // pages -> px
+    const dx = e.deltaX * unit;
+    const dy = e.deltaY * unit;
+    // Trackpads send both at once; the larger one carries the intent, so a
+    // sideways swipe and a plain wheel tick move the same axis.
+    if (dx && dy) return Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+    return dx || dy;
+  }
+
   function attach() {
     const scroller = document.getElementById('collectionsScrollArea');
     if (!scroller || scroller.__dcSmoothWheelAttached) return;
     scroller.__dcSmoothWheelAttached = true;
 
-    let targetLeft = scroller.scrollLeft;
+    let targetLeft = Math.round(scroller.scrollLeft);
     let rafId = 0;
+
+    const maxScroll = () => Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    const clampLeft = (value) => Math.round(Math.max(0, Math.min(maxScroll(), value)));
 
     function step() {
       const diff = targetLeft - scroller.scrollLeft;
-      if (Math.abs(diff) < 0.5) {
+      if (Math.abs(diff) <= STOP_PX) {
         scroller.scrollLeft = targetLeft;
         rafId = 0;
         return;
       }
-      scroller.scrollLeft += diff * 0.24;
+      // At least one pixel per frame: this engine floors fractional scrollLeft
+      // on write, so a plain eased step stalled a few pixels from the target.
+      const stepPx = diff * EASE;
+      scroller.scrollLeft += Math.abs(stepPx) < 1 ? Math.sign(diff) : stepPx;
       rafId = requestAnimationFrame(step);
     }
 
     scroller.addEventListener('wheel', (e) => {
-      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
-      if (maxScroll <= 0) return;
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      // Never hijack the wheel when there is nothing to scroll.
+      if (maxScroll() <= 0) return;
+      const delta = wheelDeltaInPixels(e, scroller);
       if (!delta) return;
       e.preventDefault();
-      if (!rafId) targetLeft = scroller.scrollLeft;
-      targetLeft = Math.max(0, Math.min(maxScroll, targetLeft + delta * 0.9));
+      // Fresh gesture: anchor to wherever the bar actually sits right now.
+      if (!rafId) targetLeft = Math.round(scroller.scrollLeft);
+      // Whole pixels only: a fractional target can never be reached exactly.
+      targetLeft = clampLeft(targetLeft + delta);
       if (!rafId) rafId = requestAnimationFrame(step);
     }, { passive: false });
+
+    // A manual drag/touch scroll wins over a glide still in flight.
+    scroller.addEventListener('pointerdown', () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      targetLeft = Math.round(scroller.scrollLeft);
+    }, { passive: true });
+
+    // Follow scrolls we did not drive (drag, touch, keyboard) so the next
+    // wheel tick starts from the real position instead of a stale target.
+    scroller.addEventListener('scroll', () => {
+      if (!rafId) targetLeft = Math.round(scroller.scrollLeft);
+    }, { passive: true });
   }
 
   if (document.readyState === 'loading') {

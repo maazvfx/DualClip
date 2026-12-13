@@ -651,15 +651,10 @@ function toggleCollectionsBar() {
 }
 window.toggleCollectionsBar = toggleCollectionsBar;
 
-const scrollContainer = document.getElementById('collectionsScrollArea');
-if (scrollContainer) {
-  scrollContainer.addEventListener('wheel', (e) => {
-    if (e.deltaY !== 0) {
-      e.preventDefault();
-      scrollContainer.scrollLeft += e.deltaY;
-    }
-  }, { passive: false });
-}
+// Horizontal wheel scrolling for the collections bar lives in
+// filters-collections.js (initCollectionsSmoothScroll). No plain jump-scroll
+// handler here: two listeners on the same element fought over scrollLeft and
+// made every wheel tick stutter.
 
 function changeAppSourceDisplay(val, notify = true, force = false) {
   if (window._appSourceLocked && !force && val !== 'icon_only') {
