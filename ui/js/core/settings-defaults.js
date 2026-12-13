@@ -9,8 +9,6 @@ const SETTING_DEFAULTS = Object.freeze({
   // Search & Filters
   dualclip_autofocus_search: { def: false, type: 'bool' },
   dualclip_fuzzy_search: { def: false, type: 'bool' },
-  dualclip_recent_search_enabled: { def: true, type: 'bool' },
-  dualclip_recent_searches: { def: '[]', type: 'string' },
   dualclip_recent_tags: { def: '[]', type: 'string' },
 
   // Appearance, Theme & Styling

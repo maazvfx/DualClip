@@ -428,6 +428,12 @@ function refreshFilterTagsOptions() {
   const section = document.getElementById('filterTagsSection');
   const sel = document.getElementById('filterTagSelect');
   if (!section || !sel) return;
+  // Tags off: skip the per-clip tag scan entirely; the CSS hides the section.
+  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('tags')) {
+    sel.innerHTML = '<option value="all">All Tags</option>';
+    sel.value = 'all';
+    return;
+  }
 
   const stats = (typeof getTagStats === 'function') ? getTagStats() : [];
   if (stats.length === 0) {

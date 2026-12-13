@@ -469,6 +469,9 @@ function handleAutoSortRuleKeydown(e) {
 
 
 function findAutoSortRule(srcApp, text, title) {
+  // Same gate as syncAutoSortRulesToBackend: while Auto-Sort is off, local
+  // matching is skipped too, not just the backend copy.
+  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('autosort')) return null;
   if (!Array.isArray(autoSortRules) || autoSortRules.length === 0) return null;
 
   // 1. Priority 1: URL / domain rules on copied text

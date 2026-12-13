@@ -239,15 +239,6 @@
     body.density-dense #btnFilters {
       display: none !important;
     }
-    /* Recent searches: no room for the panel in the small window, and the button
-       disappears entirely when the user turns the feature off. */
-    html[data-layout-preset="compact"] #btnRecentSearches,
-    .layout-compact #btnRecentSearches,
-    body.density-dense #btnRecentSearches,
-    html[data-recent-search="off"] #btnRecentSearches,
-    html[data-recent-search="off"] #recentSearchesDropdown {
-      display: none !important;
-    }
     html[data-layout-preset="compact"] #btnViewModeToggleSearch,
     .layout-compact #btnViewModeToggleSearch,
     body.density-dense #btnViewModeToggleSearch {
@@ -307,6 +298,19 @@
       align-items: center;
       gap: 4px;
       position: relative;
+    }
+    /* Standard mode: burger sits on the right, opposite the search-row Filter
+       icon. #titlebarMain is full-width, so pushing the actions to the end of
+       the row (and anchoring the dropdown right) is enough. Compact hides the
+       titlebar, so there the search-row burger is untouched. */
+    html[data-layout-preset="standard"] #titlebarMain .titlebar-actions,
+    .layout-standard #titlebarMain .titlebar-actions {
+      margin-left: auto;
+    }
+    html[data-layout-preset="standard"] .header-menu-dropdown,
+    .layout-standard .header-menu-dropdown {
+      left: auto;
+      right: 0;
     }
     /* Header burger menu: shell only until it gets items. */
     .header-menu-dropdown {

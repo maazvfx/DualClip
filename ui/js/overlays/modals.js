@@ -454,6 +454,7 @@ function openNewCollectionFromMoveModal() {
 let currentRenameClip = null;
 
 function openRenameModal(clip) {
+  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('nicknames')) return;
   currentRenameClip = clip || null;
   if (!currentRenameClip && typeof selectedIndex !== 'undefined' && selectedIndex >= 0 && selectedIndex < clips.length) {
     currentRenameClip = clips[selectedIndex];
@@ -843,6 +844,7 @@ function acceptTagSuggestion(idx) {
 }
 
 function openNicknameModal(clip) {
+  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('tags')) return;
   const hasMulti = typeof selectedIndices !== 'undefined' && selectedIndices.size > 1;
   const isMulti = hasMulti && (!clip || Array.from(selectedIndices).some(i => clips[i] && clips[i].id === clip.id));
 
