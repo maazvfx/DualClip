@@ -75,10 +75,10 @@
     #btnViewModeToggleSearch {
       display: none;
     }
-    /* Compact-only static menu glyph. It takes the magnifier's place at the
-       left of the row (that icon is hidden below), drawn from the same stroke
-       weight so the two never look mismatched. Decorative: no hit area, so a
-       press still drags the window like the rest of the row. */
+    /* Compact-only static menu glyph, parked at the right end of the row after
+       the button cluster, with the same stroke weight as the real icons so it
+       never looks mismatched. Decorative: no hit area, so a press still drags
+       the window like the rest of the row. */
     .search-burger {
       display: none;
       width: 14px;
