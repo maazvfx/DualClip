@@ -2033,41 +2033,6 @@ public partial class MainForm
                     SendRpcResponse(rpcId, new { ok = false });
                     break;
 
-                case "show_native_menu":
-                    {
-                        double x = 0, y = 0;
-                        var items = new List<DarkPopupMenu.MenuItemSpec>();
-                        if (args.ValueKind == JsonValueKind.Array)
-                        {
-                            if (args.GetArrayLength() > 0 && args[0].ValueKind == JsonValueKind.Number) x = args[0].GetDouble();
-                            if (args.GetArrayLength() > 1 && args[1].ValueKind == JsonValueKind.Number) y = args[1].GetDouble();
-                            if (args.GetArrayLength() > 2 && args[2].ValueKind == JsonValueKind.Array)
-                            {
-                                foreach (var elem in args[2].EnumerateArray())
-                                {
-                                    items.Add(new DarkPopupMenu.MenuItemSpec
-                                    {
-                                        Id = elem.TryGetProperty("id", out var pId) && pId.ValueKind == JsonValueKind.String ? (pId.GetString() ?? "") : "",
-                                        Label = elem.TryGetProperty("label", out var pLbl) && pLbl.ValueKind == JsonValueKind.String ? (pLbl.GetString() ?? "") : "",
-                                        Badge = elem.TryGetProperty("badge", out var pBdg) && pBdg.ValueKind == JsonValueKind.String ? (pBdg.GetString() ?? "") : "",
-                                        Active = elem.TryGetProperty("active", out var pAct) && pAct.ValueKind == JsonValueKind.True,
-                                        IsSeparator = elem.TryGetProperty("separator", out var pSep) && pSep.ValueKind == JsonValueKind.True,
-                                        IsHeader = elem.TryGetProperty("header", out var pHdr) && pHdr.ValueKind == JsonValueKind.True,
-                                        IsSwitch = elem.TryGetProperty("switch", out var pSw) && pSw.ValueKind == JsonValueKind.True
-                                    });
-                                }
-                            }
-                        }
-                        double scale = DeviceDpi / 96.0;
-                        var clientPt = new Point((int)Math.Round(x * scale), (int)Math.Round(y * scale));
-                        var screenPt = _webView != null ? _webView.PointToScreen(clientPt) : PointToScreen(clientPt);
-                        DarkPopupMenu.Show(_webView ?? (Control)this, screenPt, items, selectedId =>
-                        {
-                            SendRpcResponse(rpcId, new { ok = true, id = selectedId });
-                        });
-                        break;
-                    }
-
                 case "ui_ready":
                     FlushPendingEventsToJs();
                     var curSettings = AppSettings.Load();

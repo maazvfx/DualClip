@@ -1580,7 +1580,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 // the filter button, so this short list is the only way to switch views.
 (function initCompactMenu() {
   const btn = document.getElementById('compactMenuBtn');
-  const legacyBtn = document.getElementById('legacyMenuBtn');
   const menu = document.getElementById('compactMenuDropdown');
   if (!btn || !menu || btn.__dcCompactMenuBound) return;
   btn.__dcCompactMenuBound = true;
@@ -1722,96 +1721,13 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     menu.classList.remove('open');
     btn.classList.remove('active');
     btn.setAttribute('aria-expanded', 'false');
-    if (legacyBtn) {
-      legacyBtn.classList.remove('active');
-      legacyBtn.setAttribute('aria-expanded', 'false');
-    }
-  }
-
-  function openNativeMenu() {
-    const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
-    let pinned = false;
-    try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
-    const countOf = (id) => {
-      try { return (typeof getCollectionClipCount === 'function') ? String(getCollectionClipCount(id)) : '0'; } catch (e) { return '0'; }
-    };
-    let items;
-    if (!isCompactMode()) {
-      items = [
-        { id: 'size:compact', label: 'Switch to Compact', switch: true },
-        { separator: true },
-        { id: 'toggle:pin', label: 'Always on Top', badge: pinned ? 'On' : 'Off', active: pinned },
-        { separator: true },
-        { id: 'toggle:sidebar', label: 'Sidebar View', badge: sidebarOn() ? 'On' : 'Off', active: sidebarOn() },
-        { id: 'toggle:preview', label: 'Preview Sidebar', badge: previewOn() ? 'On' : 'Off', active: previewOn() },
-        { separator: true },
-        { id: 'action:refresh', label: 'Refresh' },
-        { id: 'action:settings', label: 'Settings' }
-      ];
-    } else {
-      items = [
-        { id: 'size:standard', label: 'Switch to Standard', switch: true },
-        { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
-        { id: 'action:refresh', label: 'Refresh' },
-        { id: 'action:settings', label: 'Settings' },
-        { separator: true },
-        { header: true, label: 'Views' },
-        { id: 'col:all', label: 'All Clips', badge: countOf('all'), active: cur === 'all' },
-        { id: 'col:pins', label: 'Favorites', badge: countOf('pins'), active: cur === 'pins' || cur === 'favorites' }
-      ];
-      const cols = (Array.isArray(customCollections) ? customCollections : [])
-        .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
-      if (cols.length) {
-        items.push({ header: true, label: 'Collections' });
-        cols.forEach(c => {
-          items.push({ id: 'col:' + c.id, label: c.name || c.id, badge: countOf(c.id), active: cur === c.id });
-        });
-      }
-    }
-    const rect = btn.getBoundingClientRect();
-    btn.classList.add('active');
-    btn.setAttribute('aria-expanded', 'true');
-    callHost('show_native_menu', [rect.right, rect.bottom + 4, items]).then((res) => {
-      btn.classList.remove('active');
-      btn.setAttribute('aria-expanded', 'false');
-      const id = res && res.id;
-      if (!id) return;
-      if (id.startsWith('size:')) {
-        if (typeof applyViewMode === 'function') applyViewMode(id.slice(5));
-      } else if (id === 'toggle:pin') {
-        if (typeof toggleWindowPin === 'function') toggleWindowPin();
-      } else if (id === 'toggle:sidebar') {
-        if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
-      } else if (id === 'toggle:preview') {
-        if (typeof toggleLivePreview === 'function') toggleLivePreview();
-      } else if (id === 'action:refresh') {
-        window.location.reload();
-      } else if (id === 'action:settings') {
-        if (typeof openSettingsView === 'function') openSettingsView();
-      } else if (id.startsWith('col:')) {
-        if (typeof selectCollection === 'function') selectCollection(id.slice(4));
-      }
-    }).catch(() => {
-      btn.classList.remove('active');
-      btn.setAttribute('aria-expanded', 'false');
-    });
-  }
-
-  function openHtmlMenu(triggerBtn) {
-    renderMenu();
-    menu.classList.add('open');
-    if (triggerBtn) {
-      triggerBtn.classList.add('active');
-      triggerBtn.setAttribute('aria-expanded', 'true');
-    }
   }
 
   function openMenu() {
-    if (window.chrome && window.chrome.webview && typeof callHost === 'function') {
-      openNativeMenu();
-      return;
-    }
-    openHtmlMenu(btn);
+    renderMenu();
+    menu.classList.add('open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
   }
 
   function toggleMenu(e) {
@@ -1820,14 +1736,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   }
 
   btn.addEventListener('click', toggleMenu);
-
-  if (legacyBtn) {
-    legacyBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (isOpen()) closeMenu(); else openHtmlMenu(legacyBtn);
-    });
-  }
 
   menu.addEventListener('click', (e) => {
     // Section headers fold their own list away; keep the menu open meanwhile.
@@ -1902,7 +1810,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
   document.addEventListener('click', (e) => {
     if (!isOpen()) return;
-    if (e.target.closest('#compactMenuBtn, #legacyMenuBtn, #compactMenuDropdown')) return;
+    if (e.target.closest('#compactMenuBtn, #compactMenuDropdown')) return;
     closeMenu();
   });
 

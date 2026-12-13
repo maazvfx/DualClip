@@ -316,48 +316,7 @@ window.closeContextMenu = closeContextMenu;
     btn.setAttribute('aria-expanded', 'false');
   }
 
-  function openNativeMenu() {
-    const toCompact = !isCompactMode();
-    const items = [
-      { id: 'switch:' + (toCompact ? 'compact' : 'standard'), label: 'Switch to ' + (toCompact ? 'Compact' : 'Standard') },
-      { separator: true },
-      { id: 'toggle:pinned', label: 'Always on Top', badge: pinnedOn() ? 'On' : 'Off', active: pinnedOn() },
-      { separator: true },
-      { id: 'toggle:sidebar', label: 'Sidebar View', badge: sidebarOn() ? 'On' : 'Off', active: sidebarOn() },
-      { id: 'toggle:preview', label: 'Preview Sidebar', badge: previewOn() ? 'On' : 'Off', active: previewOn() },
-      { separator: true },
-      { id: 'action:refresh', label: 'Refresh' }
-    ];
-    const rect = btn.getBoundingClientRect();
-    btn.classList.add('active');
-    btn.setAttribute('aria-expanded', 'true');
-    callHost('show_native_menu', [rect.left, rect.bottom + 4, items]).then((res) => {
-      btn.classList.remove('active');
-      btn.setAttribute('aria-expanded', 'false');
-      const id = res && res.id;
-      if (!id) return;
-      if (id.startsWith('switch:')) {
-        if (typeof applyViewMode === 'function') applyViewMode(id.slice(7));
-      } else if (id === 'toggle:pinned') {
-        if (typeof toggleWindowPin === 'function') toggleWindowPin();
-      } else if (id === 'toggle:sidebar') {
-        if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
-      } else if (id === 'toggle:preview') {
-        if (typeof toggleLivePreview === 'function') toggleLivePreview();
-      } else if (id === 'action:refresh') {
-        window.location.reload();
-      }
-    }).catch(() => {
-      btn.classList.remove('active');
-      btn.setAttribute('aria-expanded', 'false');
-    });
-  }
-
   function openMenu() {
-    if (window.chrome && window.chrome.webview && typeof callHost === 'function') {
-      openNativeMenu();
-      return;
-    }
     renderMenu();
     menu.classList.add('open');
     btn.classList.add('active');
