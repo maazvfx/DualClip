@@ -1577,6 +1577,90 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   }
 })();
 
+// Compact burger menu. The 300px window hides the sidebar and has no room for
+// the filter button, so this short list is the only way to switch views.
+(function initCompactMenu() {
+  const btn = document.getElementById('compactMenuBtn');
+  const menu = document.getElementById('compactMenuDropdown');
+  if (!btn || !menu || btn.__dcCompactMenuBound) return;
+  btn.__dcCompactMenuBound = true;
+
+  const esc = (v) => (typeof escapeHtml === 'function' ? escapeHtml(String(v)) : String(v));
+  const RESERVED = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+
+  function itemHtml(id, label, active) {
+    let count = 0;
+    try { if (typeof getCollectionClipCount === 'function') count = getCollectionClipCount(id); } catch (e) {}
+    return `<button type="button" class="compact-menu-item${active ? ' active' : ''}" role="menuitem" data-col="${esc(id)}">`
+      + `<span class="compact-menu-label">${esc(label)}</span>`
+      + `<span class="compact-menu-count">${esc(count)}</span>`
+      + `</button>`;
+  }
+
+  // Rebuilt on every open so counts and freshly made collections are current.
+  function renderMenu() {
+    const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
+    let html = '<div class="compact-menu-header">Views</div>';
+    html += itemHtml('all', 'All Clips', cur === 'all');
+    html += itemHtml('pins', 'Favorites', cur === 'pins' || cur === 'favorites');
+
+    const cols = (Array.isArray(customCollections) ? customCollections : [])
+      .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
+    if (cols.length) {
+      html += '<div class="compact-menu-header">Collections</div>';
+      cols.forEach(c => { html += itemHtml(c.id, c.name || c.id, cur === c.id); });
+    }
+    menu.innerHTML = html;
+  }
+
+  function isOpen() { return menu.classList.contains('open'); }
+
+  function closeMenu() {
+    menu.classList.remove('open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openMenu() {
+    renderMenu();
+    menu.classList.add('open');
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+
+  function toggleMenu(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (isOpen()) closeMenu(); else openMenu();
+  }
+
+  btn.addEventListener('click', toggleMenu);
+
+  menu.addEventListener('click', (e) => {
+    const row = e.target.closest('.compact-menu-item');
+    if (!row) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const col = row.getAttribute('data-col');
+    closeMenu();
+    if (col && typeof selectCollection === 'function') selectCollection(col);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!isOpen()) return;
+    if (e.target.closest('#compactMenuBtn, #compactMenuDropdown')) return;
+    closeMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !isOpen()) return;
+    closeMenu();
+    try { btn.focus(); } catch (_) {}
+  });
+
+  window.toggleCompactMenu = toggleMenu;
+  window.closeCompactMenu = closeMenu;
+})();
+
 window.DC = window.DC || {};
 window.DC.filtersCollections = {
   promptRenameCollection,

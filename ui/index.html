@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DualClip - Smart Clipboard Manager</title>
   <link rel="stylesheet" href="css/base-variables.css?v=61">
-  <link rel="stylesheet" href="css/layout-chrome.css?v=66">
+  <link rel="stylesheet" href="css/layout-chrome.css?v=67">
   <link rel="stylesheet" href="css/clip-list.css?v=65">
   <link rel="stylesheet" href="css/collections-bar.css?v=65">
   <link rel="stylesheet" href="css/settings.css?v=61">
@@ -228,12 +228,15 @@
           </button>
         </div>
 
-        <!-- Compact-only static menu glyph: decorative, no click target. -->
-        <svg class="search-burger" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
+        <!-- Compact-only menu button: views + collections list (see filters-collections.js). -->
+        <button id="compactMenuBtn" class="search-burger-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Views and collections" title="Views and collections">
+          <svg class="search-burger" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div id="compactMenuDropdown" class="compact-menu-dropdown" role="menu"></div>
 
         <div id="recentSearchesDropdown" class="recent-searches-dropdown" style="display: none;"></div>
       </div>

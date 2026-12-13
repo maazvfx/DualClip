@@ -75,22 +75,116 @@
     #btnViewModeToggleSearch {
       display: none;
     }
-    /* Compact-only static menu glyph, parked at the right end of the row after
-       the button cluster, with the same stroke weight as the real icons so it
-       never looks mismatched. Decorative: no hit area, so a press still drags
-       the window like the rest of the row. */
-    .search-burger {
+    /* Compact-only menu button, parked at the right end of the row after the
+       button cluster. Compact hides the sidebar and has no room for a filter
+       button, so this is the one place to reach views and collections. */
+    .search-burger-btn {
       display: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: var(--tag-radius, 4px);
+      color: var(--text-muted, var(--text-sub));
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+    }
+    .search-burger-btn:hover,
+    .search-burger-btn.active {
+      background: var(--row-hover);
+      color: var(--text);
+    }
+    .search-burger {
+      display: block;
       width: 14px;
       height: 14px;
-      color: var(--text-muted, var(--text-sub));
-      flex-shrink: 0;
+      stroke: currentColor;
       pointer-events: none;
     }
-    /* Compact only: Standard keeps the magnifier, so it needs no second glyph. */
-    html[data-layout-preset="compact"] .search-burger,
-    .layout-compact .search-burger {
+    /* Compact only: Standard keeps the magnifier and the sidebar. */
+    html[data-layout-preset="compact"] .search-burger-btn,
+    .layout-compact .search-burger-btn {
+      display: inline-flex;
+    }
+    /* Dropdown: same shell as the recent-searches panel, narrower for 300px. */
+    .compact-menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 6px;
+      left: auto;
+      width: 200px;
+      max-width: calc(100vw - 20px);
+      max-height: 210px;
+      background: var(--card-bg, #1e222a);
+      border: 1px solid var(--border, #2a303c);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--menu-border, var(--border, #2a303c));
+      z-index: 1200;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 3px 0;
+      animation: popoverFadeIn 0.1s ease-out;
+    }
+    .compact-menu-dropdown.open {
       display: block;
+    }
+    /* Switching to Standard must not leave the panel floating: the sidebar
+       and the magnifier come back there. */
+    html[data-layout-preset="standard"] .compact-menu-dropdown.open,
+    .layout-standard .compact-menu-dropdown.open {
+      display: none;
+    }
+    .compact-menu-header {
+      padding: 4px 10px 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+      margin-bottom: 2px;
+    }
+    .compact-menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 4px 10px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .compact-menu-item:hover {
+      background: var(--bg-hover, rgba(255, 255, 255, 0.07));
+    }
+    .compact-menu-item.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .compact-menu-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .compact-menu-count {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      color: var(--text-muted, var(--text-sub));
+    }
+    .compact-menu-item.active .compact-menu-count {
+      color: var(--accent);
     }
     /* In compact mode: hide search magnifier icon, hide filter button, show search viewmode & pin buttons */
     html[data-layout-preset="compact"] .search-wrapper .search-icon,
