@@ -14,10 +14,6 @@
       displayName = 'Favorites';
       targetCol = 'all';
       isFavorite = true;
-    } else if (colId === 'most_used') {
-      displayName = 'All Clips';
-      targetCol = 'all';
-      isFavorite = false;
     } else if (colId !== 'all') {
       targetCol = colId;
       displayName = colId;

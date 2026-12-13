@@ -11,7 +11,7 @@ function formatSidebarBadgeCount(count) {
  * section collapsibles, count visibility toggling, and hierarchical nested collections.
  */
 
-const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
 
 function getSidebarLayoutSetting() {
   if (typeof getSetting === 'function') {
@@ -594,9 +594,6 @@ function updateSidebarCounts() {
   const favEl = document.getElementById('sideBadge_pins');
   if (favEl) favEl.textContent = formatSidebarBadgeCount(getCollectionClipCount('pins'));
 
-  const muEl = document.getElementById('sideBadge_most_used');
-  if (muEl) muEl.textContent = formatSidebarBadgeCount(getCollectionClipCount('most_used'));
-
   if (typeof customCollections !== 'undefined' && Array.isArray(customCollections)) {
     customCollections.forEach(c => {
       if (!c || !c.id || SYSTEM_RESERVED_IDS.has(String(c.id).toLowerCase())) return;
@@ -619,7 +616,6 @@ function renderSidebarNav() {
 
   const allCount = typeof getCollectionClipCount === 'function' ? getCollectionClipCount('all') : 0;
   const favCount = typeof getCollectionClipCount === 'function' ? getCollectionClipCount('pins') : 0;
-  const mostUsedCount = typeof getCollectionClipCount === 'function' ? getCollectionClipCount('most_used') : 0;
 
   const viewsCollapsed = isSidebarSectionCollapsed('views');
   const colsCollapsed = isSidebarSectionCollapsed('collections');
@@ -649,14 +645,6 @@ function renderSidebarNav() {
           <span>Favorites</span>
         </div>
         <span class="sidebar-nav-badge" id="sideBadge_pins">${formatSidebarBadgeCount(favCount)}</span>
-      </div>
-
-      <div class="sidebar-nav-item ${curCol === 'most_used' ? 'active' : ''}" role="button" tabindex="0" onclick="selectCollection('most_used');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCollection('most_used');}">
-        <div class="sidebar-nav-item-left">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-          <span>Most Used</span>
-        </div>
-        <span class="sidebar-nav-badge" id="sideBadge_most_used">${formatSidebarBadgeCount(mostUsedCount)}</span>
       </div>
     </div>
 

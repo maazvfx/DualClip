@@ -335,7 +335,7 @@ function loadClipsFromBackend(query = null) {
         const knownCols = new Set(customCollections.map(c => c && c.id));
         let addedNewCol = false;
         allClips.forEach(c => {
-          if (c && c.collection && c.collection !== 'all' && c.collection !== 'pins' && c.collection !== 'most_used' && c.collection !== 'favorites' && !knownCols.has(c.collection)) {
+          if (c && c.collection && c.collection !== 'all' && c.collection !== 'pins' && c.collection !== 'favorites' && !knownCols.has(c.collection)) {
             customCollections.push({ id: c.collection, name: c.collection });
             knownCols.add(c.collection);
             addedNewCol = true;

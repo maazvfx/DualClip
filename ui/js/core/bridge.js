@@ -224,7 +224,6 @@
         let list = s.clips.slice();
         if (col === 'favorites') list = list.filter(c => c.favorite);
         else if (col === 'pins') list = list.filter(c => c.pinned);
-        else if (col === 'most_used') list = list.filter(c => (c.use_count || 0) > 0).sort((a, b) => (b.use_count || 0) - (a.use_count || 0));
         else if (col && col !== 'all') list = list.filter(c => c.collection === col);
         if (fType === 'links') list = list.filter(c => /^https?:\/\//i.test(c.text_content || ''));
         else if (fType === 'images') list = list.filter(c => c.is_image);
@@ -241,7 +240,7 @@
           );
         }
         if (sort === 'most_used') list.sort((a, b) => (b.use_count || 0) - (a.use_count || 0));
-        else if (col !== 'most_used') list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.sort_rank || 0) - (a.sort_rank || 0));
+        else list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.sort_rank || 0) - (a.sort_rank || 0));
         const sliced = list.slice(offset || 0, (offset || 0) + (limit || 100));
         return { ok: true, clips: sliced, total: list.length, gen: 1 };
       }

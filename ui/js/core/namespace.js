@@ -234,13 +234,13 @@ var currentZoomLevel = 1.0;
 
 
 // Collections — 100% clean slate for fresh installs: zero third-party presets.
-// Bottom bar shows static pills (All Items / Favorites / Most Used, in index.html)
+// Bottom bar shows static pills (All Items / Favorites, in index.html)
 // plus dynamic pills from customCollections. No built-in dynamic pills.
 var customCollections = [];
 const PROTOTYPE_COLLECTIONS = [];
 // Retired demo pills from the old seed — stripped from existing installs on load.
 const RETIRED_DEMO_COLLECTION_IDS = ['code', 'links', 'notes', 'terminal', 'images', 'snippets', 'work', 'personal', 'dev', 'web', 'screenshots'];
-const RESERVED_COLLECTION_IDS = ['all', 'pins', 'most_used'];
+const RESERVED_COLLECTION_IDS = ['all', 'pins'];
 try {
   const savedColls = localStorage.getItem('dualclip_custom_collections');
   let tombstones = new Set();
@@ -249,7 +249,7 @@ try {
     if (Array.isArray(rawTomb)) tombstones = new Set(rawTomb);
   } catch (_) {}
 
-  const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+  const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
   if (savedColls) {
     customCollections = JSON.parse(savedColls);
     customCollections = customCollections.filter(c => c && !RETIRED_DEMO_COLLECTION_IDS.includes(c.id) && !tombstones.has(c.id) && !SYSTEM_RESERVED_IDS.has(String(c.id).toLowerCase()));
@@ -282,7 +282,7 @@ function rehydrateCollectionsFromBackend(attempt, force) {
       if (Array.isArray(rawTomb)) tombstones = new Set(rawTomb);
     } catch (_) {}
 
-    const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+    const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
     api.get_collections().then(res => {
       try {
         if (res && res.ok && Array.isArray(res.collections)) {
@@ -397,7 +397,7 @@ function rehydrateCollectionsFromBackend(attempt, force) {
       // instead of showing an empty list with no active row.
       try {
         const cur = (typeof currentCollection !== 'undefined') ? currentCollection : 'all';
-        const known = cur === 'all' || cur === 'pins' || cur === 'most_used'
+        const known = cur === 'all' || cur === 'pins'
           || (Array.isArray(customCollections) && customCollections.some(c => c && c.id === cur));
         if (!known && typeof selectCollection === 'function') {
           try { selectCollection('all'); } catch (_) {}

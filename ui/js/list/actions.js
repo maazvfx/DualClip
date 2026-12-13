@@ -860,7 +860,7 @@ async function showClearModal(title, message, confirmText, defaultDeletePinned =
     list.innerHTML = '';
     const available = [];
     const seen = new Set();
-    const SYSTEM_RESERVED = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+    const SYSTEM_RESERVED = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
     const retired = new Set(['work', 'personal', 'code', 'templates']);
     if (Array.isArray(customCollections)) {
       customCollections.forEach(c => {
@@ -985,7 +985,7 @@ function executeClearHistory() {
     if (cid) knownColIds.add(cid);
   });
   if (Array.isArray(allClips)) {
-    allClips.forEach(c => { if (c && c.collection && c.collection !== 'all' && c.collection !== 'pins' && c.collection !== 'most_used') knownColIds.add(c.collection); });
+    allClips.forEach(c => { if (c && c.collection && c.collection !== 'all' && c.collection !== 'pins') knownColIds.add(c.collection); });
   }
   knownColIds.forEach(id => {
     if (!deleteColIds.includes(id)) {
@@ -1005,7 +1005,7 @@ function executeClearHistory() {
 const shouldKeep = (c) => {
     if (!c) return false;
     // 1. Custom collections
-    if (c.collection && c.collection !== 'all' && c.collection !== 'pins' && c.collection !== 'most_used') {
+    if (c.collection && c.collection !== 'all' && c.collection !== 'pins') {
       if (deleteColIds.includes(c.collection)) {
         if (!keepStarred && c.favorite) return false;
         if (includePinned && c.pinned) return false;

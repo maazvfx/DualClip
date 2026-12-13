@@ -848,18 +848,12 @@ function applyFilters() {
   const filtered = allClips.filter(c => {
     // Collection scope always applies — even while searching (prevents global leak when pill says Favorites/Work)
     if ((currentCollection === 'pins' || currentCollection === 'favorites') && !c.favorite) return false;
-    if (currentCollection === 'most_used') {
-      // Must mirror the backend predicate exactly (use_count >= 1), otherwise
-      // offset-based pagination desynchronises between the two layers.
-      const usage = typeof c.use_count === 'number' ? c.use_count : (parseInt(c.use_count, 10) || 0);
-      if (usage < 1) return false;
-    }
     if (currentCollection === 'all') {
       // Rule: searching on All Clips is always database-wide, even when the
       // mirror-in-All browsing preference is off. Browsing keeps the preference.
       if (!mirrorInAll && !q && c.collection && c.collection !== 'all') return false;
     }
-    if (currentCollection !== 'all' && currentCollection !== 'pins' && currentCollection !== 'favorites' && currentCollection !== 'most_used' && (c.collection || '').toLowerCase() !== currentCollection.toLowerCase()) return false;
+    if (currentCollection !== 'all' && currentCollection !== 'pins' && currentCollection !== 'favorites' && (c.collection || '').toLowerCase() !== currentCollection.toLowerCase()) return false;
 
     const tag = c.is_image ? 'IMAGE' : getFormatTag(c.text_content || c.preview || '');
     if (activeFilterType !== 'all' && activeFilterType.toUpperCase() !== tag) return false;
@@ -967,19 +961,6 @@ function applyFilters() {
 }
 
 function sortClipsForBrowsing() {
-  if (currentCollection === 'most_used') {
-    clips.sort((a, b) => {
-      const aUsage = a.use_count || a.paste_count || a.copy_count || 0;
-      const bUsage = b.use_count || b.paste_count || b.copy_count || 0;
-      if (bUsage !== aUsage) return bUsage - aUsage;
-      const timeA = typeof a.last_used_at === 'number' ? a.last_used_at : (Date.parse(a.last_used_at) || 0);
-      const timeB = typeof b.last_used_at === 'number' ? b.last_used_at : (Date.parse(b.last_used_at) || 0);
-      if (timeB !== timeA) return timeB - timeA;
-      return (b.sort_rank || 0) - (a.sort_rank || 0) || (b.id || 0) - (a.id || 0);
-    });
-    return;
-  }
-
   // For user collections (not "All Items"), apply collection sort order
   const colSortMode = (currentCollection !== 'all')
     ? (localStorage.getItem('dualclip_collection_sort_order') || 'newest')

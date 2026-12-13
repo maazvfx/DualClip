@@ -912,7 +912,7 @@ document.addEventListener('keydown', (e) => {
 
       // Default slot mapping (audit K5: match visible pill display order):
       // Ctrl+1: strictly reserved for "All Items" (unorganized / 'all')
-      // Ctrl+2..9: visible custom collections in display order (skipping Favorites and Most Used)
+      // Ctrl+2..9: visible custom collections in display order (skipping Favorites)
       if (!targetCol) {
         if (digit === 1) {
           targetCol = { id: 'all', name: 'All Clips' };
@@ -1057,10 +1057,10 @@ document.addEventListener('keydown', (e) => {
     try {
       const savedShortcuts = JSON.parse(localStorage.getItem('dualclip_direct_col_shortcuts') || '{}');
       const savedId = Object.keys(savedShortcuts).find(k => savedShortcuts[k] === String(digit));
-      if (savedId && savedId !== 'pins' && savedId !== 'favorites' && savedId !== 'most_used') targetColId = savedId;
+      if (savedId && savedId !== 'pins' && savedId !== 'favorites') targetColId = savedId;
     } catch (_) {}
     if (!targetColId) {
-      // View switching skips Favorites + Most Used (audit K5: match visible pill display order)
+      // View switching skips Favorites (audit K5: match visible pill display order)
       if (digit === 1) {
         targetColId = 'all';
       } else {

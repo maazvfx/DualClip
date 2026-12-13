@@ -773,7 +773,6 @@ function getEmptyStateHtml(isSearching) {
       if (typeof currentCollection !== 'undefined' && currentCollection && currentCollection !== 'all') {
         let scopeName = currentCollection;
         if (currentCollection === 'pins') scopeName = 'Favorites';
-        else if (currentCollection === 'most_used') scopeName = 'Most Used';
         else if (Array.isArray(customCollections)) {
           const found = customCollections.find(c => c && c.id === currentCollection);
           if (found && found.name) scopeName = found.name;
@@ -949,7 +948,7 @@ function renderList(opts) {
   currentFlatItems = [];
   if (typeof syncActiveCollapsedGroups === 'function') syncActiveCollapsedGroups();
 
-  if (!isSearching && groupingMode !== 'none' && currentCollection !== 'most_used') {
+  if (!isSearching && groupingMode !== 'none') {
     const groups = {};
 
     if (groupingMode === 'date' || groupingMode === 'time') {
@@ -1658,7 +1657,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
             try {
               if (targetColId === 'all') targetColName = 'All Clips';
               else if (targetColId === 'pins') targetColName = 'Favorites';
-              else if (targetColId === 'most_used') targetColName = 'Most Used';
               else if (Array.isArray(customCollections)) {
                 const t = customCollections.find(c => c && c.id === targetColId);
                 if (t && t.name) targetColName = t.name;
@@ -1980,7 +1978,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     curCol &&
     curCol !== 'all' &&
     curCol !== 'pins' &&
-    curCol !== 'most_used' &&
     curCol !== 'favorites' &&
     curCol !== 'all_total' &&
     curCol !== 'all_unorganized' &&

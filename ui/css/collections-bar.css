@@ -314,13 +314,11 @@
       display: none !important;
     }
 
-    /* System Pills (All Items, Favorites, Most Used) never have 3-dots */
+    /* System Pills (All Items, Favorites) never have 3-dots */
     #pill_all .pill-options-btn,
     #pill_pins .pill-options-btn,
-    #pill_most_used .pill-options-btn,
     #pill_all .pill-menu-trigger,
-    #pill_pins .pill-menu-trigger,
-    #pill_most_used .pill-menu-trigger {
+    #pill_pins .pill-menu-trigger {
       display: none !important;
       width: 0 !important;
       height: 0 !important;

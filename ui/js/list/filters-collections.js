@@ -10,7 +10,6 @@ function resolveCollectionDisplayName(colId) {
   try {
     if (!colId || colId === 'all') return 'All Clips';
     if (colId === 'pins' || colId === 'favorites') return 'Favorites';
-    if (colId === 'most_used') return 'Most Used';
     let colls = Array.isArray(customCollections) ? customCollections : [];
     if (colls.length === 0) {
       try {
@@ -125,15 +124,6 @@ function getCollectionClipCount(colId) {
       const n = parseInt(_backendColCounts['pins'], 10);
       if (!isNaN(n)) return n;
     }
-  } else if (colId === 'most_used') {
-    if (_backendTotals && Object.prototype.hasOwnProperty.call(_backendTotals, 'most_used')) {
-      const n = parseInt(_backendTotals['most_used'], 10);
-      if (!isNaN(n)) return n;
-    }
-    if (_backendColCounts && Object.prototype.hasOwnProperty.call(_backendColCounts, 'most_used')) {
-      const n = parseInt(_backendColCounts['most_used'], 10);
-      if (!isNaN(n)) return n;
-    }
   } else if (_backendColCounts && Object.prototype.hasOwnProperty.call(_backendColCounts, colId)) {
     const n = parseInt(_backendColCounts[colId], 10);
     if (!isNaN(n)) return n;
@@ -150,13 +140,6 @@ function getCollectionClipCount(colId) {
     return allClips.length;
   }
   if (colId === 'pins') return allClips.filter(c => c && !!c.favorite).length;
-  if (colId === 'most_used') {
-    // Canonical: use_count >= 1 (matches backend Search.cs most_used filter)
-    return allClips.filter(c => {
-      const usage = c.use_count || c.paste_count || c.copy_count || (c.meta && c.meta.use_count) || 0;
-      return usage >= 1;
-    }).length;
-  }
   return allClips.filter(c => c && c.collection === colId).length;
 }
 
@@ -543,12 +526,6 @@ function updateCollectionCountsUI() {
     pillPins.innerHTML = `Favorites`;
     setupPillDropListeners(pillPins, 'pins', 'Favorites');
   }
-  const pillMostUsed = document.getElementById('pill_most_used');
-  if (pillMostUsed) {
-    pillMostUsed.innerHTML = `Most Used`;
-    setupPillDropListeners(pillMostUsed, 'most_used', 'Most Used');
-  }
-
   const bar = document.getElementById('collectionsBar');
   if (bar && !bar._dndBound) {
     bar._dndBound = true;
@@ -1079,7 +1056,7 @@ function renderCollectionPills() {
   if (!container) return;
   if (!Array.isArray(customCollections)) customCollections = [];
   // dedupe by id and scrub system reserved buckets
-  const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+  const SYSTEM_RESERVED_IDS = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
   const seenIds = new Set();
   const deduped = [];
   customCollections.forEach(c => {
@@ -1399,10 +1376,6 @@ function updateSearchScopeBadge() {
     badge.style.display = 'inline-flex';
     if (badgeText) badgeText.textContent = 'Favorites';
     if (input) input.placeholder = 'Search in Favorites...';
-  } else if (currentCollection === 'most_used') {
-    badge.style.display = 'inline-flex';
-    if (badgeText) badgeText.textContent = 'Most Used';
-    if (input) input.placeholder = 'Search in Most Used...';
   } else {
     const col = Array.isArray(customCollections) ? customCollections.find(c => c.id === currentCollection) : null;
     if (!col) {
@@ -1432,7 +1405,7 @@ function resetScopeToAll(e) {
 function selectCollection(colId) {
   // S5: reject ids with no definition — otherwise the user gets an empty list
   // with no row highlighted and no way back except a manual reset.
-  const knownSidebarId = colId === 'all' || colId === 'pins' || colId === 'most_used'
+  const knownSidebarId = colId === 'all' || colId === 'pins'
     || (Array.isArray(customCollections) && customCollections.some(c => c && c.id === colId));
   if (!knownSidebarId) {
     if (typeof showToast === 'function') showToast('That collection no longer exists — showing All Clips');

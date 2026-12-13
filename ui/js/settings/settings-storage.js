@@ -360,7 +360,7 @@ async function openExportClipsModal() {
         });
       }
       if (resCounts.status === 'fulfilled' && resCounts.value && resCounts.value.ok && resCounts.value.counts) {
-        const reserved = ['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized'];
+        const reserved = ['all', 'pins', 'favorites', 'all_total', 'all_unorganized'];
         const retired = ['work', 'personal', 'code', 'templates'];
         Object.keys(resCounts.value.counts).forEach(cid => {
           if (!cid) return;
@@ -408,7 +408,7 @@ async function openExportClipsModal() {
 
   const listEl = document.getElementById('exportCollectionsList');
   if (listEl) {
-    const SYSTEM_RESERVED = new Set(['all', 'pins', 'most_used', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
+    const SYSTEM_RESERVED = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
     const cols = (typeof customCollections !== 'undefined' && Array.isArray(customCollections))
       ? customCollections.filter(c => c && c.id && !SYSTEM_RESERVED.has(String(c.id).toLowerCase()))
       : [];
