@@ -121,17 +121,6 @@ internal static class Program
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             ApplicationConfiguration.Initialize();
 
-            // High-Performance Tuning:
-            // Elevate process and UI thread priority to High so hotkey activation and popup rendering
-            // never lag or drop frames even under heavy CPU system load.
-            try
-            {
-                Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
-                Thread.CurrentThread.Priority = ThreadPriority.Highest;
-                GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
-            }
-            catch { }
-
             if (PathHelper.IsPortableMode)
             {
                 ConcealPortableSiblings();

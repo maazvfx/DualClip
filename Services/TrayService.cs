@@ -334,7 +334,7 @@ public class TrayService : IDisposable
             var exePath = Environment.ProcessPath;
             if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
             {
-                var exeIcon = Icon.ExtractAssociatedIcon(exePath);
+                using var exeIcon = Icon.ExtractAssociatedIcon(exePath);
                 if (exeIcon != null)
                 {
                     return new Icon(exeIcon, new Size(cx, cy));

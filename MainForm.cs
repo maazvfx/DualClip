@@ -244,6 +244,8 @@ public partial class MainForm : Form
 
     private System.Windows.Forms.Timer? _modifierReleaseTimer;
     private System.Windows.Forms.Timer? _foregroundTrackerTimer;
+    private System.Windows.Forms.Timer? _webViewIdleTimer;
+    private const int WebViewIdleLowMemoryMs = 300_000;
     private System.Threading.Timer? _timedPauseTimer;
     private DateTime? _timedPauseEndTime;
 
@@ -630,6 +632,7 @@ public partial class MainForm : Form
         try { _hotkeys?.Dispose(); } catch { }
         try { _modifierReleaseTimer?.Dispose(); } catch { }
         try { _foregroundTrackerTimer?.Dispose(); } catch { }
+        try { _webViewIdleTimer?.Dispose(); } catch { }
         try { _timedPauseTimer?.Dispose(); } catch { }
         PerformCleanExitFlush();
 
@@ -993,11 +996,28 @@ public partial class MainForm : Form
                 _lastActiveHwnd = fg;
             }
         };
-        _foregroundTrackerTimer.Start();
+
+        _webViewIdleTimer = new System.Windows.Forms.Timer { Interval = WebViewIdleLowMemoryMs };
+        _webViewIdleTimer.Tick += (s, e) =>
+        {
+            _webViewIdleTimer?.Stop();
+            try
+            {
+                if (!Visible && _webView?.CoreWebView2 != null)
+                {
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                }
+            }
+            catch { }
+        };
 
         if (!startHidden)
         {
             ShowWindow();
+        }
+        else
+        {
+            _webViewIdleTimer.Start();
         }
     }
 
@@ -1328,8 +1348,15 @@ public partial class MainForm : Form
 
         Location = new Point(x, y);
         EnsureOnScreen(); // H4: guarantee every show path lands on-screen
+        try { _webViewIdleTimer?.Stop(); } catch { }
+        try { _foregroundTrackerTimer?.Start(); } catch { }
         try
         {
+            if (_webView?.CoreWebView2 != null &&
+                _webView.CoreWebView2.MemoryUsageTargetLevel != CoreWebView2MemoryUsageTargetLevel.Normal)
+            {
+                _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+            }
             if (_webView != null && !_webView.Visible) _webView.Visible = true;
             if (_webViewController != null)
             {
@@ -1534,6 +1561,13 @@ public partial class MainForm : Form
         bool wasTransient = _transientSize;
 
         try { Hide(); } catch { }
+        try { _foregroundTrackerTimer?.Stop(); } catch { }
+        try
+        {
+            _webViewIdleTimer?.Stop();
+            _webViewIdleTimer?.Start();
+        }
+        catch { }
         hideSw.Stop();
         try { PostEventToJs("onWindowHide", new { }); } catch { }
 
@@ -1598,17 +1632,6 @@ public partial class MainForm : Form
                 "--disable-ipc-flooding-protection");
             var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, envOptions);
             await _webView.EnsureCoreWebView2Async(env);
-
-            try
-            {
-                uint browserPid = _webView.CoreWebView2.BrowserProcessId;
-                if (browserPid > 0)
-                {
-                    using var browserProc = Process.GetProcessById((int)browserPid);
-                    browserProc.PriorityClass = ProcessPriorityClass.High;
-                }
-            }
-            catch { }
 
             var settings = _webView.CoreWebView2.Settings;
             settings.IsStatusBarEnabled = false;

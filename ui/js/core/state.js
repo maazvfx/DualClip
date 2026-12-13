@@ -659,41 +659,45 @@ function syncTimedSelectUI(isTimed, remainingSeconds) {
 }
 window.syncTimedSelectUI = syncTimedSelectUI;
 
+function applyPauseCountdownState(isTimed, remainingSeconds) {
+  const badge = document.getElementById('pausedIndicator');
+  if (isTimed && remainingSeconds > 0) {
+    pauseRemainingSeconds = Math.round(remainingSeconds);
+    if (badge) badge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
+    if (!pauseTimerId) {
+      pauseTimerId = setInterval(() => {
+        pauseRemainingSeconds--;
+        const curBadge = document.getElementById('pausedIndicator');
+        if (pauseRemainingSeconds <= 0) {
+          clearInterval(pauseTimerId);
+          pauseTimerId = null;
+          updatePauseStateUI(false);
+          syncTimedSelectUI(false, 0);
+          if (curBadge) curBadge.textContent = 'PAUSED';
+        } else {
+          if (curBadge) curBadge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
+        }
+      }, 1000);
+    }
+    syncTimedSelectUI(true, remainingSeconds);
+  } else {
+    if (pauseTimerId) {
+      clearInterval(pauseTimerId);
+      pauseTimerId = null;
+      pauseRemainingSeconds = 0;
+    }
+    if (badge) badge.textContent = 'PAUSED';
+    syncTimedSelectUI(false, 0);
+  }
+}
+
 function syncPauseStateFromBackend() {
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_incognito_status === 'function') {
     window.pywebview.api.get_incognito_status().then(res => {
       if (res && res.ok) {
         updatePauseStateUI(res.paused);
         if (res.paused) {
-          if (res.is_timed && res.remaining_seconds > 0) {
-            pauseRemainingSeconds = Math.round(res.remaining_seconds);
-            const badge = document.getElementById('pausedIndicator');
-            if (badge) badge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
-            if (!pauseTimerId) {
-              pauseTimerId = setInterval(() => {
-                pauseRemainingSeconds--;
-                if (pauseRemainingSeconds <= 0) {
-                  clearInterval(pauseTimerId);
-                  pauseTimerId = null;
-                  updatePauseStateUI(false);
-                  syncTimedSelectUI(false, 0);
-                  if (badge) badge.textContent = 'PAUSED';
-                } else {
-                  if (badge) badge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
-                }
-              }, 1000);
-            }
-            syncTimedSelectUI(true, res.remaining_seconds);
-          } else {
-            if (pauseTimerId) {
-              clearInterval(pauseTimerId);
-              pauseTimerId = null;
-              pauseRemainingSeconds = 0;
-            }
-            const badge = document.getElementById('pausedIndicator');
-            if (badge) badge.textContent = 'PAUSED';
-            syncTimedSelectUI(false, 0);
-          }
+          applyPauseCountdownState(res.is_timed, res.remaining_seconds);
         }
       }
     }).catch(() => {});
@@ -713,35 +717,7 @@ window.onCaptureStateChanged = function(data) {
   if (!data) return;
   updatePauseStateUI(data.paused);
   if (data.paused) {
-    if (data.is_timed && data.remaining_seconds > 0) {
-      pauseRemainingSeconds = Math.round(data.remaining_seconds);
-      const badge = document.getElementById('pausedIndicator');
-      if (badge) badge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
-      if (!pauseTimerId) {
-        pauseTimerId = setInterval(() => {
-          pauseRemainingSeconds--;
-          if (pauseRemainingSeconds <= 0) {
-            clearInterval(pauseTimerId);
-            pauseTimerId = null;
-            updatePauseStateUI(false);
-            syncTimedSelectUI(false, 0);
-            if (badge) badge.textContent = 'PAUSED';
-          } else {
-            if (badge) badge.textContent = `PAUSED ${formatTime(pauseRemainingSeconds)}`;
-          }
-        }, 1000);
-      }
-      syncTimedSelectUI(true, data.remaining_seconds);
-    } else {
-      if (pauseTimerId) {
-        clearInterval(pauseTimerId);
-        pauseTimerId = null;
-        pauseRemainingSeconds = 0;
-      }
-      const badge = document.getElementById('pausedIndicator');
-      if (badge) badge.textContent = 'PAUSED';
-      syncTimedSelectUI(false, 0);
-    }
+    applyPauseCountdownState(data.is_timed, data.remaining_seconds);
   } else {
     if (pauseTimerId) {
       clearInterval(pauseTimerId);

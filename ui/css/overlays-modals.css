@@ -696,7 +696,7 @@
       white-space: nowrap !important;
       max-height: none !important;
     }
-    body.density-dense .clip-row .meta-app .meta-app {
+    body.density-dense .clip-row .meta-app {
       font-size: 10px !important;
     }
     body.density-dense .clip-row:not(:hover) .meta-app {
