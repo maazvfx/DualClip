@@ -119,14 +119,35 @@
                                  TextChanged="SearchBox_TextChanged" />
                     </Grid>
 
-                    <Button Grid.Column="1"
+                    <Button x:Name="BurgerButton"
+                            Grid.Column="1"
                             Content="☰"
                             Background="Transparent"
                             Foreground="#A1A1A6"
                             BorderThickness="0"
                             FontSize="12"
                             Cursor="Hand"
-                            ToolTip="Menu" />
+                            ToolTip="Menu"
+                            Click="BurgerButton_Click"
+                            ContextMenu="{StaticResource EmptyClipContextMenu}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="BurgerBg"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="3"
+                                        Margin="2">
+                                    <ContentPresenter HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="BurgerBg" Property="Background" Value="#272729" />
+                                        <Setter Property="Foreground" Value="#FFFFFF" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </Grid>
             </Border>
 

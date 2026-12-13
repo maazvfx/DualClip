@@ -240,6 +240,16 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private void BurgerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (BurgerButton.ContextMenu is ContextMenu menu)
+        {
+            menu.PlacementTarget = BurgerButton;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = !menu.IsOpen;
+        }
+    }
+
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         SearchPlaceholder.Visibility = string.IsNullOrEmpty(SearchBox.Text)
