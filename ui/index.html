@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DualClip - Smart Clipboard Manager</title>
   <link rel="stylesheet" href="css/base-variables.css?v=61">
-  <link rel="stylesheet" href="css/layout-chrome.css?v=69">
+  <link rel="stylesheet" href="css/layout-chrome.css?v=71">
   <link rel="stylesheet" href="css/clip-list.css?v=65">
   <link rel="stylesheet" href="css/collections-bar.css?v=65">
   <link rel="stylesheet" href="css/settings.css?v=61">
@@ -775,6 +775,24 @@
                   <div class="setting-caption">Smoothly morph window bounds when switching between Standard and Compact modes</div>
                 </div>
                 <div class="st-toggle" id="stAnimateModeSwitchToggle" onclick="toggleAnimateModeSwitchSetting(this)">
+                  <div class="toggle-knob"></div>
+                </div>
+              </div>
+              <div class="notion-setting-row" id="row_sidebar_icon">
+                <div class="setting-text-col">
+                  <div class="setting-title">Sidebar View Icon</div>
+                  <div class="setting-caption">Show the titlebar button that switches between list and sidebar views. Turn it back on here any time.</div>
+                </div>
+                <div class="st-toggle on" id="stSidebarIconToggle" onclick="toggleSidebarIconSetting(this)">
+                  <div class="toggle-knob"></div>
+                </div>
+              </div>
+              <div class="notion-setting-row" id="row_preview_icon">
+                <div class="setting-text-col">
+                  <div class="setting-title">Side Preview Icon</div>
+                  <div class="setting-caption">Show the titlebar button that opens the side preview (Ctrl+Q or F8 works either way)</div>
+                </div>
+                <div class="st-toggle on" id="stPreviewIconToggle" onclick="togglePreviewIconSetting(this)">
                   <div class="toggle-knob"></div>
                 </div>
               </div>

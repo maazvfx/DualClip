@@ -75,6 +75,11 @@
     #btnViewModeToggleSearch {
       display: none;
     }
+    /* Settings > Appearance can hide the sidebar-view and side-preview buttons. */
+    html[data-sidebar-icon="off"] #btnToggleLayout,
+    html[data-preview-icon="off"] #btnLivePreviewTop {
+      display: none !important;
+    }
     /* Compact-only menu button, parked at the right end of the row after the
        button cluster. Compact hides the sidebar and has no room for a filter
        button, so this is the one place to reach views and collections. */
