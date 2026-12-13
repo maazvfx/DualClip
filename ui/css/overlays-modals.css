@@ -652,10 +652,17 @@
       margin: 0 !important;
       padding: 0 !important;
     }
-    body.density-dense[data-line-display="1"] .clip-row .row-text{
-      -webkit-line-clamp: 1 !important;
-      line-clamp: 1 !important;
-      max-height: 15px !important;
+    html[data-layout-preset="compact"] body.density-dense .clip-row .row-text,
+    body.density-dense .layout-compact .clip-row .row-text,
+    body.density-dense[data-line-display="1"] .clip-row .row-text,
+    body.density-dense[data-line-display="auto"] .clip-row .row-text.auto-tier-1 {
+      display: block !important;
+      -webkit-line-clamp: unset !important;
+      line-clamp: unset !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-height: none !important;
     }
     body.density-dense[data-line-display="2"] .clip-row .row-text{
       -webkit-line-clamp: 2 !important;
@@ -669,11 +676,6 @@
     }
     /* Dense auto: per-tier clamps mirror getRowHeight() tiers (twin: render.js)
        — a blanket rule here would override every tier and make tiering inert. */
-    body.density-dense[data-line-display="auto"] .clip-row .row-text.auto-tier-1{
-      -webkit-line-clamp: 1 !important;
-      line-clamp: 1 !important;
-      max-height: 15px !important;
-    }
     body.density-dense[data-line-display="auto"] .clip-row .row-text.auto-tier-2{
       -webkit-line-clamp: 2 !important;
       line-clamp: 2 !important;
@@ -683,6 +685,16 @@
       -webkit-line-clamp: 3 !important;
       line-clamp: 3 !important;
       max-height: 48px !important;
+    }
+    html[data-layout-preset="compact"] body.density-dense .clip-row .row-text.auto-tier-2,
+    html[data-layout-preset="compact"] body.density-dense .clip-row .row-text.auto-tier-3,
+    body.density-dense .layout-compact .clip-row .row-text.auto-tier-2,
+    body.density-dense .layout-compact .clip-row .row-text.auto-tier-3 {
+      display: block !important;
+      -webkit-line-clamp: unset !important;
+      line-clamp: unset !important;
+      white-space: nowrap !important;
+      max-height: none !important;
     }
     body.density-dense .clip-row .meta-app .meta-app {
       font-size: 10px !important;
