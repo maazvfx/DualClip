@@ -1857,7 +1857,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   let isCompactLayout = isCompactLayoutActive();
 
   let textDisplay = rawText;
-  if (lineMode === '1' || (lineMode === 'auto' && isCompactLayout)) {
+  if (isCompactLayout || lineMode === '1') {
     textDisplay = rawText.replace(/\s+/g, ' ').trim();
   } else if (lineMode === '2' || lineMode === '3' || lineMode === 'auto') {
     textDisplay = rawText.replace(/\n\s*\n/g, '\n').trim();
