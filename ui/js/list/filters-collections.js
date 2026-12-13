@@ -1588,6 +1588,36 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   const esc = (v) => (typeof escapeHtml === 'function' ? escapeHtml(String(v)) : String(v));
   const RESERVED = new Set(['all', 'pins', 'favorites', 'all_total', 'all_unorganized', 'transcriptions', 'voice']);
 
+  // Section collapse state outlives a menu close, so a user who folds the long
+  // collection list away finds it folded next time too.
+  const SECTION_KEY = 'dualclip_compact_menu_collapsed';
+
+  function readCollapsed() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SECTION_KEY) || '{}');
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { return {}; }
+  }
+
+  function isSectionCollapsed(key) {
+    return !!(readCollapsed())[key];
+  }
+
+  function toggleSection(key) {
+    const state = readCollapsed();
+    state[key] = !state[key];
+    try { localStorage.setItem(SECTION_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function sectionHtml(key, label, bodyHtml) {
+    const collapsed = isSectionCollapsed(key);
+    return `<button type="button" class="compact-menu-header compact-menu-section${collapsed ? ' collapsed' : ''}" role="menuitem" data-section="${key}" aria-expanded="${collapsed ? 'false' : 'true'}">`
+      + '<svg class="compact-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>'
+      + `<span>${label}</span>`
+      + '</button>'
+      + `<div class="compact-menu-section-body"${collapsed ? ' style="display: none;"' : ''}>${bodyHtml}</div>`;
+  }
+
   function itemHtml(id, label, active) {
     let count = 0;
     try { if (typeof getCollectionClipCount === 'function') count = getCollectionClipCount(id); } catch (e) {}
@@ -1612,16 +1642,18 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
       + '</button>'
-      + '<div class="compact-menu-sep"></div>'
-      + '<div class="compact-menu-header">Views</div>';
-    html += itemHtml('all', 'All Clips', cur === 'all');
-    html += itemHtml('pins', 'Favorites', cur === 'pins' || cur === 'favorites');
+      + '<div class="compact-menu-sep"></div>';
+
+    let viewsBody = itemHtml('all', 'All Clips', cur === 'all')
+      + itemHtml('pins', 'Favorites', cur === 'pins' || cur === 'favorites');
+    html += sectionHtml('views', 'Views', viewsBody);
 
     const cols = (Array.isArray(customCollections) ? customCollections : [])
       .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
     if (cols.length) {
-      html += '<div class="compact-menu-header">Collections</div>';
-      cols.forEach(c => { html += itemHtml(c.id, c.name || c.id, cur === c.id); });
+      let colsBody = '';
+      cols.forEach(c => { colsBody += itemHtml(c.id, c.name || c.id, cur === c.id); });
+      html += sectionHtml('collections', 'Collections', colsBody);
     }
     menu.innerHTML = html;
   }
@@ -1649,6 +1681,19 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   btn.addEventListener('click', toggleMenu);
 
   menu.addEventListener('click', (e) => {
+    // Section headers fold their own list away; keep the menu open meanwhile.
+    const head = e.target.closest('.compact-menu-section[data-section]');
+    if (head) {
+      e.preventDefault();
+      e.stopPropagation();
+      const key = head.getAttribute('data-section');
+      toggleSection(key);
+      renderMenu();
+      const again = menu.querySelector('.compact-menu-section[data-section="' + key + '"]');
+      if (again) again.focus();
+      return;
+    }
+
     const row = e.target.closest('.compact-menu-item');
     if (!row) return;
     e.preventDefault();

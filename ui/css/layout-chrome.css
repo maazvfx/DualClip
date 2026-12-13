@@ -149,14 +149,37 @@
       font-weight: 500;
     }
     .compact-menu-header {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
       padding: 4px 10px 3px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+      font-family: inherit;
       font-size: 10px;
       font-weight: 600;
       color: var(--text-sub);
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+      text-align: left;
       margin-bottom: 2px;
+      cursor: pointer;
+    }
+    .compact-menu-header:hover {
+      color: var(--text);
+    }
+    /* Arrow points down while open, turns to point at the folded list. */
+    .compact-menu-chevron {
+      width: 9px;
+      height: 9px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .compact-menu-section.collapsed .compact-menu-chevron {
+      transform: rotate(-90deg);
     }
     .compact-menu-item {
       display: flex;
