@@ -208,26 +208,28 @@ public partial class DatabaseService
     private const int TopSlotScoreFloor = 35;
 
     /// <summary>
-    /// Usage plus paste-recency score used only to pick the top-slot clip.
-    /// Usage: 5 × log2(1 + pastes), capped at 15. Timing term: 10 at the moment of paste, then a smooth exponential fade —
-    /// roughly halving every four hours. Copies do not count, only pastes.
-    /// Only clips pasted within 24 hours are eligible at all; never-pasted clips get 0. Maximum is 25.
+    /// How much a clip's own paste history should lift it inside its relevance tier.
+    /// Usage grows logarithmically — ten pastes and a hundred pastes should not differ by
+    /// ten times — and recency fades over days rather than hours, so a habit you use daily
+    /// keeps its lift across the weekend instead of evaporating after 24 hours. Used only to
+    /// order clips that already matched equally well; it never moves a clip past a stronger
+    /// match tier.
     /// </summary>
-    private static int UsageRecencyBonus(in CandidateProjection c, long nowUnix)
+    private static double UsageStrength(in CandidateProjection c, long nowUnix)
     {
-        // The bonus expires completely after 24 hours. A clip never pasted, or last pasted
-        // more than 24 hours ago, gets no bonus and cannot take the top slot.
-        if (c.LastPastedAtUnix <= 0) return 0;
-        long age = nowUnix - c.LastPastedAtUnix;
-        if (age > 24 * 60 * 60) return 0;
+        if (c.UseCount <= 0 && c.LastPastedAtUnix <= 0) return 0;
 
-        double usage = c.UseCount <= 0 ? 0 : Math.Min(15, 5 * Math.Log2(1 + c.UseCount));
+        double usage = Math.Min(24, 6 * Math.Log2(1 + Math.Max(0, c.UseCount)));
 
-        // Smooth exponential decay replaces the old 15-minute / 1-hour step buckets:
-        // the bonus now fades continuously instead of dropping in visible jumps.
-        int timing = (int)Math.Round(10 * Math.Exp(-age / 14400.0));
+        double recency = 0;
+        if (c.LastPastedAtUnix > 0)
+        {
+            long age = Math.Max(0, nowUnix - c.LastPastedAtUnix);
+            // 12 points at the moment of pasting, halving roughly every two days.
+            recency = 12 * Math.Exp(-age / (3.0 * 86400));
+        }
 
-        return (int)Math.Round(usage * (0.25 + 0.75 * Math.Exp(-age / 43200.0)) + timing);
+        return usage + recency;
     }
 
     // Relevance tiers (higher = more relevant). Exact matches and prefix matches
@@ -497,9 +499,14 @@ public partial class DatabaseService
         bool boostPins = sort.Contains("pins", StringComparison.Ordinal);
         bool boostFavs = sort.Contains("favorites", StringComparison.Ordinal);
         long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        // The top slot uses the same paste-history measure as the tier ordering below, so the
+        // ranker has one definition of "the clip you keep reaching for" instead of two that
+        // could disagree. Eligibility stays bounded: only clips pasted in the last week can
+        // jump the queue, so an old favourite cannot outrank a clearly better match forever.
         long? topSlotId = candidates
             .Where(x => x.Item2 < ExactTierScore && x.Item2 >= TopSlotScoreFloor)
-            .Select(x => (x.Item1, Score: x.Item2, Bonus: UsageRecencyBonus(in x.Item1, nowUnix)))
+            .Where(x => x.Item1.LastPastedAtUnix > 0 && nowUnix - x.Item1.LastPastedAtUnix <= 7 * 24 * 60 * 60)
+            .Select(x => (x.Item1, Score: x.Item2, Bonus: UsageStrength(in x.Item1, nowUnix)))
             .Where(t => t.Bonus > 0)
             .OrderByDescending(t => t.Bonus)
             .ThenByDescending(t => t.Score)
@@ -514,6 +521,11 @@ public partial class DatabaseService
         // only arrived through a LIKE collector have no score and fall back to 0.
         double RelevanceOf(long id) => relevance != null && relevance.TryGetValue(id, out var v) ? v : 0;
 
+        // Paste history now breaks tier ties too: the clip you keep reaching for wins over a
+        // fresher one-off, which is what makes repeated use pay off instead of only ever
+        // earning a single top slot for 24 hours.
+        double UsageOf(in CandidateProjection p) => UsageStrength(in p, nowUnix);
+
         IEnumerable<(CandidateProjection, int)> ordered = sort switch
         {
             "newest" or "recent" => candidates.OrderByDescending(x => x.Item1.Pinned).ThenByDescending(x => x.Item1.CreatedAtUnix).ThenByDescending(x => x.Item2).ThenByDescending(x => x.Item1.Id),
@@ -522,9 +534,10 @@ public partial class DatabaseService
             _ => candidates.OrderByDescending(x => x.Item2 >= ExactTierScore)
                            .ThenByDescending(x => topSlotId.HasValue && x.Item1.Id == topSlotId.Value)
                            .ThenByDescending(x => x.Item2)
-                           .ThenByDescending(x => RelevanceOf(x.Item1.Id))
                            .ThenByDescending(x => boostPins && x.Item1.Pinned)
                            .ThenByDescending(x => boostFavs && x.Item1.Favorite)
+                           .ThenByDescending(x => UsageOf(in x.Item1))
+                           .ThenByDescending(x => RelevanceOf(x.Item1.Id))
                            .ThenByDescending(x => x.Item1.LastPastedAtUnix)
                            .ThenByDescending(x => x.Item1.SortRank)
                            .ThenByDescending(x => x.Item1.CreatedAtUnix)
