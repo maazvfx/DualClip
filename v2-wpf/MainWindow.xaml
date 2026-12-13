@@ -94,8 +94,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Click="ClipItem_Click"
-                                    Margin="0,0,0,2"
-                                    Padding="6,5"
+                                    Margin="0"
+                                    Padding="6,6"
                                     HorizontalContentAlignment="Left"
                                     Background="Transparent"
                                     Foreground="#E5E7EB"
@@ -105,7 +105,8 @@
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="RowBorder"
                                                 Background="{TemplateBinding Background}"
-                                                CornerRadius="4"
+                                                BorderBrush="#23262E"
+                                                BorderThickness="0,0,0,1"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter />
                                         </Border>
