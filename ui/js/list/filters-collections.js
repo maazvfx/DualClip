@@ -1600,7 +1600,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   // Rebuilt on every open so counts and freshly made collections are current.
   function renderMenu() {
     const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
-    let html = '<div class="compact-menu-header">Views</div>';
+    // Size switch lives at the top: the menu only exists in Compact, so a
+    // single one-way row is enough and it never hides below the long list.
+    let html = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
+      + '<span class="compact-menu-label">Switch to Standard</span>'
+      + '<span class="compact-menu-count">780\u00d7580</span>'
+      + '</button>'
+      + '<div class="compact-menu-sep"></div>'
+      + '<div class="compact-menu-header">Views</div>';
     html += itemHtml('all', 'All Clips', cur === 'all');
     html += itemHtml('pins', 'Favorites', cur === 'pins' || cur === 'favorites');
 
@@ -1640,6 +1647,16 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     if (!row) return;
     e.preventDefault();
     e.stopPropagation();
+
+    const size = row.getAttribute('data-size');
+    if (size) {
+      closeMenu();
+      // Reuse the toolbar button's switch so the window, the saved preset and
+      // the frame size all move together.
+      if (typeof applyViewMode === 'function') applyViewMode(size);
+      return;
+    }
+
     const col = row.getAttribute('data-col');
     closeMenu();
     if (col && typeof selectCollection === 'function') selectCollection(col);

@@ -140,6 +140,14 @@
     .layout-standard .compact-menu-dropdown.open {
       display: none;
     }
+    .compact-menu-sep {
+      height: 1px;
+      margin: 3px 0;
+      background: var(--border-subtle, rgba(255, 255, 255, 0.06));
+    }
+    .compact-menu-switch .compact-menu-label {
+      font-weight: 500;
+    }
     .compact-menu-header {
       padding: 4px 10px 3px;
       font-size: 10px;
