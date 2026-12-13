@@ -188,3 +188,27 @@ Minor SSOT drift found along the way: `dualclip_animate_mode_switch` is read in 
 - `test-artifacts/05-settings-general.png`, `06-settings-storage.png`, `07-settings-limits.png`, `08-settings-rules.png`, `09-settings-appearance.png`
 - `test-artifacts/10-compact-mode.png`, `11-compact-burger.png`, `12-compact-burger-top.png`
 - `test-artifacts/13-text-preview-compact.png`, `14-text-preview-660x520.png`, `15-image-preview.png`
+
+---
+
+# Deep Sleep test (Test Deep Sleep)
+
+Method: clean Release run with **no debugger attached** (a CDP session blocks suspension, so the first attempt was discarded). The burger menu was driven with real mouse clicks / Tab + Enter through UI Automation, memory was summed over `DualClip.exe` plus every `msedgewebview2.exe` child in its process tree.
+
+| Point | Total working set | Total private | WebView working set |
+|---|---|---|---|
+| Before sleep (visible) | 406.0 MB | 215.6 MB | 300.6 MB |
+| 10 s after Test Deep Sleep (hidden) | **352.5 MB (−53.5 MB, −13.2%)** | **198.0 MB (−17.6 MB, −8.2%)** | 246.2 MB (−54.4 MB) |
+| After copying a clip while asleep | 360.2 MB | 220.9 MB | 259.7 MB |
+| After wake | 386.3 MB | 222.8 MB | 283.1 MB |
+
+- DualClip.exe itself stayed flat (~105 MB working set); the drop is the WebView2 renderer, which is what `TrySuspendAsync` targets.
+- After waking, the WebView is still ~17 MB below the pre-sleep figure — memory is released, then partially re-allocated.
+- Clips copied while asleep were captured (rows exist in the DB) and were **already in the list on the first look after wake** — UIA found the `DC-SLEEP3-…` text right after the window came back, so the dirty-flag refresh works.
+- Window was visible and responsive at the first check after wake (~4 s polling granularity); no new lines in `diagnostics.log`, no freeze.
+- Wake was done with the second-instance show path. Three `SendKeys` attempts at Ctrl+Shift+V never triggered the global hotkey, so **hotkey wake is still unverified by automation** — please press it once by hand.
+
+## Two small findings from this run
+
+1. **Only console error in the live app:** `https://appassets.example/favicon.ico` → `net::ERR_FILE_NOT_FOUND`, twice (page load + reload). Harmless, but it is the one console error present.
+2. **Deleted image clips leave their thumbnail behind:** after deleting the image test clip, `images/thumbs/<hash>.jpg` stayed on disk. `delete_clip` never removes it and the startup orphan sweep only scans the `images` root, not `thumbs/`. Small disk leak over time.
