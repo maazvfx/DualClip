@@ -1675,6 +1675,9 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
         + '<span class="compact-menu-label">Refresh</span>'
+        + '</button>'
+        + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
+        + '<span class="compact-menu-label">Settings</span>'
         + '</button>';
       return;
     }
@@ -1692,6 +1695,9 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '</button>'
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'
+      + '</button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
+      + '<span class="compact-menu-label">Settings</span>'
       + '</button>'
       + '<div class="compact-menu-sep"></div>';
 
@@ -1734,13 +1740,15 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         { id: 'toggle:sidebar', label: 'Sidebar View', badge: sidebarOn() ? 'On' : 'Off', active: sidebarOn() },
         { id: 'toggle:preview', label: 'Preview Sidebar', badge: previewOn() ? 'On' : 'Off', active: previewOn() },
         { separator: true },
-        { id: 'action:refresh', label: 'Refresh' }
+        { id: 'action:refresh', label: 'Refresh' },
+        { id: 'action:settings', label: 'Settings' }
       ];
     } else {
       items = [
         { id: 'size:standard', label: 'Switch to Standard' },
         { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
         { id: 'action:refresh', label: 'Refresh' },
+        { id: 'action:settings', label: 'Settings' },
         { separator: true },
         { header: true, label: 'Views' },
         { id: 'col:all', label: 'All Clips', badge: countOf('all'), active: cur === 'all' },
@@ -1758,7 +1766,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     const rect = btn.getBoundingClientRect();
     btn.classList.add('active');
     btn.setAttribute('aria-expanded', 'true');
-    callHost('show_native_menu', [rect.left, rect.bottom + 4, items]).then((res) => {
+    callHost('show_native_menu', [rect.right, rect.bottom + 4, items]).then((res) => {
       btn.classList.remove('active');
       btn.setAttribute('aria-expanded', 'false');
       const id = res && res.id;
@@ -1773,6 +1781,8 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         if (typeof toggleLivePreview === 'function') toggleLivePreview();
       } else if (id === 'action:refresh') {
         window.location.reload();
+      } else if (id === 'action:settings') {
+        if (typeof openSettingsView === 'function') openSettingsView();
       } else if (id.startsWith('col:')) {
         if (typeof selectCollection === 'function') selectCollection(id.slice(4));
       }
@@ -1857,6 +1867,12 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     if (row.getAttribute('data-action') === 'refresh') {
       closeMenu();
       window.location.reload();
+      return;
+    }
+
+    if (row.getAttribute('data-action') === 'settings') {
+      closeMenu();
+      if (typeof openSettingsView === 'function') openSettingsView();
       return;
     }
 

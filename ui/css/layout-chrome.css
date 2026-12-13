@@ -143,12 +143,6 @@
     .compact-menu-dropdown.open {
       display: block;
     }
-    /* Switching to Standard must not leave the panel floating: the sidebar
-       and the magnifier come back there. */
-    html[data-layout-preset="standard"] .compact-menu-dropdown.open,
-    .layout-standard .compact-menu-dropdown.open {
-      display: none;
-    }
     .compact-menu-sep {
       height: 1px;
       margin: 3px 0;
