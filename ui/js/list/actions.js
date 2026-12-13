@@ -912,7 +912,7 @@ async function showClearModal(title, message, confirmText, defaultDeletePinned =
   };
 
   renderCollectionsList();
-  modal.style.display = 'flex';
+  modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 
   // Live backend stats update
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_clear_stats === 'function') {
@@ -932,7 +932,7 @@ async function showClearModal(title, message, confirmText, defaultDeletePinned =
 function closeClearConfirmModal(event) {
   if (event && event.target && event.target !== event.currentTarget) return;
   const modal = document.getElementById('clearConfirmModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 
 function executeClearHistory() {
@@ -943,7 +943,7 @@ function executeClearHistory() {
   if (checkedRows.length === 0) return;
 
   const modal = document.getElementById('clearConfirmModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 
   const deleteUnpinned = document.getElementById('clearDeleteUnpinned')?.checked ?? true;
   const deleteImages = document.getElementById('clearDeleteImages')?.checked ?? true;

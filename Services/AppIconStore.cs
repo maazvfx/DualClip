@@ -74,12 +74,11 @@ public static class AppIconStore
             var filePath = Path.Combine(iconDir, $"{key}.png");
             if (File.Exists(filePath))
             {
-                var bytes = File.ReadAllBytes(filePath);
-                if (IsValidPng(bytes))
+                if (IsValidPngFileHeader(filePath))
                 {
-                    var dataUrl = "data:image/png;base64," + Convert.ToBase64String(bytes);
-                    _memCache[key] = dataUrl;
-                    return dataUrl;
+                    var iconUrl = $"https://appicons.example/{Uri.EscapeDataString(key)}.png";
+                    _memCache[key] = iconUrl;
+                    return iconUrl;
                 }
                 else
                 {
@@ -180,8 +179,6 @@ public static class AppIconStore
 
             if (!IsValidPng(pngBytes)) return null;
 
-            var dataUrl = "data:image/png;base64," + Convert.ToBase64String(pngBytes);
-
             // Save to disk cache atomically
             try
             {
@@ -191,10 +188,12 @@ public static class AppIconStore
 
                 File.WriteAllBytes(tmpFile, pngBytes);
                 File.Move(tmpFile, targetFile, overwrite: true);
+                return $"https://appicons.example/{Uri.EscapeDataString(key)}.png";
             }
-            catch { }
-
-            return dataUrl;
+            catch
+            {
+                return null;
+            }
         }
         catch
         {
@@ -295,6 +294,27 @@ public static class AppIconStore
         catch { }
 
         return null;
+    }
+
+    private static bool IsValidPngFileHeader(string filePath)
+    {
+        try
+        {
+            using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (fs.Length < PngMagic.Length) return false;
+            Span<byte> buf = stackalloc byte[8];
+            int read = fs.Read(buf);
+            if (read < PngMagic.Length) return false;
+            for (int i = 0; i < PngMagic.Length; i++)
+            {
+                if (buf[i] != PngMagic[i]) return false;
+            }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsValidPng(byte[] bytes)

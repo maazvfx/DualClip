@@ -27,7 +27,7 @@ async function openAppPicker(targetInputId, onPick) {
   }
   if (countEl) countEl.textContent = 'Scanning...';
 
-  if (modal) modal.style.display = 'flex';
+  if (modal) modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   if (searchInput) setTimeout(() => searchInput.focus(), 60);
 
   try {
@@ -174,7 +174,7 @@ async function browseApplicationFromExplorer(targetInputId, onPick) {
 function closeAppPicker(e) {
   if (e && e.target && e.target.id !== 'appPickerModal' && !e.target.classList.contains('close')) return;
   const modal = document.getElementById('appPickerModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   appPickerCallback = null;
   appPickerTargetInputId = null;
 }
@@ -312,7 +312,7 @@ function openMoveCollectionModal(clipIdx = -1) {
   moveModalHighlightedIndex = foundIdx >= 0 ? foundIdx : 0;
 
   renderMoveCollectionModalList();
-  modal.style.display = 'flex';
+  modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 
 function renderMoveCollectionModalList() {
@@ -373,7 +373,7 @@ function closeMoveCollectionModal(e) {
     return;
   }
   const modal = document.getElementById('moveCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   moveModalTargetClipIndex = -1;
 }
 
@@ -483,7 +483,7 @@ function openRenameModal(clip) {
     }
   };
 
-  modal.style.display = 'flex';
+  modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   setTimeout(() => {
     input.focus();
     input.select();
@@ -495,7 +495,7 @@ function closeRenameModal(e) {
     return;
   }
   const modal = document.getElementById('renameModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   currentRenameClip = null;
   if (typeof renderVirtualWindow === 'function') renderVirtualWindow();
   else if (typeof renderList === 'function') renderList();
@@ -980,7 +980,7 @@ function openNicknameModal(clip) {
     }
   };
 
-  modal.style.display = 'flex';
+  modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   setTimeout(() => {
     input.focus();
   }, 50);
@@ -989,7 +989,7 @@ function openNicknameModal(clip) {
 function closeNicknameModal(e) {
   if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('close')) return;
   const modal = document.getElementById('nicknameModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   hideTagAutocomplete();
   currentNicknameClip = null;
   currentNicknameTargetIds = [];
@@ -1249,13 +1249,13 @@ function openManageTagsModal() {
   if (!modal || !listEl) return;
 
   renderManageTagsList();
-  modal.style.display = 'flex';
+  modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 
 function closeManageTagsModal(e) {
   if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('close')) return;
   const modal = document.getElementById('manageTagsModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 
 function renderManageTagsList() {
@@ -1547,20 +1547,9 @@ window.getTagStats = getTagStats;
     }, 80);
   }
 
-  function observeModals() {
-    try {
-      document.querySelectorAll('.modal-overlay').forEach((el) => {
-        if (!el.__dcFocusObserved) {
-          el.__dcFocusObserved = true;
-          modalFocusObserver.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
-        }
-      });
-    } catch (e) {}
-  }
-  const modalFocusObserver = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      const el = m.target;
-      if (!el || !el.classList || !el.classList.contains('modal-overlay')) continue;
+  function handleModalVisibilityChange(el) {
+    if (!el || !el.classList || !el.classList.contains('modal-overlay')) return;
+    {
       if (el.style.display === 'flex') {
         rememberFocus();
         focusPrimaryInModal(el);
@@ -1571,7 +1560,7 @@ window.getTagStats = getTagStats;
             if (el.id === 'previewModal') {
               // preview-lightbox.js owns the dedicated preview expand/restore lifecycle.
               // Skipping here prevents double-dispatching set_window_size in parallel.
-              continue;
+              return;
             }
             const zoom = typeof currentZoomLevel !== 'undefined' ? currentZoomLevel : 1.0;
             let optW = 540, optH = 460;
@@ -1638,13 +1627,8 @@ window.getTagStats = getTagStats;
         }
       }
     } catch (_) {}
-  });
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', observeModals, { once: true });
-  } else {
-    observeModals();
   }
-  setTimeout(observeModals, 500);
+  window.__dcNotifyModalState = handleModalVisibilityChange;
 
   // Tab trap (capture phase, ahead of the per-modal key routers): focus never
   // escapes into the hidden clip list behind an open dialog.

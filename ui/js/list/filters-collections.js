@@ -863,13 +863,13 @@ function openMergeCollectionModal(colId) {
   }
 
   const modal = document.getElementById('mergeCollectionModal');
-  if (modal) modal.style.display = 'flex';
+  if (modal) modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 
 function closeMergeCollectionModal(event) {
   if (event && event.target && event.target.id !== 'mergeCollectionModal' && !event.target.classList.contains('close')) return;
   const modal = document.getElementById('mergeCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingMergeSourceColId = null;
 }
 
@@ -941,7 +941,7 @@ function executeMergeCollection() {
   renderCollectionPills();
 
   const modal = document.getElementById('mergeCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingMergeSourceColId = null;
 
   if (typeof showToast === 'function') showToast(`Merged "${sourceName}" into "${destName}"`);
@@ -959,7 +959,7 @@ function promptRenameCollection(colId) {
   const input = document.getElementById('renameCollectionInput');
   if (modal && input) {
     input.value = target.name;
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
     setTimeout(() => {
       input.focus();
       input.select();
@@ -975,7 +975,7 @@ function promptRenameCollection(colId) {
 function closeRenameCollectionModal(event) {
   if (event && event.target && event.target.id !== 'renameCollectionModal' && !event.target.classList.contains('close')) return;
   const modal = document.getElementById('renameCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingRenameColId = null;
 }
 
@@ -1013,7 +1013,7 @@ function executeRenameCollection() {
   }
 
   const modal = document.getElementById('renameCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingRenameColId = null;
 }
 
@@ -1146,7 +1146,7 @@ function openNewCollectionModal() {
   const input = document.getElementById('newCollectionInput');
   if (modal && input) {
     input.value = '';
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
     setTimeout(() => input.focus(), 50);
   }
 }
@@ -1154,7 +1154,7 @@ function openNewCollectionModal() {
 function closeNewCollectionModal(event) {
   if (event && event.target && event.target.id !== 'newCollectionModal' && !event.target.classList.contains('close')) return;
   const modal = document.getElementById('newCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   const sel = document.getElementById('newRuleCollection');
   if (sel && sel.value === '__create_new__') {
     const collections = typeof getAllAvailableCollections === 'function' ? getAllAvailableCollections().filter(c => c && c.id !== '__create_new__') : [];
@@ -1223,7 +1223,7 @@ function promptDeleteCollection(colId) {
 
   const modal = document.getElementById('deleteCollectionModal');
   if (modal) {
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   } else {
     // Fallback if modal element is not in DOM
     if (window.confirm(`Delete collection "${target.name}" and all clips inside it?\n\nUncheck the dialog option to keep clips in All Clips instead.`)) {
@@ -1256,7 +1256,7 @@ function onDeleteCollectionWithClipsChanged() {
 function closeDeleteCollectionModal(event) {
   if (event && event.target && event.target.id !== 'deleteCollectionModal') return;
   const modal = document.getElementById('deleteCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingDeleteCollectionId = null;
 }
 
@@ -1299,7 +1299,7 @@ function executeDeleteCollection() {
           finishDelete();
         }).catch(() => reportDeleteError());
         const modal = document.getElementById('deleteCollectionModal');
-        if (modal) modal.style.display = 'none';
+        if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
         pendingDeleteCollectionId = null;
         return;
       } catch {}
@@ -1308,7 +1308,7 @@ function executeDeleteCollection() {
     if (Array.isArray(clips)) clips = clips.filter(c => !(c && c.collection === colId));
     finishDelete();
     const modal = document.getElementById('deleteCollectionModal');
-    if (modal) modal.style.display = 'none';
+    if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
     pendingDeleteCollectionId = null;
     return;
   }
@@ -1328,7 +1328,7 @@ function executeDeleteCollection() {
         finishDelete();
       }).catch(finishDelete);
       const modal = document.getElementById('deleteCollectionModal');
-      if (modal) modal.style.display = 'none';
+      if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
       pendingDeleteCollectionId = null;
       return;
     } catch {}
@@ -1354,7 +1354,7 @@ function executeDeleteCollection() {
   finishDelete();
 
   const modal = document.getElementById('deleteCollectionModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   pendingDeleteCollectionId = null;
 }
 

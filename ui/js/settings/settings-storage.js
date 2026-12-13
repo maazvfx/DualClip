@@ -467,7 +467,7 @@ async function openExportClipsModal() {
   }
   onExportScopeChanged();
   const modal = document.getElementById('exportClipsModal');
-  if (modal) modal.style.display = 'flex';
+  if (modal) modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 window.openExportClipsModal = openExportClipsModal;
 
@@ -534,7 +534,7 @@ window.toggleExportSingleColCheck = toggleExportSingleColCheck;
 function closeExportClipsModal(event) {
   if (event && event.target && event.target.id !== 'exportClipsModal' && !event.target.classList.contains('close')) return;
   const modal = document.getElementById('exportClipsModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
 }
 window.closeExportClipsModal = closeExportClipsModal;
 

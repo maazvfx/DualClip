@@ -5,6 +5,53 @@
  * All settings defaults must be defined here. No inline defaults or scattered fallbacks.
  */
 
+// --- In-memory read-through cache for localStorage (eliminates repeated IPC/disk reads) ---
+(function() {
+  try {
+    const ls = window.localStorage;
+    if (!ls || ls.__dcCached) return;
+    const cache = new Map();
+    const origGet = Storage.prototype.getItem;
+    const origSet = Storage.prototype.setItem;
+    const origRem = Storage.prototype.removeItem;
+    const origClr = Storage.prototype.clear;
+
+    Storage.prototype.getItem = function(key) {
+      if (this === ls) {
+        const k = String(key);
+        if (cache.has(k)) return cache.get(k);
+        const val = origGet.call(this, k);
+        cache.set(k, val);
+        return val;
+      }
+      return origGet.call(this, key);
+    };
+    Storage.prototype.setItem = function(key, val) {
+      if (this === ls) {
+        cache.set(String(key), String(val));
+      }
+      return origSet.call(this, key, val);
+    };
+    Storage.prototype.removeItem = function(key) {
+      if (this === ls) {
+        cache.delete(String(key));
+      }
+      return origRem.call(this, key);
+    };
+    Storage.prototype.clear = function() {
+      if (this === ls) {
+        cache.clear();
+      }
+      return origClr.call(this);
+    };
+    window.addEventListener('storage', (e) => {
+      if (!e || e.key === null) cache.clear();
+      else cache.delete(e.key);
+    });
+    ls.__dcCached = true;
+  } catch (_) {}
+})();
+
 const SETTING_DEFAULTS = Object.freeze({
   // Search & Filters
   dualclip_autofocus_search: { def: false, type: 'bool' },

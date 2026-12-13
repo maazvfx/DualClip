@@ -321,7 +321,7 @@ function openFullPreviewModal(clip) {
   }
   const modal = document.getElementById('previewModal');
   if (modal) {
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   }
   try { applyPreviewFontForClip(clip); } catch (_) {}
   // Direct dialog-pin signal (the modal observer also sends it; belt and
@@ -750,7 +750,7 @@ function closePreviewModal(event, force = false) {
   const zoomGroup = document.getElementById('prevZoomGroup');
   if (zoomGroup) zoomGroup.style.display = 'none';
   const modal = document.getElementById('previewModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) modal.style.display = 'none'; if (typeof window.__dcNotifyModalState === 'function') window.__dcNotifyModalState(modal);
   currentPreviewClip = null;
   _previewGen++;
 

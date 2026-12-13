@@ -1720,6 +1720,7 @@ public partial class MainForm : Form
                 {
                     if (string.Equals(navUri.Host, "appassets.example", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(navUri.Host, "images.example", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(navUri.Host, "appicons.example", StringComparison.OrdinalIgnoreCase) ||
                         navUri.Scheme == "about" || navUri.Scheme == "data")
                     {
                         return;
@@ -1754,6 +1755,10 @@ public partial class MainForm : Form
             var imagesFolder = PathHelper.GetImagesFolder();
             Directory.CreateDirectory(imagesFolder);
             _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("images.example", imagesFolder, CoreWebView2HostResourceAccessKind.Allow);
+
+            var iconsFolder = PathHelper.GetIconCacheFolder();
+            Directory.CreateDirectory(iconsFolder);
+            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("appicons.example", iconsFolder, CoreWebView2HostResourceAccessKind.Allow);
 
             var uiFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui");
             if (Directory.Exists(uiFolder))

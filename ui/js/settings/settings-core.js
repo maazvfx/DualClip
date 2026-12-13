@@ -740,7 +740,44 @@ if (typeof window !== 'undefined') {
 }
 
 
+let _settingsAssetsPromise = null;
+function ensureSettingsLoaded() {
+  if (_settingsAssetsPromise) return _settingsAssetsPromise;
+  _settingsAssetsPromise = (async () => {
+    const loadCss = (href) => new Promise((resolve) => {
+      if (document.querySelector(`link[href^="${href.split('?')[0]}"]`)) { resolve(); return; }
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = () => resolve();
+      link.onerror = () => resolve();
+      document.head.appendChild(link);
+    });
+    const loadScript = (src) => new Promise((resolve) => {
+      if (document.querySelector(`script[src^="${src.split('?')[0]}"]`)) { resolve(); return; }
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.body.appendChild(s);
+    });
+    await Promise.all([
+      loadCss('css/settings.css?v=61'),
+      loadScript('js/settings/settings-shortcuts.js?v=38'),
+      loadScript('js/settings/settings-storage.js?v=30')
+    ]);
+  })();
+  return _settingsAssetsPromise;
+}
+window.ensureSettingsLoaded = ensureSettingsLoaded;
+
 function openSettingsView() {
+  ensureSettingsLoaded().then(() => {
+    try { if (typeof syncSettingsUiFromStorage === 'function') syncSettingsUiFromStorage(); } catch (e) {}
+    try { if (typeof refreshStorageStats === 'function') refreshStorageStats(); } catch (e) {}
+    try { if (typeof loadUsageStats === 'function') loadUsageStats(); } catch (e) {}
+    try { if (typeof enhanceAllCustomSelects === 'function') enhanceAllCustomSelects(); } catch (e) {}
+  });
   if (typeof closeContextMenu === 'function') closeContextMenu();
   if (typeof hideHoverPopover === 'function') hideHoverPopover();
   const mainView = document.getElementById('mainView');
