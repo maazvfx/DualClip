@@ -102,12 +102,32 @@ public partial class MainWindow : Window
     private void LoadInitialClips()
     {
         CaptureCurrentClipboard();
-        if (_allClips.Count == 0)
+
+        string[] sampleClips =
         {
-            _allClips.Add("Copy anything and it will appear here");
-            _allClips.Add("Click any clip to copy it back");
-            RefreshFilter();
+            "https://github.com/dotnet/wpf",
+            "git commit -m \"Update layout\"",
+            "team@dualclip.app",
+            "dotnet build v2-wpf\\DualClipV2.csproj",
+            "SELECT id, title, created_at FROM clips ORDER BY created_at DESC;",
+            "Remember to review the new compact window design today",
+            "npm run dev -- --port 8765",
+            "background-color: #141518; border: 1px solid #2A2D34;",
+            "Meeting notes: keep the UI clean, fast, and simple",
+            "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/",
+            "C:\\Users\\Maaz\\Music\\DualClip\\v2-wpf",
+            "Ctrl+Shift+V to open DualClip anytime"
+        };
+
+        foreach (string sample in sampleClips)
+        {
+            if (!_allClips.Contains(sample))
+            {
+                _allClips.Add(sample);
+            }
         }
+
+        RefreshFilter();
     }
 
     private void CaptureCurrentClipboard()
