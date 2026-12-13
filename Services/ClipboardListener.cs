@@ -1079,10 +1079,9 @@ public class ClipboardListener : IDisposable
                         sizeStr = $"{((double)pngBytes.Length / (1024 * 1024)):F1} MB PNG";
                     }
 
-                    string thumbnailData = GenerateThumbnailDataUri(effective, 240, 160);
-
                     var imagesDir = PathHelper.GetImagesFolder();
                     var imageFilePath = Path.Combine(imagesDir, $"{hash}.png");
+                    string thumbnailData = GenerateThumbnailFileOrUri(effective, 240, 160, imageFilePath);
                     if (!File.Exists(imageFilePath))
                     {
                         File.WriteAllBytes(imageFilePath, pngBytes);
@@ -1148,11 +1147,11 @@ public class ClipboardListener : IDisposable
                 ? $"{Math.Max(1, gifBytes.Length / 1024)} KB GIF"
                 : $"{((double)gifBytes.Length / (1024 * 1024)):F1} MB GIF";
 
-            string thumbnailData = GenerateThumbnailDataUri(img, 240, 160);
             var hash = Convert.ToHexString(SHA256.HashData(gifBytes));
 
             var imagesDir = PathHelper.GetImagesFolder();
             var imageFilePath = Path.Combine(imagesDir, $"{hash}.gif");
+            string thumbnailData = GenerateThumbnailFileOrUri(img, 240, 160, imageFilePath);
             if (!File.Exists(imageFilePath))
             {
                 File.WriteAllBytes(imageFilePath, gifBytes);
@@ -1385,6 +1384,52 @@ public class ClipboardListener : IDisposable
             g.DrawImage(src, 0, 0, dstW, dstH);
         }
         return dst;
+    }
+
+    internal static string GenerateThumbnailFileOrUri(Image img, int maxW, int maxH, string imageFilePath)
+    {
+        try
+        {
+            int srcW = img.Width;
+            int srcH = img.Height;
+            if (srcW <= 0 || srcH <= 0) return string.Empty;
+
+            double ratioX = (double)maxW / srcW;
+            double ratioY = (double)maxH / srcH;
+            double ratio = Math.Min(ratioX, ratioY);
+            if (ratio > 1.0) ratio = 1.0;
+
+            int dstW = (int)Math.Max(1, srcW * ratio);
+            int dstH = (int)Math.Max(1, srcH * ratio);
+
+            using var thumb = new Bitmap(dstW, dstH);
+            using (var g = Graphics.FromImage(thumb))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                g.DrawImage(img, 0, 0, dstW, dstH);
+            }
+
+            if (!string.IsNullOrEmpty(imageFilePath))
+            {
+                var thumbsDir = Path.Combine(PathHelper.GetImagesFolder(), "thumbs");
+                Directory.CreateDirectory(thumbsDir);
+                var thumbName = Path.GetFileNameWithoutExtension(imageFilePath) + ".jpg";
+                var thumbPath = Path.Combine(thumbsDir, thumbName);
+                thumb.Save(thumbPath, ImageFormat.Jpeg);
+                return $"thumbs/{thumbName}";
+            }
+
+            using var ms = new MemoryStream();
+            thumb.Save(ms, ImageFormat.Jpeg);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            return $"data:image/jpeg;base64,{base64}";
+        }
+        catch
+        {
+            return GenerateThumbnailDataUri(img, maxW, maxH);
+        }
     }
 
     internal static string GenerateThumbnailDataUri(Image img, int maxW, int maxH)

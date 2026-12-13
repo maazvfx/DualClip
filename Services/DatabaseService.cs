@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,12 +11,53 @@ using DualClip.Models;
 
 namespace DualClip.Services;
 
-public partial class DatabaseService
+public partial class DatabaseService : IDisposable
 {
     private readonly string _connectionString;
     private readonly string _dbFilePath;
     private readonly ReaderWriterLockSlim _rwGate = new(LockRecursionPolicy.SupportsRecursion);
+    private readonly ConcurrentBag<SqliteConnection> _connPool = new();
+    private const int MaxPooledConnections = 4;
+    private volatile bool _disposed;
     private long _dataGeneration = 1;
+
+    private readonly struct PooledConnLease : IDisposable
+    {
+        private readonly DatabaseService _owner;
+        public SqliteConnection Connection { get; }
+        public PooledConnLease(DatabaseService owner, SqliteConnection conn) { _owner = owner; Connection = conn; }
+        public void Dispose() => _owner.ReturnConnection(Connection);
+    }
+
+    private PooledConnLease RentConnection() => new(this, OpenConnection());
+
+    private void ReturnConnection(SqliteConnection conn)
+    {
+        if (_disposed || conn == null)
+        {
+            try { conn?.Dispose(); } catch { }
+            return;
+        }
+        if (conn.State == ConnectionState.Open && _connPool.Count < MaxPooledConnections)
+        {
+            _connPool.Add(conn);
+        }
+        else
+        {
+            try { conn.Dispose(); } catch { }
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        while (_connPool.TryTake(out var c))
+        {
+            try { c.Dispose(); } catch { }
+        }
+        try { _rwGate.Dispose(); } catch { }
+    }
 
     private readonly struct ReadLockScope : IDisposable
     {
@@ -126,6 +169,15 @@ public partial class DatabaseService
 
     private SqliteConnection OpenConnection()
     {
+        while (_connPool.TryTake(out var pooled))
+        {
+            if (pooled.State == ConnectionState.Open)
+            {
+                return pooled;
+            }
+            try { pooled.Dispose(); } catch { }
+        }
+
         const int maxAttempts = 5;
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
@@ -362,6 +414,16 @@ public partial class DatabaseService
             if (refs == 0)
             {
                 try { File.Delete(path); } catch { }
+                try
+                {
+                    var dir = Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        var thumbPath = Path.Combine(dir, "thumbs", Path.GetFileNameWithoutExtension(path) + ".jpg");
+                        if (File.Exists(thumbPath)) File.Delete(thumbPath);
+                    }
+                }
+                catch { }
             }
         }
         catch
@@ -585,7 +647,8 @@ public partial class DatabaseService
 
     public ClipItem? GetClipById(long id)
     {
-        using var conn = OpenConnection();
+        using var lease = RentConnection();
+        var conn = lease.Connection;
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             SELECT id, text_content, preview, pinned, track, src_process, src_title, created_at, last_used_at, use_count, collection, is_image, image_path, thumbnail_data, img_dims, img_size, favorite, nickname, sort_rank, (SELECT GROUP_CONCAT(t.name, ',') FROM clip_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.clip_id = clips.id), custom_title, rich_text
@@ -826,8 +889,8 @@ public partial class DatabaseService
 
         using (EnterWriteLock())
         {
-            using var conn = new SqliteConnection(_connectionString);
-            conn.Open();
+            using var lease = RentConnection();
+            var conn = lease.Connection;
             using var cmd = conn.CreateCommand();
             cmd.CommandText = shouldTrack
                 ? """
@@ -2357,7 +2420,8 @@ public partial class DatabaseService
     {
         using (EnterReadLock())
         {
-            using var conn = OpenConnection();
+            using var lease = RentConnection();
+            var conn = lease.Connection;
             using var cmd = conn.CreateCommand();
 
             long allTimeCopies = 0, weeklyCopies = 0, totalPastes = 0, weeklyPastes = 0;

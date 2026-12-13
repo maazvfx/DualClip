@@ -243,9 +243,18 @@ public partial class MainForm : Form
     private const uint KEYEVENTF_KEYUP = 0x0002;
 
     private System.Windows.Forms.Timer? _modifierReleaseTimer;
-    private System.Windows.Forms.Timer? _foregroundTrackerTimer;
     private System.Windows.Forms.Timer? _webViewIdleTimer;
     private const int WebViewIdleLowMemoryMs = 300_000;
+
+    private delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmodWinEventProc, WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+    private WinEventDelegate? _fgWinEventProc;
+    private IntPtr _fgWinEventHook = IntPtr.Zero;
     private System.Threading.Timer? _timedPauseTimer;
     private DateTime? _timedPauseEndTime;
 
@@ -631,10 +640,19 @@ public partial class MainForm : Form
         try { _tray?.Dispose(); } catch { }
         try { _hotkeys?.Dispose(); } catch { }
         try { _modifierReleaseTimer?.Dispose(); } catch { }
-        try { _foregroundTrackerTimer?.Dispose(); } catch { }
+        try
+        {
+            if (_fgWinEventHook != IntPtr.Zero)
+            {
+                UnhookWinEvent(_fgWinEventHook);
+                _fgWinEventHook = IntPtr.Zero;
+            }
+        }
+        catch { }
         try { _webViewIdleTimer?.Dispose(); } catch { }
         try { _timedPauseTimer?.Dispose(); } catch { }
         PerformCleanExitFlush();
+        try { _db?.Dispose(); } catch { }
 
         base.OnFormClosing(e);
     }
@@ -987,15 +1005,14 @@ public partial class MainForm : Form
             }
         };
 
-        _foregroundTrackerTimer = new System.Windows.Forms.Timer { Interval = 500 };
-        _foregroundTrackerTimer.Tick += (s, e) =>
+        _fgWinEventProc = OnForegroundWinEvent;
+        try
         {
-            var fg = GetForegroundWindow();
-            if (fg != IntPtr.Zero && !IsDualClipHwnd(fg))
-            {
-                _lastActiveHwnd = fg;
-            }
-        };
+            _fgWinEventHook = SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
+                IntPtr.Zero, _fgWinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+        }
+        catch { }
 
         _webViewIdleTimer = new System.Windows.Forms.Timer { Interval = WebViewIdleLowMemoryMs };
         _webViewIdleTimer.Tick += (s, e) =>
@@ -1019,6 +1036,19 @@ public partial class MainForm : Form
         {
             _webViewIdleTimer.Start();
         }
+    }
+
+    private void OnForegroundWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
+    {
+        try
+        {
+            if (IsDisposed || Disposing) return;
+            if (hwnd != IntPtr.Zero && !IsDualClipHwnd(hwnd))
+            {
+                _lastActiveHwnd = hwnd;
+            }
+        }
+        catch { }
     }
 
     protected override void WndProc(ref Message m)
@@ -1352,7 +1382,6 @@ public partial class MainForm : Form
         Location = new Point(x, y);
         EnsureOnScreen(); // H4: guarantee every show path lands on-screen
         try { _webViewIdleTimer?.Stop(); } catch { }
-        try { _foregroundTrackerTimer?.Start(); } catch { }
         try
         {
             if (_webView?.CoreWebView2 != null &&
@@ -1564,7 +1593,6 @@ public partial class MainForm : Form
         bool wasTransient = _transientSize;
 
         try { Hide(); } catch { }
-        try { _foregroundTrackerTimer?.Stop(); } catch { }
         try
         {
             _webViewIdleTimer?.Stop();
@@ -2738,6 +2766,12 @@ public partial class MainForm : Form
             fullImageUrl = $"https://images.example/{Uri.EscapeDataString(Path.GetFileName(c.ImagePath))}";
         }
 
+        string? thumbData = c.ThumbnailData;
+        if (!string.IsNullOrEmpty(thumbData) && thumbData.StartsWith("thumbs/", StringComparison.OrdinalIgnoreCase))
+        {
+            thumbData = $"https://images.example/thumbs/{Uri.EscapeDataString(thumbData.Substring("thumbs/".Length))}";
+        }
+
         string? appIcon = AppIconStore.GetCachedOrQueueExtract(c.Process);
 
         var nowLocal = DateTime.Now;
@@ -2760,8 +2794,8 @@ public partial class MainForm : Form
             id = c.Id,
             title = string.IsNullOrEmpty(c.Title) ? (c.IsImage ? "Screenshot" : c.Process) : c.Title,
             is_image = c.IsImage,
-            image_data = !string.IsNullOrEmpty(fullImageUrl) ? fullImageUrl : c.ThumbnailData,
-            thumbnail_data = c.ThumbnailData,
+            image_data = !string.IsNullOrEmpty(fullImageUrl) ? fullImageUrl : thumbData,
+            thumbnail_data = thumbData,
             img_dims = c.ImgDims,
             img_size = c.ImgSize,
             text_content = truncateLargeText && c.Text.Length > 4000 ? SafeTruncateString(c.Text, 4000) : c.Text,
