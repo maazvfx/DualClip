@@ -1914,6 +1914,10 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     rawText = rawText.slice(0, 1500);
   }
   
+  const colorSwatchHtml = (tag === 'COLOR' && !clip.is_image)
+    ? `<span class="color-swatch" title="${escapeHtml(rawText.trim())}" style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--border, rgba(255,255,255,0.15));background:${escapeHtml(rawText.trim())};margin-right:6px;vertical-align:middle;flex-shrink:0;"></span>`
+    : '';
+  
   let isCompactLayout = isCompactLayoutActive();
 
   let textDisplay = rawText;
@@ -2058,7 +2062,7 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     ${numBadgeHtml}
     <div class="row-inner">
       <div class="row-headline">
-        ${topBodyHtml}
+        ${colorSwatchHtml}${topBodyHtml}
         <div class="actions-right actions-group" onclick="event.stopPropagation()">
           ${collectionBadgeHtml}
           <button class="row-action-btn btn-star favorite-btn ${isFavorite ? 'active favorite' : ''}" title="${isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}" onclick="quickToggleFavorite(event, ${idx})">${starSvg}</button>

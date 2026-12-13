@@ -1452,7 +1452,6 @@
       <div class="settings-header" id="prevHeader">
         <span id="prevTitle">Item Details</span>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <button id="prevWrapToggleBtn" class="btn-sm" style="font-size: 11px; padding: 2px 8px; background: transparent; border: 1px solid var(--border);" onclick="togglePreviewWrap()">Wrap: ON</button>
           <button class="tb-btn close" onclick="closePreviewModal(event, true)" data-action="close-preview" title="Close (Esc)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
@@ -1468,6 +1467,7 @@
           <button class="zoom-slim-btn zoom-slim-mode" id="prevOneToOneBtn" title="Show image at 100% (1:1 actual pixels)">1:1</button>
         </div>
         <div style="display:flex; gap:6px;">
+          <button id="prevWrapToggleBtn" class="btn-sm" style="font-size: 11px; padding: 2px 8px; background: transparent; border: 1px solid var(--border);" onclick="togglePreviewWrap()">Wrap: ON</button>
           <button id="prevCopyBtn" class="btn-sm" onclick="copyPreviewContent()">Copy</button>
           <button id="prevSaveBtn" class="btn-sm" onclick="savePreviewClip()" style="display: none;">Save</button>
           <button class="btn-sm close-btn" onclick="closePreviewModal(event, true)" data-action="close-preview">Close</button>
@@ -1796,7 +1796,7 @@
     <script src="js/core/state.js?v=35"></script>
     <script src="js/list/render.js?v=42"></script>
     <script src="js/list/filters-search.js?v=35"></script>
-    <script src="js/list/filters-collections.js?v=32"></script>
+    <script src="js/list/filters-collections.js?v=35"></script>
     <script src="js/list/filters.js?v=30"></script>
     <script src="js/list/actions.js?v=33"></script>
     <script src="js/list/sidebar-layout.js?v=31"></script>

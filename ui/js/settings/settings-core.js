@@ -739,7 +739,7 @@ function ensureSettingsLoaded() {
     });
     await Promise.all([
       loadScript('js/settings/settings-shortcuts.js?v=39'),
-      loadScript('js/settings/settings-storage.js?v=31')
+      loadScript('js/settings/settings-storage.js?v=32')
     ]);
   })();
   return _settingsAssetsPromise;

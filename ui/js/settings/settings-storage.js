@@ -23,8 +23,8 @@ function renderUsageStatsDashboard(data) {
   {
     const copiedVal = document.getElementById('kpiClipsCopiedVal');
     const copiedSub = document.getElementById('kpiClipsCopiedSub');
-    const allCopies = data.allTimeCopies ?? data.totalCopies ?? 0;
-    if (copiedVal) copiedVal.textContent = allCopies.toLocaleString();
+    const allCopies = data.allTimeCopies ?? data.totalCopies;
+    if (copiedVal) copiedVal.textContent = (allCopies == null) ? '—' : Number(allCopies).toLocaleString();
     if (copiedSub) copiedSub.textContent = 'currently stored';
   }
   {
@@ -32,10 +32,12 @@ function renderUsageStatsDashboard(data) {
     const timeSub = document.getElementById('kpiTimeSavedSub');
     const bentoMin = document.getElementById('bentoMinutesTotal');
     const bentoDays = document.getElementById('bentoWorkDaysTotal');
-    const mins = typeof data.timeSavedMinutes === 'number' ? data.timeSavedMinutes : 0;
-    const totalP = data.totalPastes ?? data.totalReuses ?? Math.round(mins * 18.75) ?? 0;
+    const mins = (data.timeSavedMinutes == null) ? null : (typeof data.timeSavedMinutes === 'number' ? data.timeSavedMinutes : 0);
+    const totalP = (data.totalPastes ?? data.totalReuses);
     if (timeVal) {
-      if (mins >= 60) {
+      if (mins == null) {
+        timeVal.innerHTML = `—<span class="bento-hero-unit">mins</span>`;
+      } else if (mins >= 60) {
         const hrs = (mins / 60).toFixed(1);
         timeVal.innerHTML = `${hrs}<span class="bento-hero-unit">hrs</span>`;
       } else if (mins < 1 && totalP > 0) {
@@ -77,22 +79,25 @@ function renderUsageStatsDashboard(data) {
   {
     const pastesVal = document.getElementById('kpiPastesVal') || document.getElementById('kpiStreakVal');
     const pastesSub = document.getElementById('kpiPastesSub') || document.getElementById('kpiStreakSub');
-    const totalP = data.totalPastes ?? data.totalReuses ?? 0;
+    const totalP = data.totalPastes ?? data.totalReuses;
     if (pastesVal) {
-      pastesVal.textContent = totalP.toLocaleString();
+      pastesVal.textContent = (totalP == null) ? '—' : Number(totalP).toLocaleString();
     }
     if (pastesSub) {
       pastesSub.textContent = 'tracked pastes';
     }
     // Mirror into Storage Glance usage strip
     const glanceCopied = document.getElementById('glanceCopiedVal');
-    if (glanceCopied) glanceCopied.textContent = (data.allTimeCopies ?? data.totalCopies ?? 0).toLocaleString();
+    const glanceCopiesVal = data.allTimeCopies ?? data.totalCopies;
+    if (glanceCopied) glanceCopied.textContent = (glanceCopiesVal == null) ? '—' : Number(glanceCopiesVal).toLocaleString();
     const glancePastes = document.getElementById('glancePastesVal');
-    if (glancePastes) glancePastes.textContent = totalP.toLocaleString();
+    if (glancePastes) glancePastes.textContent = (totalP == null) ? '—' : Number(totalP).toLocaleString();
     const glanceTime = document.getElementById('glanceTimeSavedVal');
     if (glanceTime) {
-      const mins = typeof data.timeSavedMinutes === 'number' ? data.timeSavedMinutes : 0;
-      if (mins >= 60) {
+      const mins = (data.timeSavedMinutes == null) ? null : (typeof data.timeSavedMinutes === 'number' ? data.timeSavedMinutes : 0);
+      if (mins == null) {
+        glanceTime.textContent = '—';
+      } else if (mins >= 60) {
         glanceTime.textContent = `${(mins / 60).toFixed(1)} hrs`;
       } else if (mins < 1 && totalP > 0) {
         glanceTime.textContent = `${Math.round(totalP * 3.2)} secs`;

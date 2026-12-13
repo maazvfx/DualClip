@@ -307,50 +307,16 @@
       case 'get_usage_stats': {
         const now = Date.now();
         const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
-        const allTimeCopies = s.clips.length;
-        const weeklyCopies = s.clips.filter(c => {
-          const t = c.created_at ? new Date(c.created_at).getTime() : now;
-          return t >= weekAgo;
-        }).length;
-        const totalPastes = s.clips.reduce((acc, c) => acc + (c.use_count || 0), 0);
-        // Approximate weekly pastes from use_count (demo has no paste_events table)
-        const weeklyPastes = Math.max(0, Math.round(totalPastes * 0.35));
-        const timeSavedMinutes = Math.round((totalPastes * 3.2) / 60 * 10) / 10;
-
-        const appCounts = {};
-        s.clips.forEach(c => {
-          const p = (c.src_process || '').trim();
-          if (p) appCounts[p] = (appCounts[p] || 0) + 1;
-        });
-        const topApps = Object.keys(appCounts)
-          .map(proc => ({
-            process: proc,
-            name: proc,
-            count: appCounts[proc],
-            percent: allTimeCopies > 0 ? Math.round((appCounts[proc] / allTimeCopies) * 1000) / 10 : 0
-          }))
-          .sort((a, b) => b.count - a.count)
-          .slice(0, 5);
-
-        const topReused = s.clips
-          .filter(c => (c.use_count || 0) > 0)
-          .sort((a, b) => (b.use_count || 0) - (a.use_count || 0) || (b.last_used_at || '').localeCompare(a.last_used_at || ''))
-          .slice(0, 3)
-          .map(c => ({
-            id: c.id,
-            text: c.custom_title || c.title || (c.text_content || '').slice(0, 60),
-            useCount: c.use_count || 0
-          }));
-
+        // Preview/demo mode: show placeholders instead of fabricated numbers.
         return {
           ok: true,
-          weeklyCopies,
-          allTimeCopies,
-          timeSavedMinutes,
-          weeklyPastes,
-          totalPastes,
-          topApps,
-          topReused
+          weeklyCopies: null,
+          allTimeCopies: null,
+          timeSavedMinutes: null,
+          weeklyPastes: null,
+          totalPastes: null,
+          topApps: [],
+          topReused: []
         };
       }
       case 'get_storage_stats':

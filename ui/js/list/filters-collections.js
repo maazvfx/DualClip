@@ -1648,6 +1648,49 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     } catch (e) { return false; }
   }
 
+  // --- Search engine comparison toggle -------------------------------------
+  // Classic = the pre-ranking LIKE engine, Current = the ranked engine. Kept in
+  // localStorage for instant menu paint and read back from the backend once so a
+  // comparison survives a restart.
+  let classicSearchHydrated = false;
+
+  function classicSearchOn() {
+    try { return localStorage.getItem('dualclip_classic_search') === '1'; } catch (e) { return false; }
+  }
+
+  function hydrateClassicSearch() {
+    if (classicSearchHydrated) return;
+    classicSearchHydrated = true;
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || typeof api.get_search_engine !== 'function') return;
+    api.get_search_engine().then(res => {
+      if (res && res.ok && typeof res.classic === 'boolean') {
+        try { localStorage.setItem('dualclip_classic_search', res.classic ? '1' : '0'); } catch (e) {}
+        renderMenu();
+      }
+    }).catch(() => {});
+  }
+
+  function toggleClassicSearch() {
+    const next = !classicSearchOn();
+    try { localStorage.setItem('dualclip_classic_search', next ? '1' : '0'); } catch (e) {}
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.set_search_engine === 'function') {
+      api.set_search_engine(next).catch(() => {});
+    }
+    // Re-run the current search so the difference is visible immediately.
+    if (typeof window.refreshClips === 'function') window.refreshClips();
+  }
+
+  function searchEngineMenuHtml() {
+    return `<button type="button" class="compact-menu-item${classicSearchOn() ? ' active' : ''}"`
+      + ` role="menuitemcheckbox" aria-checked="${classicSearchOn()}" data-toggle="search-engine"`
+      + ` title="Compare the current ranked search with the older classic search">`
+      + '<span class="compact-menu-label">Classic Search</span>'
+      + `<span class="compact-menu-count">${classicSearchOn() ? 'On' : 'Off'}</span>`
+      + '</button>';
+  }
+
   function pauseMenuHtml() {
     let paused = false;
     try { paused = !!(typeof window.isCapturePaused !== 'undefined' ? window.isCapturePaused : isCapturePaused); } catch (e) {}
@@ -1667,11 +1710,12 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
   // Rebuilt on every open so counts and freshly made collections are current.
   function renderMenu() {
+    hydrateClassicSearch();
     let pinned = false;
     try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
 
     if (!isCompactMode()) {
-      menu.innerHTML = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="compact">'
+      const actionsBody2 = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="compact">'
         + '<span class="compact-menu-label">Switch to Compact</span>'
         + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
         + '</button>'
@@ -1690,25 +1734,32 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+Q</span><span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span></span>`
         + '</button>'
         + '<div class="compact-menu-sep"></div>'
+        + searchEngineMenuHtml()
+        + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
         + '<span class="compact-menu-label">Refresh</span>'
         + '</button>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
         + '<span class="compact-menu-label">Settings</span>'
-        + '</button>'
-        + '<div class="compact-menu-sep"></div>'
-        + pauseMenuHtml()
-        + '<div class="compact-menu-sep"></div>'
-        + '<button type="button" class="compact-menu-item" role="menuitem" data-action="test_deep_sleep">'
-        + '<span class="compact-menu-label">Test Deep Sleep</span>'
         + '</button>';
+      const cur2 = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
+      const viewsBody2 = itemHtml('all', 'All Clips', cur2 === 'all')
+        + itemHtml('pins', 'Favorites', cur2 === 'pins' || cur2 === 'favorites');
+      const cols2 = (Array.isArray(customCollections) ? customCollections : [])
+        .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
+      let colsBody2 = '';
+      cols2.forEach(c => { colsBody2 += itemHtml(c.id, c.name || c.id, cur2 === c.id); });
+      menu.innerHTML = sectionHtml('actions', 'Actions', actionsBody2)
+        + pauseMenuHtml()
+        + sectionHtml('views', 'Views', viewsBody2)
+        + (cols2.length ? sectionHtml('collections', 'Collections', colsBody2) : '');
       return;
     }
 
     const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
     // The row says what it does; a plain arrow marks the action instead of
     // spelling out the target pixel size.
-    let html = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
+    const actionsBody = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
       + '<span class="compact-menu-label">Switch to Standard</span>'
       + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
       + '</button>'
@@ -1716,15 +1767,18 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
       + '</button>'
+      + searchEngineMenuHtml()
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'
       + '</button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="filter">'
+      + '<span class="compact-menu-label">Filter</span>'
+      + '</button>'
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="settings">'
       + '<span class="compact-menu-label">Settings</span>'
-      + '</button>'
-      + '<div class="compact-menu-sep"></div>'
-      + pauseMenuHtml()
-      + '<div class="compact-menu-sep"></div>';
+      + '</button>';
+    let html = sectionHtml('actions', 'Actions', actionsBody)
+      + pauseMenuHtml();
 
     let viewsBody = itemHtml('all', 'All Clips', cur === 'all')
       + itemHtml('pins', 'Favorites', cur === 'pins' || cur === 'favorites');
@@ -1737,10 +1791,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       cols.forEach(c => { colsBody += itemHtml(c.id, c.name || c.id, cur === c.id); });
       html += sectionHtml('collections', 'Collections', colsBody);
     }
-    html += '<div class="compact-menu-sep"></div>'
-      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="test_deep_sleep">'
-      + '<span class="compact-menu-label">Test Deep Sleep</span>'
-      + '</button>';
     menu.innerHTML = html;
   }
 
@@ -1808,6 +1858,13 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     }
 
     const toggle = row.getAttribute('data-toggle');
+    if (toggle === 'search-engine') {
+      toggleClassicSearch();
+      renderMenu();
+      const again = menu.querySelector('[data-toggle="search-engine"]');
+      if (again) again.focus();
+      return;
+    }
     if (toggle === 'sidebar') {
       if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
       renderMenu();
@@ -1835,6 +1892,12 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       return;
     }
 
+    if (row.getAttribute('data-action') === 'filter') {
+      closeMenu();
+      if (typeof toggleFilterDropdown === 'function') toggleFilterDropdown();
+      return;
+    }
+
     if (row.getAttribute('data-action') === 'resume_capture') {
       closeMenu();
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_paused === 'function') {
@@ -1855,13 +1918,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       return;
     }
 
-    if (row.getAttribute('data-action') === 'test_deep_sleep') {
-      closeMenu();
-      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.test_deep_sleep === 'function') {
-        window.pywebview.api.test_deep_sleep();
-      }
-      return;
-    }
 
     const col = row.getAttribute('data-col');
     closeMenu();
