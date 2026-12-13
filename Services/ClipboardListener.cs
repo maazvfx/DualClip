@@ -57,6 +57,8 @@ public class ClipboardListener : IDisposable
 
     /// <summary>Mirror of AppSettings.MaxClips used to trim history during capture.</summary>
     public int MaxClipsLimit { get; private set; } = 500;
+    /// <summary>Effective auto-delete window in hours; 0 disables the sweep.</summary>
+    public double AutoExpireHours { get; private set; }
     private const int MaxImageDimension = 4096;
     private const long MaxImagePixelArea = 32_000_000; // 32 MP decoded ceiling
     private const int MaxImageBytes = 15 * 1024 * 1024; // 15 MB PNG file ceiling
@@ -866,6 +868,17 @@ public class ClipboardListener : IDisposable
     /// <summary>Lifetime count of clipboard updates dropped at enqueue time.</summary>
     public long DroppedClipCount => Interlocked.Read(ref _droppedClipCount);
 
+    /// <summary>
+    /// Post-capture storage upkeep: cap enforcement plus the throttled expiry sweep. Auto-delete
+    /// used to run only at startup or when its setting changed, so a one-hour window had no
+    /// effect during a long session.
+    /// </summary>
+    private void MaintainStorage()
+    {
+        _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+        if (AutoExpireHours > 0) _db.PurgeExpiredIfDue(AutoExpireHours);
+    }
+
     public void ApplySettings(AppSettingsData s)
     {
         IsPaused = s.IsPaused;
@@ -874,6 +887,7 @@ public class ClipboardListener : IDisposable
         IgnorePasswords = s.IgnorePasswords;
         CaptureImages = s.CaptureImages;
         MaxClipsLimit = s.MaxClips > 0 ? s.MaxClips : 500;
+        AutoExpireHours = s.GetEffectiveAutoExpireHours();
         EnableBlocklist = s.EnableBlocklist;
         DoubleCopyOverride = s.DoubleCopyOverride;
 
@@ -1105,7 +1119,7 @@ public class ClipboardListener : IDisposable
 
             var (id, isNew) = _db.AddOrBump(fullText, "file", proc, title, targetCol, preview);
 
-            if (isNew) _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+            if (isNew) MaintainStorage();
 
             if (id > 0)
             {
@@ -1171,7 +1185,7 @@ public class ClipboardListener : IDisposable
 
             // Keep history within MaxClips during normal capture, not only when the
             // setting is changed. The check is amortized inside the service.
-            if (isNew) _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+            if (isNew) MaintainStorage();
 
             if (id > 0)
             {
@@ -1288,7 +1302,7 @@ public class ClipboardListener : IDisposable
                     string track = "manual";
                     // Exclude window title for screenshots/images, preserving source process
                     var (id, isNew) = _db.AddOrBumpImage(hash, imageFilePath, thumbnailData, dims, sizeStr, track, proc, null, targetCol);
-                    if (isNew) _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+                    if (isNew) MaintainStorage();
                     if (id > 0)
                     {
                         var clip = _db.GetClipById(id);
@@ -1356,7 +1370,7 @@ public class ClipboardListener : IDisposable
             string track = "manual";
             // Exclude window title for screenshots/images, preserving source process
             var (id, isNew) = _db.AddOrBumpImage(hash, imageFilePath, thumbnailData, dims, sizeStr, track, proc, null, targetCol);
-            if (isNew) _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+            if (isNew) MaintainStorage();
             if (id > 0)
             {
                 var clip = _db.GetClipById(id);
@@ -1439,7 +1453,7 @@ public class ClipboardListener : IDisposable
             string track = "manual";
             // Exclude window title for screenshots/images, preserving source process
             var (id, isNew) = _db.AddOrBumpSvg(hash, svgMarkup, imageFilePath, thumbnailData, dims, sizeStr, track, proc, null, targetCol);
-            if (isNew) _db.EnforceMaxClipsIfNeeded(MaxClipsLimit);
+            if (isNew) MaintainStorage();
             if (id > 0)
             {
                 var clip = _db.GetClipById(id);

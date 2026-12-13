@@ -1385,9 +1385,31 @@ public partial class DatabaseService : IDisposable
 
     public int PurgeExpiredClips(int expireDays) => PurgeExpiredClipsHours(expireDays * 24.0);
 
+    private long _lastExpirySweepTicks;
+
+    /// <summary>
+    /// Expiry sweep with a throttle, for use after a capture. Auto-delete only ran at startup
+    /// and when the setting changed, so a one-hour window left expired clips in place for the
+    /// whole session. Runs at most once per interval and does nothing when auto-delete is off.
+    /// </summary>
+    public int PurgeExpiredIfDue(double expireHours, int minIntervalMinutes = 15)
+    {
+        if (double.IsNaN(expireHours) || double.IsInfinity(expireHours) || expireHours <= 0) return 0;
+
+        long nowTicks = Environment.TickCount64;
+        long last = Interlocked.Read(ref _lastExpirySweepTicks);
+        if (last != 0 && nowTicks - last < minIntervalMinutes * 60_000L) return 0;
+
+        Interlocked.Exchange(ref _lastExpirySweepTicks, nowTicks);
+        return PurgeExpiredClipsHours(expireHours);
+    }
+
     public int PurgeExpiredClipsHours(double expireHours)
     {
-        if (expireHours <= 0) return 0;
+        // NaN silently defeats a plain `<= 0` test: AddHours(NaN) returns the current instant,
+        // which would make the cutoff "now" and delete everything unprotected. Treat any
+        // non-finite value as "never" rather than trusting the comparison.
+        if (double.IsNaN(expireHours) || double.IsInfinity(expireHours) || expireHours <= 0) return 0;
         int deletedCount = 0;
         using (EnterWriteLock())
         {
@@ -1409,7 +1431,7 @@ public partial class DatabaseService : IDisposable
                         WHERE pinned = 0
                           AND favorite = 0
                           AND (collection = 'all' OR collection = '' OR collection IS NULL)
-                          AND created_at < $cutoff
+                          AND max(created_at, COALESCE(last_used_at, created_at)) < $cutoff
                           AND image_path IS NOT NULL AND TRIM(image_path) != ''
                         """;
                     pre.Parameters.AddWithValue("$cutoff", cutoffEpoch);
@@ -1422,12 +1444,15 @@ public partial class DatabaseService : IDisposable
                 }
 
                 using var cmd = conn.CreateCommand();
+                // Age is measured from the last time the clip was used, not just when it was
+                // created: a clip you pasted a minute ago must not expire because it happens to
+                // be old. Clips never pasted fall back to their creation time.
                 cmd.CommandText = """
                     DELETE FROM clips
                     WHERE pinned = 0
                       AND favorite = 0
                       AND (collection = 'all' OR collection = '' OR collection IS NULL)
-                      AND created_at < $cutoff;
+                      AND max(created_at, COALESCE(last_used_at, created_at)) < $cutoff;
                     """;
                 cmd.Parameters.AddWithValue("$cutoff", cutoffEpoch);
                 deletedCount = cmd.ExecuteNonQuery();
