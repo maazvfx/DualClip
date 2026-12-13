@@ -186,7 +186,7 @@ public partial class DatabaseService : IDisposable
                 var conn = new SqliteConnection(_connectionString);
                 conn.Open();
                 using var pragma = conn.CreateCommand();
-                pragma.CommandText = "PRAGMA busy_timeout=5000;";
+                pragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4000; PRAGMA mmap_size=67108864;";
                 pragma.ExecuteNonQuery();
                 return conn;
             }
@@ -199,7 +199,7 @@ public partial class DatabaseService : IDisposable
         var finalConn = new SqliteConnection(_connectionString);
         finalConn.Open();
         using var finalPragma = finalConn.CreateCommand();
-        finalPragma.CommandText = "PRAGMA busy_timeout=5000;";
+        finalPragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4000; PRAGMA mmap_size=67108864;";
         finalPragma.ExecuteNonQuery();
         return finalConn;
     }
@@ -212,7 +212,7 @@ public partial class DatabaseService : IDisposable
             conn.Open();
 
             using var pragma = conn.CreateCommand();
-            pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA auto_vacuum=INCREMENTAL;";
+            pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA auto_vacuum=INCREMENTAL; PRAGMA journal_size_limit=16777216; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4000; PRAGMA mmap_size=67108864;";
             pragma.ExecuteNonQuery();
 
             using var cmd = conn.CreateCommand();

@@ -112,7 +112,7 @@ function _getAppIconSvgImpl(processName, appIconDataUrl) {
   if (effectiveIconUrl) {
     const title = formatAppDisplayName(processName || 'DualClip');
     const safeSrc = typeof sanitizeImageSrc === 'function' ? sanitizeImageSrc(effectiveIconUrl) : effectiveIconUrl.replace(/"/g, '&quot;');
-    return `<span class="app-icon" title="${escapeHtml(title)}"><img src="${safeSrc}" alt="${escapeHtml(title)}" class="app-icon-img" style="width:16px;height:16px;object-fit:contain;border-radius:3px;display:block;" onerror="this.style.display='none'" /></span>`;
+    return `<span class="app-icon" title="${escapeHtml(title)}"><img src="${safeSrc}" alt="${escapeHtml(title)}" class="app-icon-img" decoding="async" style="width:16px;height:16px;object-fit:contain;border-radius:3px;display:block;" onerror="this.style.display='none'" /></span>`;
   }
   
   // Google Chrome (Official 4-color circle logo)
@@ -1456,7 +1456,7 @@ function showDragGhost(clipRef, dragIds, clientX, clientY) {
         ? sanitizeImageSrc(clipRef.thumbnail_data || clipRef.image_data || '')
         : '';
       if (thumbSrc) {
-        html += `<img class="dc-drag-ghost-thumb" src="${thumbSrc}" alt="">`;
+        html += `<img class="dc-drag-ghost-thumb" decoding="async" src="${thumbSrc}" alt="">`;
       }
     }
     const rawLabel = clipRef
@@ -1997,13 +1997,13 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     const thumbSrc = typeof sanitizeImageSrc === 'function' ? sanitizeImageSrc(rawThumb) : rawThumb;
     if (safeImageMode === 'thumbnail_only') {
       topBodyHtml = thumbSrc ? `
-        <img class="direct-thumbnail" src="${thumbSrc}" alt="screenshot" loading="lazy" onerror="this.style.display='none'">
+        <img class="direct-thumbnail" src="${thumbSrc}" alt="screenshot" loading="lazy" decoding="async" onerror="this.style.display='none'">
       ` : `
         <div class="direct-thumbnail-placeholder" aria-label="image unavailable">🖼️</div>
       `;
     } else {
       topBodyHtml = thumbSrc ? `
-        <img class="direct-thumbnail" src="${thumbSrc}" alt="screenshot" loading="lazy" style="height: 28px;">
+        <img class="direct-thumbnail" src="${thumbSrc}" alt="screenshot" loading="lazy" decoding="async" style="height: 28px;">
         <div class="row-text mono">${escapeHtml(clip.img_dims || '1920 × 1080')} • ${escapeHtml(clip.img_size || 'PNG')}</div>
       ` : `
         <div class="direct-thumbnail-placeholder" aria-label="image unavailable">🖼️</div>

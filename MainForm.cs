@@ -1665,7 +1665,12 @@ public partial class MainForm : Form
                 "--disable-background-timer-throttling " +
                 "--disable-backgrounding-occluded-windows " +
                 "--disable-renderer-backgrounding " +
-                "--disable-ipc-flooding-protection");
+                "--disable-ipc-flooding-protection " +
+                "--disable-extensions " +
+                "--disable-spell-checking " +
+                "--disable-translate " +
+                "--disable-default-apps " +
+                "--disable-component-extensions-with-background-pages");
             var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, envOptions);
             await _webView.EnsureCoreWebView2Async(env);
 
@@ -1677,6 +1682,9 @@ public partial class MainForm : Form
             settings.IsZoomControlEnabled = false;
             settings.IsSwipeNavigationEnabled = false;
             settings.AreBrowserAcceleratorKeysEnabled = false;
+            settings.IsReputationCheckingRequired = false;
+            settings.IsPinchZoomEnabled = false;
+            settings.IsBuiltInErrorPageEnabled = false;
 
 #if !DEBUG
             settings.AreDevToolsEnabled = false;
