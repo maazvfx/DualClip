@@ -2052,7 +2052,8 @@ public partial class MainForm
                                         Badge = elem.TryGetProperty("badge", out var pBdg) && pBdg.ValueKind == JsonValueKind.String ? (pBdg.GetString() ?? "") : "",
                                         Active = elem.TryGetProperty("active", out var pAct) && pAct.ValueKind == JsonValueKind.True,
                                         IsSeparator = elem.TryGetProperty("separator", out var pSep) && pSep.ValueKind == JsonValueKind.True,
-                                        IsHeader = elem.TryGetProperty("header", out var pHdr) && pHdr.ValueKind == JsonValueKind.True
+                                        IsHeader = elem.TryGetProperty("header", out var pHdr) && pHdr.ValueKind == JsonValueKind.True,
+                                        IsSwitch = elem.TryGetProperty("switch", out var pSw) && pSw.ValueKind == JsonValueKind.True
                                     });
                                 }
                             }

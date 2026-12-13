@@ -1733,7 +1733,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     let items;
     if (!isCompactMode()) {
       items = [
-        { id: 'size:compact', label: 'Switch to Compact' },
+        { id: 'size:compact', label: 'Switch to Compact', switch: true },
         { separator: true },
         { id: 'toggle:pin', label: 'Always on Top', badge: pinned ? 'On' : 'Off', active: pinned },
         { separator: true },
@@ -1745,7 +1745,7 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       ];
     } else {
       items = [
-        { id: 'size:standard', label: 'Switch to Standard' },
+        { id: 'size:standard', label: 'Switch to Standard', switch: true },
         { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
         { id: 'action:refresh', label: 'Refresh' },
         { id: 'action:settings', label: 'Settings' },
