@@ -1643,6 +1643,9 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
       + '</button>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
+      + '<span class="compact-menu-label">Refresh</span>'
+      + '</button>'
       + '<div class="compact-menu-sep"></div>';
 
     let viewsBody = itemHtml('all', 'All Clips', cur === 'all')
@@ -1716,6 +1719,12 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       renderMenu();
       const again = menu.querySelector('[data-toggle="pin"]');
       if (again) again.focus();
+      return;
+    }
+
+    if (row.getAttribute('data-action') === 'refresh') {
+      closeMenu();
+      window.location.reload();
       return;
     }
 

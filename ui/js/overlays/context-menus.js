@@ -303,7 +303,11 @@ window.closeContextMenu = closeContextMenu;
       + toggleRow('data-toggle="pinned"', 'Always on Top', pinnedOn())
       + '<div class="compact-menu-sep"></div>'
       + toggleRow('data-toggle="sidebar"', 'Sidebar View', sidebarOn())
-      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn());
+      + toggleRow('data-toggle="preview"', 'Preview Sidebar', previewOn())
+      + '<div class="compact-menu-sep"></div>'
+      + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
+      + '<span class="compact-menu-label">Refresh</span>'
+      + '</button>';
   }
 
   function closeMenu() {
@@ -335,6 +339,12 @@ window.closeContextMenu = closeContextMenu;
     if (sw) {
       closeMenu();
       if (typeof applyViewMode === 'function') applyViewMode(sw);
+      return;
+    }
+
+    if (row.getAttribute('data-action') === 'refresh') {
+      closeMenu();
+      window.location.reload();
       return;
     }
 
