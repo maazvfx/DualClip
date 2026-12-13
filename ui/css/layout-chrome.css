@@ -106,12 +106,9 @@
       display: inline-flex !important;
     }
     /* Search Buttons Cluster */
-    .search-buttons-cluster {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-      position: relative;
+    .search-buttons-cluster,
+    #searchButtonsCluster {
+      display: none !important;
     }
     [data-style="raycast"] .titlebar {
       border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;

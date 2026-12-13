@@ -67,7 +67,29 @@
       { id: 'code', name: 'Code Snippets', pinned: true, sort_order: 1, parentId: null },
       { id: 'react', name: 'React', pinned: false, sort_order: 2, parentId: 'code' },
       { id: 'links', name: 'Links & Docs', pinned: false, sort_order: 3, parentId: null },
-      { id: 'design', name: 'Design', pinned: false, sort_order: 4, parentId: null }
+      { id: 'design', name: 'Design', pinned: false, sort_order: 4, parentId: null },
+      { id: 'personal', name: 'Personal', pinned: false, sort_order: 5, parentId: null },
+      { id: 'prompts', name: 'Prompts', pinned: false, sort_order: 6, parentId: null },
+      { id: 'commands', name: 'Commands', pinned: false, sort_order: 7, parentId: null },
+      { id: 'sql', name: 'SQL', pinned: false, sort_order: 8, parentId: null },
+      { id: 'css', name: 'CSS', pinned: false, sort_order: 9, parentId: null },
+      { id: 'apis', name: 'APIs', pinned: false, sort_order: 10, parentId: null },
+      { id: 'emails', name: 'Emails', pinned: false, sort_order: 11, parentId: null },
+      { id: 'notes', name: 'Notes', pinned: false, sort_order: 12, parentId: null },
+      { id: 'snippets', name: 'Snippets', pinned: false, sort_order: 13, parentId: null },
+      { id: 'ideas', name: 'Ideas', pinned: false, sort_order: 14, parentId: null },
+      { id: 'projects', name: 'Projects', pinned: false, sort_order: 15, parentId: null },
+      { id: 'bugs', name: 'Bugs', pinned: false, sort_order: 16, parentId: null },
+      { id: 'docs', name: 'Docs', pinned: false, sort_order: 17, parentId: null },
+      { id: 'templates', name: 'Templates', pinned: false, sort_order: 18, parentId: null },
+      { id: 'colors', name: 'Colors', pinned: false, sort_order: 19, parentId: null },
+      { id: 'regex', name: 'Regex', pinned: false, sort_order: 20, parentId: null },
+      { id: 'git', name: 'Git', pinned: false, sort_order: 21, parentId: null },
+      { id: 'docker', name: 'Docker', pinned: false, sort_order: 22, parentId: null },
+      { id: 'scripts', name: 'Scripts', pinned: false, sort_order: 23, parentId: null },
+      { id: 'archive', name: 'Archive', pinned: false, sort_order: 24, parentId: null },
+      { id: 'bookmarks', name: 'Bookmarks', pinned: false, sort_order: 25, parentId: null },
+      { id: 'quotes', name: 'Quotes', pinned: false, sort_order: 26, parentId: null }
     ];
     let nextId = 100;
     const clips = [
