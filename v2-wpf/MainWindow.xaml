@@ -23,8 +23,8 @@
                                         <ControlTemplate TargetType="Thumb">
                                             <Border x:Name="ThumbBorder"
                                                     Background="#333742"
-                                                    CornerRadius="3"
-                                                    Margin="1,2" />
+                                                    CornerRadius="2"
+                                                    Margin="0" />
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="ThumbBorder" Property="Background" Value="#4B5161" />
@@ -120,9 +120,9 @@
 
             <!-- Clipboard List -->
             <ScrollViewer Grid.Row="2"
-                          Margin="8,0,8,4"
+                          Margin="8,0,0,4"
                           VerticalScrollBarVisibility="Auto">
-                <ItemsControl x:Name="ClipsList">
+                <ItemsControl x:Name="ClipsList" Margin="0,0,6,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Click="ClipItem_Click"
