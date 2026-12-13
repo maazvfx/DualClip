@@ -134,7 +134,7 @@ public partial class DatabaseService
 
     private void CollectFtsIdsOpt(SqliteConnection conn, string tokens, int budget,
         string track, string collection, string filterType, string filterApp, string filterTime,
-        HashSet<long> outIds)
+        HashSet<long> outIds, Dictionary<long, double>? relevance = null)
     {
         var where = new List<string>();
         var p = new List<SqliteParameter>();
@@ -143,7 +143,7 @@ public partial class DatabaseService
         try
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"SELECT f.rowid FROM fts_clips f JOIN clips c ON c.id = f.rowid WHERE f.fts_clips MATCH $q{filterSql} ORDER BY bm25(fts_clips) LIMIT $lim;";
+            cmd.CommandText = $"SELECT f.rowid, bm25(fts_clips) FROM fts_clips f JOIN clips c ON c.id = f.rowid WHERE f.fts_clips MATCH $q{filterSql} ORDER BY bm25(fts_clips) LIMIT $lim;";
             cmd.Parameters.AddWithValue("$q", tokens);
             cmd.Parameters.AddWithValue("$lim", budget);
             foreach (var fp in p)
@@ -152,7 +152,14 @@ public partial class DatabaseService
                 catch { cmd.Parameters.AddWithValue(fp.ParameterName, fp.Value ?? DBNull.Value); }
             }
             using var r = cmd.ExecuteReader();
-            while (r.Read() && outIds.Count < budget) outIds.Add(r.GetInt64(0));
+            while (r.Read() && outIds.Count < budget)
+            {
+                long id = r.GetInt64(0);
+                outIds.Add(id);
+                // bm25 is negative-weighted: smaller (more negative) is a better match, so
+                // negate it to keep "higher means more relevant" for the ranker.
+                if (relevance != null && !r.IsDBNull(1)) relevance[id] = -r.GetDouble(1);
+            }
         }
         catch (SqliteException) { /* FTS hiccup → LIKE/fuzzy paths cover recall */ }
     }
@@ -233,6 +240,8 @@ public partial class DatabaseService
     //   85  URL hostname prefix (scheme / "www." stripped)
     //   80  custom_title prefix
     //   75  text prefix
+    //   58  multi-word phrase, words together at word boundaries
+    //   52  every query word present as a standalone word
     //   50  all query words present (multi-field AND)
     //   40  tag name exact
     //   35  whole-word substring hit (query bounded by non-word chars in haystack)
@@ -260,12 +269,25 @@ public partial class DatabaseService
         // A link whose hostname starts with the query is a stronger signal than prose that
         // merely starts with the same word, so it sits just above the text-prefix tier.
         if (IsUrlLike(c.Text) && StripUrlNoise(c.Text).StartsWith(qRaw, StringComparison.OrdinalIgnoreCase)) return 85;
-        // This tier only adds signal for multi-word queries. For a single word it is just
-        // "substring present", which would skip the whole-word and density tiers below and
-        // let "category" rank level with "cat".
-        if (qRaw.IndexOf(' ') >= 0 && WordsMatchFtsHeuristicOpt(c.Text, c.Preview, c.Nickname, c.CustomTitle, qRaw)) return 50;
         var hay = (c.Text + " " + c.Preview + " " + c.Nickname + " " + (c.CustomTitle ?? "")).ToLowerInvariant();
         var qLow = qRaw.ToLowerInvariant();
+
+        // Multi-word queries are more specific than single words, so their tiers sit above
+        // the single-word ones. Previously every multi-word hit landed on one tier (50) and
+        // was then ordered by recency, so a clip containing "deep" and "sleep" far apart
+        // could outrank one containing "Deep Sleep". Now:
+        //   58  the words run together in the order typed, at word boundaries
+        //   52  every word present as a standalone word (scattered)
+        //   50  every word present somewhere, even inside longer words
+        // This tier only adds signal for multi-word queries; for a single word it would just
+        // mean "substring present", letting "category" rank level with "cat".
+        if (qRaw.IndexOf(' ') >= 0)
+        {
+            if (hay.Contains(qLow) && IsWholeWordHit(hay, qLow)) return ApplyDensity(58, c.Text.Length);
+            var qWords = qLow.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (qWords.Length > 0 && qWords.All(w => IsWholeWordHit(hay, w))) return ApplyDensity(52, c.Text.Length);
+            if (qWords.Length > 0 && qWords.All(w => hay.Contains(w))) return 50;
+        }
         if (hay.Contains(qLow))
         {
             // Whole-word hit (query delimited by word boundaries) outranks a
@@ -421,21 +443,9 @@ public partial class DatabaseService
         }
     }
 
-    private static bool WordsMatchFtsHeuristicOpt(string text, string preview, string nickname, string? customTitle, string qRaw)
-    {
-        var hay = (text + " " + preview + " " + nickname + " " + (customTitle ?? "")).ToLowerInvariant();
-        var words = qRaw.ToLowerInvariant().Split(new[] { ' ', '-', '/', '.', ':', '_', '\\', '#' }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var w in words)
-        {
-            var token = w.Trim().ToLowerInvariant();
-            if (token.Length == 0) continue;
-            if (!hay.Contains(token)) return false;
-        }
-        return true;
-    }
-
     private List<ClipItem> FetchRankedOpt(SqliteConnection conn, HashSet<long> ids, string qRaw,
-        HashSet<long> fuzzyIds, int lim, int off, string sort, CancellationToken ct = default)
+        HashSet<long> fuzzyIds, int lim, int off, string sort, CancellationToken ct = default,
+        Dictionary<long, double>? relevance = null)
     {
         var result = new List<ClipItem>();
         if (ids.Count == 0) return result;
@@ -497,6 +507,13 @@ public partial class DatabaseService
             .ThenByDescending(t => t.Item1.SortRank)
             .Select(t => (long?)t.Item1.Id)
             .FirstOrDefault();
+        // Two clips that land in the same tier used to be ordered only by recency and pin
+        // boosts, which is why a clip with the word buried in a paragraph could outrank one
+        // where it was the whole point. The full-text index already scores every candidate,
+        // so use that score to break tier ties before recency takes over. Candidates that
+        // only arrived through a LIKE collector have no score and fall back to 0.
+        double RelevanceOf(long id) => relevance != null && relevance.TryGetValue(id, out var v) ? v : 0;
+
         IEnumerable<(CandidateProjection, int)> ordered = sort switch
         {
             "newest" or "recent" => candidates.OrderByDescending(x => x.Item1.Pinned).ThenByDescending(x => x.Item1.CreatedAtUnix).ThenByDescending(x => x.Item2).ThenByDescending(x => x.Item1.Id),
@@ -505,6 +522,7 @@ public partial class DatabaseService
             _ => candidates.OrderByDescending(x => x.Item2 >= ExactTierScore)
                            .ThenByDescending(x => topSlotId.HasValue && x.Item1.Id == topSlotId.Value)
                            .ThenByDescending(x => x.Item2)
+                           .ThenByDescending(x => RelevanceOf(x.Item1.Id))
                            .ThenByDescending(x => boostPins && x.Item1.Pinned)
                            .ThenByDescending(x => boostFavs && x.Item1.Favorite)
                            .ThenByDescending(x => x.Item1.LastPastedAtUnix)
@@ -642,11 +660,13 @@ public partial class DatabaseService
                 var words = qRaw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                 var candidates = new HashSet<long>();
                 var fuzzyIds = new HashSet<long>();
+                // id -> full-text relevance (higher is better), filled by the FTS collector.
+                var relevance = new Dictionary<long, double>();
 
                 if (words.Length == 1 && qRaw.Length == 1)
                 {
                     var t1 = Stopwatch.StartNew();
-                    CollectIdsOpt(conn, "SELECT id FROM clips WHERE (text_content LIKE $v ESCAPE '\\' OR preview LIKE $v ESCAPE '\\' OR nickname LIKE $v ESCAPE '\\' OR custom_title LIKE $v ESCAPE '\\' OR src_title LIKE $v ESCAPE '\\' OR src_process LIKE $v ESCAPE '\\') LIMIT $lim",
+                    CollectIdsOpt(conn, "SELECT id FROM clips WHERE (text_content LIKE $v ESCAPE '\\' OR preview LIKE $v ESCAPE '\\' OR nickname LIKE $v ESCAPE '\\' OR custom_title LIKE $v ESCAPE '\\' OR src_title LIKE $v ESCAPE '\\' OR src_process LIKE $v ESCAPE '\\') ORDER BY pinned DESC, sort_rank DESC, id DESC LIMIT $lim",
                         new Dictionary<string, object?> { ["$v"] = $"%{EscapeLike(qRaw)}%", ["$lim"] = SearchConstants.SubstringCollectorLimit },
                         track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.SubstringCollectorLimit);
                     // Pinned/starred union: legacy ORDER BY surfaces pinned rows first on
@@ -656,7 +676,7 @@ public partial class DatabaseService
                         track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.MaxFetchCap);
                     t1.Stop();
                     var t2 = Stopwatch.StartNew();
-                    var single = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct);
+                    var single = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct, relevance);
                     t2.Stop();
                     LastOptimizedProfile = new OptimizedProfile { CollectMs = t1.ElapsedMilliseconds, Candidates = candidates.Count, RankMs = t2.ElapsedMilliseconds, Ranked = single.Count, TotalMs = sw.ElapsedMilliseconds };
                     return single;
@@ -670,18 +690,18 @@ public partial class DatabaseService
                 CollectIdsOpt(conn, "SELECT id FROM clips WHERE nickname = $v COLLATE NOCASE LIMIT $lim",
                     new Dictionary<string, object?> { ["$v"] = qRaw, ["$lim"] = SearchConstants.NicknameExactLimit },
                     track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.MaxFetchCap);
-                CollectIdsOpt(conn, "SELECT id FROM clips WHERE nickname LIKE $v COLLATE NOCASE ESCAPE '\\' LIMIT $lim",
+                CollectIdsOpt(conn, "SELECT id FROM clips WHERE nickname LIKE $v COLLATE NOCASE ESCAPE '\\' ORDER BY pinned DESC, sort_rank DESC, id DESC LIMIT $lim",
                     new Dictionary<string, object?> { ["$v"] = EscapeLike(qRaw) + "%", ["$lim"] = SearchConstants.PrefixCollectorLimit },
                     track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.MaxFetchCap);
                 // B) Text prefix.
-                CollectIdsOpt(conn, "SELECT id FROM clips WHERE text_content LIKE $v ESCAPE '\\' LIMIT $lim",
+                CollectIdsOpt(conn, "SELECT id FROM clips WHERE text_content LIKE $v ESCAPE '\\' ORDER BY pinned DESC, sort_rank DESC, id DESC LIMIT $lim",
                     new Dictionary<string, object?> { ["$v"] = EscapeLike(qRaw) + "%", ["$lim"] = SearchConstants.PrefixCollectorLimit },
                     track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.MaxFetchCap);
                 // C) FTS candidates (bounded; skipped for punct-only queries).
                 if (IsFtsReady() && ftsWords.Length == words.Length && ftsWords.Length > 0)
                 {
                     string tokens = string.Join(" AND ", ftsWords.Select(t => "\"" + t.Replace("\"", "") + "\"*"));
-                    CollectFtsIdsOpt(conn, tokens, SearchConstants.SubstringCollectorLimit, track, collection, filterType, filterApp, filterTime, candidates);
+                    CollectFtsIdsOpt(conn, tokens, SearchConstants.SubstringCollectorLimit, track, collection, filterType, filterApp, filterTime, candidates, relevance);
                 }
                 // D) Bounded substring union (single or multi-word AND, with tag support).
                 {
@@ -725,7 +745,7 @@ public partial class DatabaseService
                     parms["$lim"] = SearchConstants.SubstringCollectorLimit;
                     if (conds.Count > 0)
                     {
-                        CollectIdsOpt(conn, $"SELECT id FROM clips WHERE {string.Join(" AND ", conds)} LIMIT $lim", parms,
+                        CollectIdsOpt(conn, $"SELECT id FROM clips WHERE {string.Join(" AND ", conds)} ORDER BY pinned DESC, sort_rank DESC, id DESC LIMIT $lim", parms,
                             track, collection, filterType, filterApp, filterTime, candidates, SearchConstants.MaxFetchCap);
                     }
                 }
@@ -738,7 +758,7 @@ public partial class DatabaseService
 
                 var tRank = Stopwatch.StartNew();
                 ct.ThrowIfCancellationRequested();
-                var ranked = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct);
+                var ranked = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct, relevance);
                 tRank.Stop();
                 // Fuzzy quality gate: fires when fuzzyEnabled, candidate count is low (< 5), no code/digits,
                 // and no high-confidence exact/prefix match (Score >= 75) already satisfied the query.
@@ -760,7 +780,7 @@ public partial class DatabaseService
                         foreach (var id in extra) fuzzyIds.Add(id);
                         fuzzyAdded = extra.Count;
                         var tR2 = Stopwatch.StartNew();
-                        ranked = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct);
+                        ranked = FetchRankedOpt(conn, candidates, qRaw, fuzzyIds, lim, off, sort, ct, relevance);
                         tR2.Stop();
                         tRank.Stop();
                         LastOptimizedProfile = new OptimizedProfile { CollectMs = tAll.ElapsedMilliseconds, Candidates = candidates.Count, RankMs = tRank.ElapsedMilliseconds + tR2.ElapsedMilliseconds, Ranked = ranked.Count, FuzzyFired = true, FuzzyMs = fuzzyMs, FuzzyAdded = fuzzyAdded, TotalMs = sw.ElapsedMilliseconds };
