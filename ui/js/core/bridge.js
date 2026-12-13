@@ -169,6 +169,30 @@
     };
   })();
 
+  function applyBrowserFrameSize(w, h) {
+    if (window.chrome && window.chrome.webview) return;
+    try {
+      const styleId = 'dc-browser-preview-frame-style';
+      let st = document.getElementById(styleId);
+      if (!st) {
+        st = document.createElement('style');
+        st.id = styleId;
+        st.textContent = [
+          'html, body { background: #0b0c10 !important; margin: 0 !important; width: 100% !important; height: 100% !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: auto !important; }',
+          '#appFrame { position: relative !important; flex: 0 0 auto !important; border-radius: 10px !important; box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08) !important; overflow: hidden !important; transition: width 0.16s ease, height 0.16s ease; }'
+        ].join('\n');
+        (document.head || document.documentElement).appendChild(st);
+      }
+      const frame = document.getElementById('appFrame');
+      if (frame) {
+        frame.style.width = w + 'px';
+        frame.style.height = h + 'px';
+        frame.style.maxWidth = '100vw';
+        frame.style.maxHeight = '100vh';
+      }
+    } catch (_) {}
+  }
+
   function handleBrowserDemoRpc(method, args) {
     const s = demoState;
     const findClip = (id) => s.clips.find(c => String(c.id) === String(id));
@@ -334,7 +358,23 @@
       case 'get_clip_details': return { ok: true, details: s.settings.clip_details };
       case 'set_clip_details': s.settings.clip_details = args[0] || 'compact'; return { ok: true };
       case 'get_layout_preset': return { ok: true, preset: s.settings.layout_preset };
-      case 'set_layout_preset': s.settings.layout_preset = args[0] || 'standard'; return { ok: true };
+      case 'set_layout_preset': {
+        const preset = args[0] || 'standard';
+        s.settings.layout_preset = preset;
+        applyBrowserFrameSize(preset === 'compact' ? 300 : 780, preset === 'compact' ? 240 : 580);
+        return { ok: true };
+      }
+      case 'set_window_size': {
+        const w = Number(args[0]) || 780;
+        const h = Number(args[1]) || 580;
+        applyBrowserFrameSize(w, h);
+        return { ok: true };
+      }
+      case 'reset_window_size': {
+        const isCompact = (args[0] || s.settings.layout_preset) === 'compact';
+        applyBrowserFrameSize(isCompact ? 300 : 780, isCompact ? 240 : 580);
+        return { ok: true };
+      }
       case 'get_thumb_size': return { ok: true, size: s.settings.thumb_size };
       case 'set_thumb_size': s.settings.thumb_size = args[0] || 'sm'; return { ok: true };
       case 'get_paused': return { ok: true, paused: s.settings.paused };
@@ -382,6 +422,8 @@
       case 'get_supporter_status': return { ok: true, isSupporter: s.settings.supporter_status };
       case 'set_supporter_status': s.settings.supporter_status = !!args[0]; return { ok: true };
       case 'ui_ready': {
+        const isCompact = document.documentElement.getAttribute('data-layout-preset') === 'compact';
+        applyBrowserFrameSize(isCompact ? 300 : 780, isCompact ? 240 : 580);
         setTimeout(() => {
           try {
             if (typeof window.loadClipsFromBackend === 'function') window.loadClipsFromBackend();
