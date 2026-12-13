@@ -1616,6 +1616,7 @@ public partial class MainForm
                         var s = AppSettings.Load();
                         s.LayoutPreset = preset == "compact" ? "compact" : "standard";
                         AppSettings.Save(s);
+                        AppIconStore.Enabled = AppIconStore.ShouldExtractIcons(s.ClipDetails, s.LayoutPreset);
                         SendRpcResponse(rpcId, new { ok = true, preset = s.LayoutPreset });
                         break;
                     }
@@ -1971,7 +1972,7 @@ public partial class MainForm
                         sDetails.ClipDetails = details;
                         AppSettings.Save(sDetails);
                         // Keep background icon work in step with what the rows show.
-                        AppIconStore.Enabled = details is "app-time" or "icon-only";
+                        AppIconStore.Enabled = AppIconStore.ShouldExtractIcons(details, sDetails.LayoutPreset);
                         SendRpcResponse(rpcId, new { ok = true, details = details });
                         break;
                     }

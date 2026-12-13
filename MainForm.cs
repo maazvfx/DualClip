@@ -1173,7 +1173,7 @@ public partial class MainForm : Form
                 // Summon requested: ensures window is placed at active cursor on active monitor,
                 // brought cleanly to front, and debounced against rapid bounces.
                 ShowWindow(fromTray);
-                if (!fromTray)
+                if (!fromTray && settings.SmartShortcuts)
                 {
                     StartModifierReleaseTracker();
                 }
@@ -1187,7 +1187,10 @@ public partial class MainForm : Form
             case HotkeyAction.CycleNext:
                 _lastCycleTime = DateTime.UtcNow;
                 PostEventToJs("onCycleNext", new { });
-                StartModifierReleaseTracker();
+                if (settings.SmartShortcuts)
+                {
+                    StartModifierReleaseTracker();
+                }
                 break;
 
             case HotkeyAction.IgnoreCycleCooldown:

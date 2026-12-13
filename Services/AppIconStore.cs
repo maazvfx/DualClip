@@ -15,9 +15,21 @@ public static class AppIconStore
 {
     private static readonly ConcurrentDictionary<string, string?> _memCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, byte> _pendingExtractions = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, (string? Path, long ExpiryTicks)> _resolvedPathCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, long> _missedKeys = new(StringComparer.OrdinalIgnoreCase);
+    private const long PathHitTtlMs = 5 * 60 * 1000;
+    private const long PathMissTtlMs = 2 * 60 * 1000;
     private static readonly byte[] PngMagic = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
     private static bool? _enabled;
+
+    internal static bool ShouldExtractIcons(string? clipDetails, string? layoutPreset)
+    {
+        var d = (clipDetails ?? "auto").Trim().ToLowerInvariant();
+        if (d is "hidden" or "none" or "time-only" or "time_only") return false;
+        if (d is "app-time" or "icon-only") return true;
+        return !string.Equals(layoutPreset, "compact", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Icon extraction only pays for itself while the UI actually shows app
@@ -32,8 +44,8 @@ public static class AppIconStore
             {
                 try
                 {
-                    var details = AppSettings.Load().ClipDetails;
-                    _enabled = details is "app-time" or "icon-only";
+                    var s = AppSettings.Load();
+                    _enabled = ShouldExtractIcons(s.ClipDetails, s.LayoutPreset);
                 }
                 catch { _enabled = true; }
             }
@@ -105,7 +117,18 @@ public static class AppIconStore
         }
 
         if (!forceRefresh && _memCache.ContainsKey(key) && _memCache[key] != null) return;
+        if (!forceRefresh && string.IsNullOrEmpty(fullPath) &&
+            _missedKeys.TryGetValue(key, out long missExpiry) &&
+            Environment.TickCount64 < missExpiry)
+        {
+            return;
+        }
         if (!_pendingExtractions.TryAdd(key, 0)) return;
+
+        if (!string.IsNullOrEmpty(fullPath) && File.Exists(fullPath))
+        {
+            _resolvedPathCache[key] = (fullPath, Environment.TickCount64 + PathHitTtlMs);
+        }
 
         ThreadPool.QueueUserWorkItem(_ =>
         {
@@ -114,7 +137,7 @@ public static class AppIconStore
                 var targetPath = fullPath;
                 if (string.IsNullOrEmpty(targetPath) || !File.Exists(targetPath))
                 {
-                    targetPath = ResolveExePath(processName);
+                    targetPath = ResolveExePathCached(key, processName);
                 }
 
                 if (!string.IsNullOrEmpty(targetPath) && File.Exists(targetPath))
@@ -123,7 +146,16 @@ public static class AppIconStore
                     if (dataUrl != null)
                     {
                         _memCache[key] = dataUrl;
+                        _missedKeys.TryRemove(key, out long _);
                     }
+                    else
+                    {
+                        _missedKeys[key] = Environment.TickCount64 + PathMissTtlMs;
+                    }
+                }
+                else
+                {
+                    _missedKeys[key] = Environment.TickCount64 + PathMissTtlMs;
                 }
             }
             catch { }
@@ -168,6 +200,23 @@ public static class AppIconStore
         {
             return null;
         }
+    }
+
+    private static string? ResolveExePathCached(string key, string processName)
+    {
+        long now = Environment.TickCount64;
+        if (_resolvedPathCache.TryGetValue(key, out var entry) && now < entry.ExpiryTicks)
+        {
+            if (entry.Path == null || File.Exists(entry.Path))
+            {
+                return entry.Path;
+            }
+        }
+
+        var resolved = ResolveExePath(processName);
+        long ttl = !string.IsNullOrEmpty(resolved) ? PathHitTtlMs : PathMissTtlMs;
+        _resolvedPathCache[key] = (resolved, now + ttl);
+        return resolved;
     }
 
     private static string? ResolveExePath(string processName)

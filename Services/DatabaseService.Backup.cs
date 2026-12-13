@@ -81,7 +81,7 @@ public partial class DatabaseService
 
     public void CheckpointWal()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             try
             {
@@ -202,7 +202,7 @@ public partial class DatabaseService
         try
         {
             // 1. Re-sweep orphan tag junction rows.
-            lock (_gate)
+            using (EnterWriteLock())
             {
                 try
                 {
@@ -325,7 +325,7 @@ public partial class DatabaseService
     /// </summary>
     public string? RotateCorruptDatabase()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             try
             {
@@ -367,7 +367,7 @@ public partial class DatabaseService
     /// </summary>
     public void ShutdownMaintenance()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             try
             {
@@ -422,7 +422,7 @@ public partial class DatabaseService
     /// </summary>
     public BackupFileInfo? CreateWeeklySnapshot()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var dbPath = GetDbPath();
             if (!File.Exists(dbPath)) return null;
@@ -535,7 +535,7 @@ public partial class DatabaseService
     public BackupFileInfo? CreateBackup(string reason = "manual")
     {
         LastBackupError = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var dbPath = GetDbPath();
             if (!File.Exists(dbPath)) { LastBackupError = "database_missing"; return null; }
@@ -800,7 +800,7 @@ public partial class DatabaseService
         // 2. Single lock (_gate) only. No nested/secondary lock is taken, so
         //    there is no lock-ordering hazard and no possibility of deadlock.
         bool restored = false;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var dbPath = GetDbPath();
                 var dbDir = Path.GetDirectoryName(dbPath) ?? string.Empty;

@@ -456,7 +456,7 @@ public partial class DatabaseService
 
     public List<string> GetDistinctApps()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -474,7 +474,7 @@ public partial class DatabaseService
 
     public CollectionCountsData GetCollectionCountsData()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -533,7 +533,7 @@ public partial class DatabaseService
     public bool SetCollection(long id, string collection)
     {
         var target = string.IsNullOrWhiteSpace(collection) ? "all" : collection.Trim();
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -566,7 +566,7 @@ public partial class DatabaseService
         var preview = flat.Length <= 120 ? flat : string.Concat(flat.AsSpan(0, 120), "…");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(newText)));
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();

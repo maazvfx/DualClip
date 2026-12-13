@@ -779,6 +779,7 @@ let _sidebarTagsReqId = 0;
 let _sidebarTagsInFlight = false;
 
 function refreshSidebarTags() {
+  if (typeof isAdvancedFeatureEnabled === 'function' && !isAdvancedFeatureEnabled('tags')) return;
   // S7: one unbounded get_all_tags_with_stats per render, no race guard.
   // Skip when a request is already in flight; a monotonic id drops stale
   // late arrivals so an early slow response cannot overwrite newer data.

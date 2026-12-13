@@ -159,7 +159,7 @@ public partial class DatabaseService
 
     public List<string> GetTagsForClip(long clipId)
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -201,7 +201,7 @@ public partial class DatabaseService
         var denormalized = string.Join(", ", distinctTags);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -274,7 +274,7 @@ public partial class DatabaseService
         int modifiedCount = 0;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -350,7 +350,7 @@ public partial class DatabaseService
 
         int modifiedCount = 0;
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -406,7 +406,7 @@ public partial class DatabaseService
 
     public List<TagInfo> GetAllTagsWithStats()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -454,7 +454,7 @@ public partial class DatabaseService
     {
         if (string.IsNullOrWhiteSpace(tagName)) return null;
         var clean = NormalizeTagName(tagName);
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -505,7 +505,7 @@ public partial class DatabaseService
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -612,7 +612,7 @@ public partial class DatabaseService
         var clean = NormalizeTagName(tagName);
         if (string.IsNullOrEmpty(clean)) return false;
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -688,7 +688,7 @@ public partial class DatabaseService
 
     public List<string> GetSuggestedTags(int limit = 10)
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();

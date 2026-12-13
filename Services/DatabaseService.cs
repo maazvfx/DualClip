@@ -13,8 +13,25 @@ public partial class DatabaseService
 {
     private readonly string _connectionString;
     private readonly string _dbFilePath;
-    private readonly object _gate = new();
+    private readonly ReaderWriterLockSlim _rwGate = new(LockRecursionPolicy.SupportsRecursion);
     private long _dataGeneration = 1;
+
+    private readonly struct ReadLockScope : IDisposable
+    {
+        private readonly ReaderWriterLockSlim _rw;
+        public ReadLockScope(ReaderWriterLockSlim rw) { _rw = rw; _rw.EnterReadLock(); }
+        public void Dispose() => _rw.ExitReadLock();
+    }
+
+    private readonly struct WriteLockScope : IDisposable
+    {
+        private readonly ReaderWriterLockSlim _rw;
+        public WriteLockScope(ReaderWriterLockSlim rw) { _rw = rw; _rw.EnterWriteLock(); }
+        public void Dispose() => _rw.ExitWriteLock();
+    }
+
+    private ReadLockScope EnterReadLock() => new(_rwGate);
+    private WriteLockScope EnterWriteLock() => new(_rwGate);
 
     public long DataGeneration => Interlocked.Read(ref _dataGeneration);
 
@@ -117,7 +134,7 @@ public partial class DatabaseService
                 var conn = new SqliteConnection(_connectionString);
                 conn.Open();
                 using var pragma = conn.CreateCommand();
-                pragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;";
+                pragma.CommandText = "PRAGMA busy_timeout=5000;";
                 pragma.ExecuteNonQuery();
                 return conn;
             }
@@ -130,14 +147,14 @@ public partial class DatabaseService
         var finalConn = new SqliteConnection(_connectionString);
         finalConn.Open();
         using var finalPragma = finalConn.CreateCommand();
-        finalPragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;";
+        finalPragma.CommandText = "PRAGMA busy_timeout=5000;";
         finalPragma.ExecuteNonQuery();
         return finalConn;
     }
 
     private void InitializeDatabase()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -364,7 +381,7 @@ public partial class DatabaseService
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -440,7 +457,7 @@ public partial class DatabaseService
         var (id, isNew) = AddOrBump(text, "manual", process, title, normCol, previewOverride);
         if (id <= 0) return (0, false);
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -481,7 +498,7 @@ public partial class DatabaseService
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -603,7 +620,7 @@ public partial class DatabaseService
             }
         }
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = OpenConnection();
             using var tx = conn.BeginTransaction();
@@ -709,7 +726,7 @@ public partial class DatabaseService
     public bool DeleteClip(long id)
     {
         string? imagePath = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
@@ -736,7 +753,7 @@ public partial class DatabaseService
 
     public bool TogglePin(long id)
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -751,7 +768,7 @@ public partial class DatabaseService
 
     public bool ToggleFavorite(long id)
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -766,7 +783,7 @@ public partial class DatabaseService
 
     public bool SetFavorite(long id, bool favorite = true)
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -788,7 +805,7 @@ public partial class DatabaseService
             clean = clean.Substring(0, 120);
         }
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -807,7 +824,7 @@ public partial class DatabaseService
         bool shouldTrack = trackStats ?? AppSettings.Load().TrackStats;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -853,7 +870,7 @@ public partial class DatabaseService
     public bool ClearHistoryAdvanced(int? olderThanDays = null, bool keepPinned = true, bool keepStarred = false, bool keepCustomCollections = false, bool onlyImages = false)
     {
         LastBackupError = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var backup = CreateBackup("pre_clear");
             if (backup == null)
@@ -941,7 +958,7 @@ public partial class DatabaseService
     public bool ClearHistory(bool includePinned = false, List<string>? excludedCollections = null, bool keepStarred = true, bool deleteUnpinned = true, bool deleteImages = true, List<string>? colPinned = null, List<string>? colStarred = null, List<string>? deleteCollections = null)
     {
         LastBackupError = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             // Each checkbox is an independent deletion scope. A clip is deleted when it
             // matches ANY selected scope, and it is protected ONLY by the scopes the user did
@@ -1148,7 +1165,7 @@ public partial class DatabaseService
 
     public void ResetUsageStats()
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1160,7 +1177,7 @@ public partial class DatabaseService
 
     public (int unpinned, int images, int pinned, int starred, Dictionary<string, int> collections) GetClearStats()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1242,7 +1259,7 @@ public partial class DatabaseService
     {
         if (maxClips <= 0) return;
         Interlocked.Exchange(ref _clipsSinceLastTrim, 0);
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var victims = new List<string>();
             using (var conn = new SqliteConnection(_connectionString))
@@ -1305,7 +1322,7 @@ public partial class DatabaseService
     {
         if (expireHours <= 0) return 0;
         int deletedCount = 0;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var victims = new List<string>();
             try
@@ -1368,7 +1385,7 @@ public partial class DatabaseService
     {
         // D1: rename relabels the definition only; clip rows always key by id.
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(newName)) return false;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1384,7 +1401,7 @@ public partial class DatabaseService
 
     public List<CollectionDef> GetCollections()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             var list = new List<CollectionDef>();
             using var conn = new SqliteConnection(_connectionString);
@@ -1435,7 +1452,7 @@ public partial class DatabaseService
                 return false;
         }
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1471,7 +1488,7 @@ public partial class DatabaseService
                 return false;
         }
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1487,7 +1504,7 @@ public partial class DatabaseService
 
     public bool IsDescendantOf(string checkColId, string ancestorColId)
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1512,7 +1529,7 @@ public partial class DatabaseService
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
         var trimmed = id.Trim();
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = OpenConnection();
             using var tx = conn.BeginTransaction();
@@ -1546,7 +1563,7 @@ public partial class DatabaseService
         if (string.IsNullOrWhiteSpace(id)) return false;
         var trimmed = id.Trim();
         LastBackupError = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var backup = CreateBackup("pre_clear");
             if (backup == null)
@@ -1631,7 +1648,7 @@ public partial class DatabaseService
         var fromTrim = fromId.Trim();
         var toTrim = toId.Trim();
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1655,7 +1672,7 @@ public partial class DatabaseService
     {
         // One-time name→id sweep for pre-D1 profiles (Step 9). No-op when nothing matches.
         int total = 0;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1718,7 +1735,7 @@ public partial class DatabaseService
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
         LastBackupError = null;
-        lock (_gate)
+        using (EnterWriteLock())
         {
             var backup = CreateBackup("pre_clear");
             if (backup == null)
@@ -1788,7 +1805,7 @@ public partial class DatabaseService
     {
         if (!includeText && !includeImages) return new List<ClipItem>();
 
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1984,7 +2001,7 @@ public partial class DatabaseService
         int skipped = 0;
         int skippedImages = 0;
 
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -2261,7 +2278,7 @@ public partial class DatabaseService
 
     public object GetStorageStats()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
@@ -2337,7 +2354,7 @@ public partial class DatabaseService
 
     public object GetUsageStats()
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
@@ -2435,7 +2452,7 @@ public partial class DatabaseService
 
     public void SetConfig(string key, string value)
     {
-        lock (_gate)
+        using (EnterWriteLock())
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
@@ -2451,7 +2468,7 @@ public partial class DatabaseService
 
     public string? GetConfig(string key)
     {
-        lock (_gate)
+        using (EnterReadLock())
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
