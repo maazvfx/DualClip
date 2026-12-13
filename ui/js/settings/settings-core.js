@@ -822,7 +822,8 @@ function openSettingsView() {
   } catch (_) {}
   try {
     if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_window_size === 'function') {
-      window.pywebview.api.set_window_size(settingsW, settingsH, false, false);
+      const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
+      window.pywebview.api.set_window_size(settingsW, settingsH, animate, false);
     }
   } catch (_) {}
 }
@@ -861,7 +862,8 @@ function closeSettingsView() {
       window.__deferredSizePreset = null;
       // body no longer has .in-settings, so applyWindowSizePreset issues a persisting
       // resize and clears the native transient flag via the default persist=true.
-      applyWindowSizePreset(histPreset);
+      const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
+      applyWindowSizePreset(histPreset, animate);
     }
   } catch (_) {}
 

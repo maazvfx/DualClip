@@ -156,7 +156,8 @@ function applyWindowSizePreset(preset, animate = false) {
 window.applyWindowSizePreset = applyWindowSizePreset;
 
 function changeWindowSizePreset(preset, showNotify) {
-  applyWindowSizePreset(preset);
+  const animate = (() => { try { return localStorage.getItem('dualclip_animate_mode_switch') !== '0'; } catch (_) { return true; } })();
+  applyWindowSizePreset(preset, animate);
 }
 window.changeWindowSizePreset = changeWindowSizePreset;
 
