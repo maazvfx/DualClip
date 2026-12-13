@@ -81,6 +81,10 @@ public partial class MainWindow : Window
     private bool _ignoreNextClipboardUpdate;
     private Point? _dragStartPoint;
     private ClipEntry? _dragCandidate;
+    private double _targetVerticalOffset;
+    private double _targetHorizontalOffset;
+    private bool _isVerticalScrolling;
+    private bool _isHorizontalScrolling;
 
     public MainWindow()
     {
@@ -395,9 +399,73 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void ClipsScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!_isVerticalScrolling)
+            _targetVerticalOffset = ClipsScroll.VerticalOffset;
+
+        _targetVerticalOffset = Math.Clamp(
+            _targetVerticalOffset - (e.Delta * 0.45),
+            0,
+            ClipsScroll.ScrollableHeight);
+
+        bool wasActive = _isVerticalScrolling || _isHorizontalScrolling;
+        _isVerticalScrolling = true;
+        if (!wasActive)
+            CompositionTarget.Rendering += OnSmoothScrollRendering;
+
+        e.Handled = true;
+    }
+
     private void CollectionsScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        CollectionsScroll.ScrollToHorizontalOffset(CollectionsScroll.HorizontalOffset - (e.Delta * 0.5));
+        if (!_isHorizontalScrolling)
+            _targetHorizontalOffset = CollectionsScroll.HorizontalOffset;
+
+        _targetHorizontalOffset = Math.Clamp(
+            _targetHorizontalOffset - (e.Delta * 0.55),
+            0,
+            CollectionsScroll.ScrollableWidth);
+
+        bool wasActive = _isVerticalScrolling || _isHorizontalScrolling;
+        _isHorizontalScrolling = true;
+        if (!wasActive)
+            CompositionTarget.Rendering += OnSmoothScrollRendering;
+
         e.Handled = true;
+    }
+
+    private void OnSmoothScrollRendering(object? sender, EventArgs e)
+    {
+        if (_isVerticalScrolling)
+        {
+            double next = EaseOffset(ClipsScroll.VerticalOffset, _targetVerticalOffset, out bool done);
+            ClipsScroll.ScrollToVerticalOffset(next);
+            if (done) _isVerticalScrolling = false;
+        }
+
+        if (_isHorizontalScrolling)
+        {
+            double next = EaseOffset(CollectionsScroll.HorizontalOffset, _targetHorizontalOffset, out bool done);
+            CollectionsScroll.ScrollToHorizontalOffset(next);
+            if (done) _isHorizontalScrolling = false;
+        }
+
+        if (!_isVerticalScrolling && !_isHorizontalScrolling)
+        {
+            CompositionTarget.Rendering -= OnSmoothScrollRendering;
+        }
+    }
+
+    private static double EaseOffset(double current, double target, out bool done)
+    {
+        double diff = target - current;
+        if (Math.Abs(diff) < 0.5)
+        {
+            done = true;
+            return target;
+        }
+        done = false;
+        return current + (diff * 0.22);
     }
 }

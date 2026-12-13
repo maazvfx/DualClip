@@ -152,9 +152,11 @@
             </Border>
 
             <!-- Clipboard List -->
-            <ScrollViewer Grid.Row="2"
+            <ScrollViewer x:Name="ClipsScroll"
+                          Grid.Row="2"
                           Margin="8,0,0,4"
-                          VerticalScrollBarVisibility="Auto">
+                          VerticalScrollBarVisibility="Auto"
+                          PreviewMouseWheel="ClipsScroll_PreviewMouseWheel">
                 <ItemsControl x:Name="ClipsList" Margin="0,0,6,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -214,7 +216,7 @@
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <TextBlock x:Name="StarIcon"
-                                                           FontSize="13"
+                                                           FontSize="16"
                                                            VerticalAlignment="Center">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
