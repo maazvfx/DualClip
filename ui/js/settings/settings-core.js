@@ -438,7 +438,7 @@ function syncSettingsUiFromStorage() {
     }
 
     // Auto-Expire dropdown: sync UI state + push/hydrate from backend
-    const savedAutoExpire = localStorage.getItem('dualclip_auto_expire_days') || '0';
+    const savedAutoExpire = localStorage.getItem('dualclip_auto_expire_days') || '7';
     const autoExpireSel = document.getElementById('stAutoExpireSelect');
     if (autoExpireSel) autoExpireSel.value = savedAutoExpire;
     if (window.pywebview && window.pywebview.api) {

@@ -73,7 +73,7 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_double_copy_override: { def: false, type: 'bool' },
   dualclip_max_clips: { def: 500, type: 'int' },
   dualclip_min_clip_length: { def: 1, type: 'int' },
-  dualclip_auto_expire_days: { def: 0, type: 'int' },
+  dualclip_auto_expire_days: { def: 7, type: 'int' },
   dualclip_incognito: { def: false, type: 'bool' },
 
   // General & System Integration

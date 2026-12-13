@@ -27,8 +27,8 @@ public class AppSettingsData
     public bool ShowTaskbar { get; set; } = false;
     public bool TrackStats { get; set; } = true;
     public bool RestoreClipboard { get; set; } = false;
-    public int AutoExpireDays { get; set; } = 0; // 0 = never
-    public double AutoExpireHours { get; set; } = 0; // 0 = never
+    public int AutoExpireDays { get; set; } = 7; // 0 = never
+    public double AutoExpireHours { get; set; } = 168; // 0 = never (default: 7 days)
 
     public double GetEffectiveAutoExpireHours()
     {
