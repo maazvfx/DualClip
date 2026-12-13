@@ -1105,7 +1105,6 @@ window.onWindowHide = function() {
       if (si) si.value = '';
       const sc = document.getElementById('searchClear');
       if (sc) sc.style.display = 'none';
-      if (typeof closeRecentSearchesDropdown === 'function') closeRecentSearchesDropdown();
       const fd = document.getElementById('filterDropdown');
       if (fd) fd.classList.remove('show');
       // View reset — default OFF: dismiss Settings and restore Main History view unless Remember View is enabled
@@ -1299,7 +1298,6 @@ window.onWindowShow = function() {
     }
     const searchClearBg = document.getElementById('searchClear');
     if (searchClearBg) searchClearBg.style.display = 'none';
-    if (typeof closeRecentSearchesDropdown === 'function') closeRecentSearchesDropdown();
     // Load clips on show
     loadClipsFromBackend();
     try { window._dcRevealWindow(); } catch {}
@@ -1369,7 +1367,6 @@ window.onWindowShow = function() {
     }
     const searchClear = document.getElementById('searchClear');
     if (searchClear) searchClear.style.display = 'none';
-    if (typeof closeRecentSearchesDropdown === 'function') closeRecentSearchesDropdown();
     try { window._dcRevealWindow(); } catch {}
     try { if (window.pywebview && window.pywebview.api && window.pywebview.api.window_show_ack) window.pywebview.api.window_show_ack(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({id:0, method:'window_show_ack', args:[]}); } catch {}
   };

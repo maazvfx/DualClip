@@ -605,167 +605,6 @@ function normalizeClipTags(c) {
     .filter(Boolean);
 }
 
-function isRecentSearchEnabled() {
-  try {
-    const val = localStorage.getItem('dualclip_recent_search_enabled');
-    return val === null ? true : val === '1';
-  } catch (e) {
-    return true;
-  }
-}
-
-// Publish the off state before the settings UI syncs, so the chevron button is
-// hidden from the first paint when the user turned the feature off.
-try { document.documentElement.setAttribute('data-recent-search', isRecentSearchEnabled() ? 'on' : 'off'); } catch (e) {}
-
-function getRecentSearches() {
-  try {
-    const raw = localStorage.getItem('dualclip_recent_searches');
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch(e) {
-    return [];
-  }
-}
-
-function saveRecentSearch(term) {
-  if (!isRecentSearchEnabled()) return;
-  const clean = (term || '').trim();
-  if (!clean || clean.length < 2) return;
-  try {
-    let list = getRecentSearches();
-    list = list.filter(item => item.toLowerCase() !== clean.toLowerCase());
-    list.unshift(clean);
-    if (list.length > 6) list = list.slice(0, 6);
-    localStorage.setItem('dualclip_recent_searches', JSON.stringify(list));
-  } catch(e) {}
-}
-
-function deleteRecentSearch(term, e) {
-  if (e) e.stopPropagation();
-  try {
-    let list = getRecentSearches();
-    list = list.filter(item => item.toLowerCase() !== term.toLowerCase());
-    localStorage.setItem('dualclip_recent_searches', JSON.stringify(list));
-    renderRecentSearches();
-  } catch(e) {}
-}
-
-function clearAllRecentSearches(e) {
-  if (e) e.stopPropagation();
-  try {
-    localStorage.removeItem('dualclip_recent_searches');
-    closeRecentSearchesDropdown();
-  } catch(e) {}
-}
-
-function selectRecentSearch(term) {
-  // Cancel pending debounce — the explicit selection supersedes any in-flight typing.
-  try { clearTimeout(searchDebounceTimer); searchSeq++; } catch (e) {}
-  const input = document.getElementById('searchInput');
-  if (input) {
-    input.value = term;
-    input.focus();
-    applyFilters();
-    if (typeof loadClipsFromBackend === 'function') {
-      const parsed = parseSearchQuery(term);
-      loadClipsFromBackend(parsed.cleanQuery || '');
-    }
-  }
-  closeRecentSearchesDropdown();
-}
-
-function renderRecentSearches() {
-  const dropdown = document.getElementById('recentSearchesDropdown');
-  if (!dropdown) return;
-  if (!isRecentSearchEnabled()) {
-    dropdown.style.display = 'none';
-    dropdown.innerHTML = '';
-    return;
-  }
-  const list = getRecentSearches();
-  if (list.length === 0) {
-    dropdown.innerHTML = `
-      <div class="recent-search-header">
-        <span>Recent Searches</span>
-      </div>
-      <div style="padding: 10px 14px; font-size: 11.5px; color: var(--text-sub); text-align: center;">No recent searches</div>
-    `;
-    dropdown.style.display = 'block';
-    return;
-  }
-
-  let html = `
-    <div class="recent-search-header">
-      <span>Recent Searches</span>
-      <span class="recent-search-clear-all">Clear all</span>
-    </div>
-  `;
-
-  list.forEach(term => {
-    const safeTerm = escapeHtml(term);
-    html += `
-      <div class="recent-search-item" data-recent-search-term="${safeTerm}">
-        <div class="recent-search-term">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
-          <span>${safeTerm}</span>
-        </div>
-        <span class="recent-search-delete" title="Remove from recent searches">✕</span>
-      </div>
-    `;
-  });
-
-  dropdown.innerHTML = html;
-  dropdown.style.display = 'block';
-
-  const clearAllEl = dropdown.querySelector('.recent-search-clear-all');
-  if (clearAllEl) {
-    clearAllEl.addEventListener('click', (e) => clearAllRecentSearches(e));
-  }
-
-  dropdown.querySelectorAll('.recent-search-item').forEach(item => {
-    const term = item.getAttribute('data-recent-search-term') ?? '';
-    item.addEventListener('click', () => selectRecentSearch(term));
-    const deleteEl = item.querySelector('.recent-search-delete');
-    if (deleteEl) {
-      deleteEl.addEventListener('click', (e) => deleteRecentSearch(term, e));
-    }
-  });
-}
-
-function toggleRecentSearchesDropdown(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  if (!isRecentSearchEnabled()) return;
-  const dropdown = document.getElementById('recentSearchesDropdown');
-  if (!dropdown) return;
-  const isVisible = dropdown.style.display === 'block';
-  if (isVisible) {
-    closeRecentSearchesDropdown();
-  } else {
-    // If filter dropdown is open, close it first
-    if (typeof closeFilterDropdown === 'function') {
-      try { closeFilterDropdown(); } catch (_) {}
-    }
-    renderRecentSearches();
-    const btn = document.getElementById('btnRecentSearches');
-    if (btn) btn.classList.add('active');
-  }
-}
-
-function closeRecentSearchesDropdown() {
-  const dropdown = document.getElementById('recentSearchesDropdown');
-  if (dropdown) dropdown.style.display = 'none';
-  const btn = document.getElementById('btnRecentSearches');
-  if (btn) btn.classList.remove('active');
-}
-
-// Subtle match counter next to the search input — visible only while a query is active
 function updateSearchResultCount() {
   const el = document.getElementById('searchResultCount');
   if (!el) return;
@@ -1042,15 +881,9 @@ function renderActivePills() {
   bar.classList.toggle('show', hasFilters);
 }
 
-function cancelRecentSearchCapture() {
-  try { if (recentSearchSaveTimer) { clearTimeout(recentSearchSaveTimer); recentSearchSaveTimer = null; } } catch (e) {}
-}
-
 function clearSearch() {
   // Cancel any pending debounced search so a stale query can never fire after clear.
   try { clearTimeout(searchDebounceTimer); searchSeq++; } catch (e) {}
-  // The query the user just abandoned must not be remembered 2s later.
-  cancelRecentSearchCapture();
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
     searchInput.value = '';
@@ -1058,7 +891,6 @@ function clearSearch() {
   }
   const searchClear = document.getElementById('searchClear');
   if (searchClear) searchClear.style.display = 'none';
-  closeRecentSearchesDropdown();
   expandedIndex = -1;
   applyFilters();
   if (typeof loadClipsFromBackend === 'function') {
@@ -1183,22 +1015,10 @@ function getFormatTag(text) {
 }
 
 let searchDebounceTimer = null;
-let recentSearchSaveTimer = null;
 let searchSeq = 0;
 const searchInputEl = document.getElementById('searchInput');
 if (searchInputEl) {
-  searchInputEl.addEventListener('click', () => {
-    if (searchInputEl.value.trim()) return;
-    // The small window has no room for the panel, and the same rule already
-    // hides the chevron there; keep both in agreement.
-    if (typeof isCompactLayoutActive === 'function' ? isCompactLayoutActive()
-        : document.documentElement.getAttribute('data-layout-preset') === 'compact') return;
-    if (!isRecentSearchEnabled()) return;
-    renderRecentSearches();
-  });
-
   searchInputEl.addEventListener('input', () => {
-    closeRecentSearchesDropdown();
     expandedIndex = -1;
     selectedIds.clear();
     applyFilters();
@@ -1213,28 +1033,6 @@ if (searchInputEl) {
         loadClipsFromBackend(parsed.cleanQuery || '');
       }
     }, 80);
-
-    // Recent-search capture is deliberately stricter than the live search debounce:
-    //  - 2000ms of no typing, so a half-typed word is not remembered
-    //  - cancelled when the box is cleared / emptied / abandoned (see cancelRecentSearchCapture)
-    //  - skipped when the search matched nothing, because a typo is not worth remembering
-    // Live search above still runs on an 80ms debounce, so results appear while typing
-    // while cutting backend chatter under fast typing.
-    clearTimeout(recentSearchSaveTimer);
-    recentSearchSaveTimer = setTimeout(() => {
-      const val = searchInputEl.value.trim();
-      if (val.length < 2) return;
-      if (typeof isWindowHidden === 'function' && isWindowHidden()) return;
-      const hasResults = Array.isArray(clips) && clips.length > 0;
-      if (!hasResults) return;
-      // Retained stale rows look like results (see setSearchResultsStale), so a
-      // query that matched nothing could otherwise be remembered as a typo. Only
-      // save once the backend has answered this exact query.
-      if (isSearchResultsStale()) return;
-      const cleanLower = parseSearchQuery(val).cleanQuery.toLowerCase();
-      if (String(window._lastBackendQuery || '').toLowerCase() !== cleanLower) return;
-      saveRecentSearch(val);
-    }, 2000);
   });
 
   searchInputEl.addEventListener('keydown', (e) => {
@@ -1244,22 +1042,7 @@ if (searchInputEl) {
       resetScopeToAll();
       return;
     }
-    if (e.key === 'Enter') {
-      const val = searchInputEl.value.trim();
-      if (val.length >= 2) {
-        saveRecentSearch(val);
-      }
-      cancelRecentSearchCapture();
-      closeRecentSearchesDropdown();
-    } else if (e.key === 'Escape') {
-      const recentDd = document.getElementById('recentSearchesDropdown');
-      const isRecentOpen = recentDd && (recentDd.style.display === 'block' || recentDd.classList.contains('show'));
-      if (isRecentOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        closeRecentSearchesDropdown();
-        return;
-      }
+    if (e.key === 'Escape') {
       const filterDd = document.getElementById('filterDropdown');
       const isFilterOpen = filterDd && filterDd.classList.contains('show');
       if (isFilterOpen) {
@@ -1309,12 +1092,6 @@ if (searchInputEl) {
       }
     }
   });
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.search-wrapper')) {
-      closeRecentSearchesDropdown();
-    }
-  });
 }
 
 
@@ -1335,16 +1112,6 @@ window.updateSearchResultCount = updateSearchResultCount;
 window.clearSearch = clearSearch;
 window.getFormatTag = getFormatTag;
 window.parseSearchQuery = parseSearchQuery;
-window.isRecentSearchEnabled = isRecentSearchEnabled;
-window.getRecentSearches = getRecentSearches;
-window.saveRecentSearch = saveRecentSearch;
-window.deleteRecentSearch = deleteRecentSearch;
-window.clearAllRecentSearches = clearAllRecentSearches;
-window.selectRecentSearch = selectRecentSearch;
-window.renderRecentSearches = renderRecentSearches;
-window.closeRecentSearchesDropdown = closeRecentSearchesDropdown;
-window.toggleRecentSearchesDropdown = toggleRecentSearchesDropdown;
-
 
 // Auto-refresh source-app filter when apps may have changed (startup, window show)
 try {
@@ -1378,7 +1145,6 @@ window.closeFilterDropdown = closeFilterDropdown;
 
 window.DC = window.DC || {};
 window.DC.filtersSearch = {
-  isRecentSearchEnabled,
   toggleFilterDropdown,
   closeFilterDropdown,
   setFilterType,
@@ -1394,14 +1160,6 @@ window.DC.filtersSearch = {
   clearTagFilter,
   getFormatTag,
   parseSearchQuery,
-  getRecentSearches,
-  saveRecentSearch,
-  deleteRecentSearch,
-  clearAllRecentSearches,
-  selectRecentSearch,
-  renderRecentSearches,
-  closeRecentSearchesDropdown,
-  toggleRecentSearchesDropdown,
   updateFilterBtnState,
   togglePinsBoost,
   toggleFavoritesBoost,

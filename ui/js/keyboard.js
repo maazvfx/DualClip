@@ -214,14 +214,6 @@ document.addEventListener('keydown', (e) => {
       return;
     }
 
-    const recentDd = document.getElementById('recentSearchesDropdown');
-    const isRecentOpen = recentDd && (recentDd.classList.contains('show') || recentDd.style.display === 'block' || (recentDd.style.display !== 'none' && recentDd.style.display !== ''));
-    if (isRecentOpen) {
-      if (typeof closeRecentSearchesDropdown === 'function') closeRecentSearchesDropdown();
-      else recentDd.style.display = 'none';
-      return;
-    }
-    const openCustomSelects = document.querySelectorAll('.custom-dropdown-menu.open, .custom-select-wrap.active');
     if (openCustomSelects.length > 0) {
       if (typeof closeAllCustomSelects === 'function') {
         closeAllCustomSelects();
@@ -1190,18 +1182,6 @@ document.addEventListener('pointerdown', (e) => {
   if (filterDd && filterDd.classList.contains('show')) {
     if (!target.closest('#filterDropdown') && !target.closest('#btnFilters')) {
       filterDd.classList.remove('show');
-    }
-  }
-  const recentDd = document.getElementById('recentSearchesDropdown');
-  if (recentDd && recentDd.style.display === 'block') {
-    if (!target.closest('#recentSearchesDropdown') && !target.closest('#btnRecentSearches')) {
-      if (typeof closeRecentSearchesDropdown === 'function') {
-        closeRecentSearchesDropdown();
-      } else {
-        recentDd.style.display = 'none';
-        const b = document.getElementById('btnRecentSearches');
-        if (b) b.classList.remove('active');
-      }
     }
   }
 });

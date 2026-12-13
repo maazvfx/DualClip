@@ -149,11 +149,6 @@
         <svg id="searchClear" class="search-clear" onclick="clearSearch()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
 
         <div class="search-buttons-cluster" id="searchButtonsCluster">
-          <button id="btnRecentSearches" class="filter-menu-btn icon-only-btn" type="button" tabindex="-1" onclick="toggleRecentSearchesDropdown(event)" title="Recent searches">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </button>
           <button id="btnFilters" class="filter-menu-btn icon-only-btn" onclick="toggleFilterDropdown()" title="Filter clipboard history">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
           </button>
@@ -169,7 +164,6 @@
         </button>
         <div id="compactMenuDropdown" class="compact-menu-dropdown" role="menu"></div>
 
-        <div id="recentSearchesDropdown" class="recent-searches-dropdown" style="display: none;"></div>
       </div>
 
       <!-- Active Filter Pills Bar -->
@@ -400,13 +394,6 @@
                 <div class="setting-caption">Keep your selected clip highlighted when reopening the window (new copies still jump to top)</div>
               </div>
               <div class="st-toggle" id="stRememberSelectedClipToggle" onclick="toggleRememberSelectedClipSetting(this)"><div class="toggle-knob"></div></div>
-            </div>
-            <div class="notion-setting-row" id="row_recent_search">
-              <div class="setting-text-col">
-                <div class="setting-title">Recent Searches</div>
-                <div class="setting-caption">Offer your last six searches when you click the search box. Hidden in Compact mode.</div>
-              </div>
-              <div class="st-toggle on" id="stRecentSearchToggle" onclick="toggleRecentSearchSetting(this)"><div class="toggle-knob"></div></div>
             </div>
             </div>
           </div>
@@ -1837,17 +1824,17 @@
     <script src="js/core/bridge.js?v=31"></script>
     <script src="js/core/window-drag.js?v=1"></script>
     <script src="js/core/advanced.js?v=1"></script>
-    <script src="js/core/state.js?v=34"></script>
+    <script src="js/core/state.js?v=35"></script>
     <script src="js/list/render.js?v=42"></script>
-    <script src="js/list/filters-search.js?v=33"></script>
+    <script src="js/list/filters-search.js?v=34"></script>
     <script src="js/list/filters-collections.js?v=30"></script>
     <script src="js/list/filters.js?v=30"></script>
     <script src="js/list/actions.js?v=33"></script>
     <script src="js/list/sidebar-layout.js?v=31"></script>
     <!-- Modular settings (split from settings.js 2564 -> 5 focused modules <513 each) -->
-    <script src="js/settings/settings-core.js?v=41"></script>
+    <script src="js/settings/settings-core.js?v=42"></script>
     <script src="js/settings/settings-appearance.js?v=37"></script>
-    <script src="js/settings/settings-shortcuts.js?v=37"></script>
+    <script src="js/settings/settings-shortcuts.js?v=38"></script>
     <script src="js/settings/settings-storage.js?v=30"></script>
     <script src="js/settings/settings-rules.js?v=31"></script>
     <script src="js/settings/quick-view-menu.js?v=33"></script>
@@ -1859,6 +1846,6 @@
     <script src="js/overlays/drop-zone.js?v=30"></script>
     <script src="js/overlays.js?v=31"></script>
     <script src="js/core/keyboard-map.js?v=30"></script>
-    <script src="js/keyboard.js?v=38"></script>
+    <script src="js/keyboard.js?v=39"></script>
 </body>
 </html>
