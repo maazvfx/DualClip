@@ -264,7 +264,9 @@ function openFullPreviewModal(clip) {
       const wordCount = (val.trim().match(/\S+/g) || []).length;
       const lineCount = (val.match(/\n/g) || []).length + (val.length > 0 ? 1 : 0);
       if (statsEl) {
-        statsEl.innerText = `${charCount.toLocaleString()} chars • ~${wordCount.toLocaleString()} words • ${lineCount.toLocaleString()} lines`;
+        const wordUnit = wordCount === 1 ? 'word' : 'words';
+        const lineUnit = lineCount === 1 ? 'line' : 'lines';
+        statsEl.innerText = `${charCount.toLocaleString()} chars • ~${wordCount.toLocaleString()} ${wordUnit} • ${lineCount.toLocaleString()} ${lineUnit}`;
       }
     };
 

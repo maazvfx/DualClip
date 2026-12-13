@@ -1755,6 +1755,9 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
   function openMenu() {
     renderMenu();
     menu.classList.add('open');
+    // Always open at the top: browsers keep a hidden menu's scroll offset, which
+    // otherwise reopens the list halfway down.
+    menu.scrollTop = 0;
     btn.classList.add('active');
     btn.setAttribute('aria-expanded', 'true');
   }

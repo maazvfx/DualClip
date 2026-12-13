@@ -214,11 +214,12 @@ document.addEventListener('keydown', (e) => {
       return;
     }
 
-    if (openCustomSelects.length > 0) {
+    const openSelects = document.querySelectorAll('.custom-dropdown-menu.open');
+    if (openSelects.length > 0) {
       if (typeof closeAllCustomSelects === 'function') {
         closeAllCustomSelects();
       } else {
-        openCustomSelects.forEach(el => {
+        openSelects.forEach(el => {
           el.classList.remove('open', 'active');
           const btn = el.closest('.custom-select-wrap')?.querySelector('.custom-select-btn');
           if (btn) btn.setAttribute('aria-expanded', 'false');

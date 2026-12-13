@@ -129,7 +129,9 @@
       left: auto;
       width: 200px;
       max-width: calc(100vw - 20px);
-      max-height: 210px;
+      /* Never taller than the window: the menu opens below a ~46px header, so
+         the Compact window clips anything past this and hides the last rows. */
+      max-height: min(210px, calc(100vh - 60px));
       background: var(--card-bg, #1e222a);
       border: 1px solid var(--border, #2a303c);
       border-radius: 8px;

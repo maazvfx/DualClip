@@ -1356,7 +1356,6 @@ window.executeClearHistory = executeClearHistory;
 window.quickCopyClip = quickCopyClip;
 window.quickToggleFavorite = quickToggleFavorite;
 window.quickDeleteClip = quickDeleteClip;
-window.executePasteDelete = executePasteDelete;
 window.setClipboardTextSafely = setClipboardTextSafely;
 
 window.DC = window.DC || {};
@@ -1372,7 +1371,6 @@ window.DC.actions = {
   quickCopyClip,
   quickToggleFavorite,
   quickDeleteClip,
-  executePasteDelete,
   setClipboardTextSafely
 };
 
