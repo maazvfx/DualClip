@@ -4,11 +4,19 @@
         Title="DualClip v2"
         Width="300"
         Height="240"
+        MinWidth="260"
+        MinHeight="200"
         WindowStyle="None"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="#0E0E10"
         PreviewKeyDown="Window_PreviewKeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome ResizeBorderThickness="6"
+                      CaptionHeight="0"
+                      GlassFrameThickness="0"
+                      CornerRadius="0" />
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -82,12 +90,29 @@
                         Width="28"
                         Height="28"
                         HorizontalAlignment="Right"
+                        WindowChrome.IsHitTestVisibleInChrome="True"
                         Background="Transparent"
                         Foreground="#A1A1A6"
                         BorderThickness="0"
                         FontSize="14"
                         Cursor="Hand"
-                        Click="CloseButton_Click" />
+                        Click="CloseButton_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="CloseBg"
+                                    Background="{TemplateBinding Background}">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="CloseBg" Property="Background" Value="#272729" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
             </Grid>
 
             <!-- Search Bar with static burger icon (no search icon) -->
@@ -172,12 +197,12 @@
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="Background" Value="#2A2A2C" />
-                                            </DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="#272729" />
+                                                <Setter Property="Background" Value="#1E1E22" />
                                             </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background" Value="#172536" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>

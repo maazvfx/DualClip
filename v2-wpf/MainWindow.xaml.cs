@@ -257,6 +257,16 @@ public partial class MainWindow : Window
 
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (e.ClickCount == 2)
+        {
+            Width = 300;
+            Height = 240;
+            Rect workArea = SystemParameters.WorkArea;
+            Left = workArea.Left + ((workArea.Width - Width) / 2);
+            Top = workArea.Top + ((workArea.Height - Height) / 2);
+            return;
+        }
+
         if (e.ButtonState == MouseButtonState.Pressed)
         {
             DragMove();
