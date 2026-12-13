@@ -755,6 +755,17 @@ public partial class MainForm : Form
 
         var settings = AppSettings.Load();
         _listener.ApplySettings(settings);
+
+        // Startup sweep: drop cached icon PNGs for apps that no longer appear in history.
+        try
+        {
+            Task.Run(() =>
+            {
+                try { AppIconStore.CleanUnusedCache(_db.GetDistinctSourceProcesses()); }
+                catch { }
+            });
+        }
+        catch { }
         // Size the form from the pure show-time policy instead of the Remember-only branch,
         // so a cold start already sits at the active preset's dimensions (mirrored from the
         // frontend) before its first paint — no reveal-then-resize race.

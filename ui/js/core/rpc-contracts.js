@@ -96,7 +96,7 @@
     get_capture_images: { args: [] },
     set_capture_filters: { args: ['minLen', 'ignoreWs'] },
     get_capture_filters: { args: [] },
-    set_blocklist: { args: ['enable', 'apps'] },
+    set_blocklist: { args: ['enable', 'apps', 'sites'], optional: ['sites'], defaults: { sites: [] } },
     get_blocklist: { args: [] },
     set_double_copy_override: { args: ['enabled'] },
     get_double_copy_override: { args: [] },

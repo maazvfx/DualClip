@@ -34,8 +34,3 @@ html[data-adv-transforms="off"] #ctxTransformMenu,
 html[data-adv-transforms="off"] #ctxTransformMenu .submenu {
   display: none !important;
 }
-
-/* Paste count badges */
-html[data-adv-usecount="off"] .row-use-badge {
-  display: none !important;
-}

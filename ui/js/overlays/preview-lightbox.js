@@ -639,14 +639,6 @@ const PREVIEW_FONTS = [
   { name: 'Mono', value: 'mono', family: "var(--font-mono, 'JetBrains Mono', monospace)" },
   { name: 'Cascadia', value: 'cascadia', family: "'Cascadia Code', Consolas, monospace" }
 ];
-function getPreviewFontValue() {
-  const f = PREVIEW_FONTS[currentPreviewFontIdx];
-  return f ? f.value : 'sans';
-}
-function syncPreviewFontSelect() {
-  const sel = document.getElementById('stPreviewFontSelect');
-  if (sel) sel.value = getPreviewFontValue();
-}
 let currentPreviewFontIdx = (() => {
   try {
     const saved = localStorage.getItem('dualclip_preview_font');
@@ -677,18 +669,7 @@ function applyPreviewFontAndSize() {
     body.style.setProperty('font-family', font.family, 'important');
     body.style.setProperty('font-size', `${previewTextFontSize}px`, 'important');
   }
-  syncPreviewFontSelect();
 }
-
-function changePreviewFontSetting(value) {
-  const v = String(value || 'sans').toLowerCase();
-  let idx = PREVIEW_FONTS.findIndex(f => f.value === v || f.name.toLowerCase() === v);
-  if (idx < 0) idx = 0;
-  currentPreviewFontIdx = idx;
-  try { localStorage.setItem('dualclip_preview_font', PREVIEW_FONTS[idx].name); } catch (_) {}
-  applyPreviewFontAndSize();
-}
-window.changePreviewFontSetting = changePreviewFontSetting;
 
 function changePreviewTextFontSize(delta) {
   const textBody = document.getElementById('prevContent');
@@ -711,8 +692,6 @@ function cyclePreviewFont() {
 window.cyclePreviewFont = cyclePreviewFont;
 window.applyPreviewFontAndSize = applyPreviewFontAndSize;
 window.applyPreviewFontForClip = applyPreviewFontForClip;
-try { syncPreviewFontSelect(); } catch (_) {}
-try { document.addEventListener('DOMContentLoaded', syncPreviewFontSelect); } catch (_) {}
 
 function togglePreviewWrap() {
   isPreviewWrapped = !isPreviewWrapped;

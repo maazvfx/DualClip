@@ -437,8 +437,9 @@ try {
   autoSortRules = [...DEFAULT_AUTO_SORT_RULES];
 }
 
-// Custom Application Blocklist
+// Blocklist: apps plus sites/sub-pages
 var blockedApps = [];
+var blockedSites = [];
 var isBlocklistEnabled = true;
 try {
   isBlocklistEnabled = localStorage.getItem('dualclip_ignore_blocklist') !== '0';
@@ -449,8 +450,16 @@ try {
   } else {
     blockedApps = [];
   }
+  const savedSites = localStorage.getItem('dualclip_blocked_sites');
+  if (savedSites) {
+    blockedSites = JSON.parse(savedSites);
+    if (!Array.isArray(blockedSites)) blockedSites = [];
+  } else {
+    blockedSites = [];
+  }
 } catch(e) {
   blockedApps = [];
+  blockedSites = [];
   isBlocklistEnabled = true;
 }
 

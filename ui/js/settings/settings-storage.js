@@ -25,7 +25,7 @@ function renderUsageStatsDashboard(data) {
     const copiedSub = document.getElementById('kpiClipsCopiedSub');
     const allCopies = data.allTimeCopies ?? data.totalCopies ?? 0;
     if (copiedVal) copiedVal.textContent = allCopies.toLocaleString();
-    if (copiedSub) copiedSub.textContent = 'all-time total';
+    if (copiedSub) copiedSub.textContent = 'currently stored';
   }
   {
     const timeVal = document.getElementById('kpiTimeSavedVal');
@@ -82,7 +82,7 @@ function renderUsageStatsDashboard(data) {
       pastesVal.textContent = totalP.toLocaleString();
     }
     if (pastesSub) {
-      pastesSub.textContent = 'all-time total';
+      pastesSub.textContent = 'tracked pastes';
     }
     // Mirror into Storage Glance usage strip
     const glanceCopied = document.getElementById('glanceCopiedVal');

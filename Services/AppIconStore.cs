@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -199,6 +200,54 @@ public static class AppIconStore
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Deletes cached icon PNGs that no saved clip references anymore. Files younger
+    /// than two minutes are skipped so an icon extracted just before its clip is
+    /// written is never treated as orphaned. Leftover .tmp files are always removed.
+    /// </summary>
+    public static void CleanUnusedCache(IEnumerable<string>? processNames, string? cacheDir = null)
+    {
+        try
+        {
+            var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dualclip.exe" };
+            if (processNames != null)
+            {
+                foreach (var name in processNames)
+                {
+                    var key = SanitizeKey(name ?? string.Empty);
+                    if (!string.IsNullOrEmpty(key)) keep.Add(key);
+                }
+            }
+
+            var dir = string.IsNullOrEmpty(cacheDir) ? PathHelper.GetIconCacheFolder() : cacheDir;
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+
+            var cutoff = DateTime.UtcNow.AddMinutes(-2);
+            foreach (var file in Directory.EnumerateFiles(dir))
+            {
+                var ext = Path.GetExtension(file);
+                bool isPng = ext.Equals(".png", StringComparison.OrdinalIgnoreCase);
+                bool isTmp = ext.Equals(".tmp", StringComparison.OrdinalIgnoreCase);
+                if (!isPng && !isTmp) continue;
+                if (isPng && keep.Contains(Path.GetFileNameWithoutExtension(file))) continue;
+
+                try
+                {
+                    if (isPng && File.GetLastWriteTimeUtc(file) > cutoff) continue;
+                    File.Delete(file);
+                }
+                catch { }
+            }
+
+            // Drop memory entries for the files that just went away.
+            foreach (var key in _memCache.Keys)
+            {
+                if (!keep.Contains(key)) _memCache.TryRemove(key, out _);
+            }
+        }
+        catch { }
     }
 
     private static string? ResolveExePathCached(string key, string processName)

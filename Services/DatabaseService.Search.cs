@@ -472,6 +472,28 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>
+    /// Every source process still referenced by a saved clip, including generic
+    /// rows like "Image", so the icon cache cleanup never deletes a live icon.
+    /// </summary>
+    public List<string> GetDistinctSourceProcesses()
+    {
+        using (EnterReadLock())
+        {
+            using var conn = new SqliteConnection(_connectionString);
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT DISTINCT src_process FROM clips WHERE src_process IS NOT NULL AND TRIM(src_process) != ''";
+            var apps = new List<string>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                apps.Add(r.GetString(0));
+            }
+            return apps;
+        }
+    }
+
     public CollectionCountsData GetCollectionCountsData()
     {
         using (EnterReadLock())

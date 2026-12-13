@@ -729,23 +729,6 @@
       z-index: 2;
     }
 
-    .row-use-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono, monospace);
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-      padding: 1px 6px;
-      border-radius: 10px;
-      margin-right: 6px;
-      line-height: 1.4;
-      vertical-align: middle;
-    }
-
     .clip-row.selected .row-text {
       color: #ffffff !important;
       font-weight: inherit !important;
@@ -1217,12 +1200,6 @@
     [data-theme="light"] .clip-row.selected .row-action-btn:not(.favorite):not(.pinned):hover,
     :root[data-theme="light"] .clip-row.selected .row-action-btn:not(.favorite):not(.pinned):hover {
       color: #111827 !important;
-    }
-    [data-theme="light"] .row-use-badge,
-    :root[data-theme="light"] .row-use-badge {
-      color: #4338ca !important;
-      background: rgba(99, 102, 241, 0.12) !important;
-      border-color: rgba(99, 102, 241, 0.35) !important;
     }
     .row-action-btn.btn-pin.active,
     .row-action-btn.pin-btn.pinned {

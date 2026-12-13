@@ -195,8 +195,9 @@ function _getAppIconSvgImpl(processName, appIconDataUrl) {
   if (p.includes('firefox')) {
     return `<span class="app-icon" title="Firefox"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FF7139"/><circle cx="12" cy="12" r="7" fill="#802082"/><path fill="#FF9400" d="M12 2C6.5 2 2 6.5 2 12c0 2.5 1 4.8 2.6 6.5C5.8 14 8.5 11 12 11c2.8 0 5 1.8 5 4.5 0 2-1.2 3.8-3 4.3 4.2-.8 7.5-4.4 7.5-8.8 0-4.9-3.6-9-8.5-9z"/></svg></span>`;
   }
-  // Default / DualClip Brand Logo (Indigo Gradient with Dual-Clip Symbol)
-  return `<span class="app-icon" title="DualClip"><svg viewBox="0 0 24 24"><defs><linearGradient id="dcLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366F1"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient></defs><rect width="24" height="24" rx="4.5" fill="url(#dcLogoGrad)"/><path fill="#FFFFFF" opacity="0.95" d="M7 6h6a2 2 0 0 1 2 2v1.5H8.5A1.5 1.5 0 0 0 7 11v4H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h1zm3 4h7a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zm1.5 2.5v3h4v-3h-4z"/></svg></span>`;
+  // Neutral placeholder: an unknown app should never borrow the DualClip brand.
+  const genericTitle = formatAppDisplayName(processName || 'App');
+  return `<span class="app-icon" title="${escapeHtml(genericTitle)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="3.6" width="18.8" height="16.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.5"/><path d="M3.2 8h17.6" stroke="currentColor" stroke-width="1.6" opacity="0.5"/><circle cx="6" cy="5.8" r="0.9" fill="currentColor" opacity="0.55"/><circle cx="8.7" cy="5.8" r="0.9" fill="currentColor" opacity="0.55"/><path d="M8 12.2h8M8 15.4h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.45"/></svg></span>`;
 }
 if (typeof window !== 'undefined') {
   window.createHighlightedFragment = createHighlightedFragment;
@@ -321,7 +322,6 @@ function invalidateMeasuredHeights() {
 }
 window.invalidateMeasuredHeights = invalidateMeasuredHeights;
 
-let _cachedUseCountBadgePref = false;
 let _cachedQuickNumberPastePref = false;
 let _cachedIsActivelySearching = false;
 
@@ -337,9 +337,6 @@ function renderReadSetting(key, ttlMs) {
 
 function refreshCachedPreferences() {
   try {
-    // setSetting() serialises booleans as '1'/'0'; 'true' is kept for older/manual values.
-    const badgePref = renderReadSetting('dualclip_show_use_count_badge', 1000);
-    _cachedUseCountBadgePref = badgePref === '1' || badgePref === 'true';
     _cachedQuickNumberPastePref = (typeof getQuickNumberPasteSetting === 'function')
       ? getQuickNumberPasteSetting()
       : (renderReadSetting('dualclip_quick_number_paste', 1000) === '1');
@@ -350,9 +347,7 @@ window.refreshCachedPreferences = refreshCachedPreferences;
 refreshCachedPreferences();
 try {
   window.addEventListener('storage', (e) => {
-    if (e.key === 'dualclip_show_use_count_badge') {
-      _cachedUseCountBadgePref = e.newValue === '1' || e.newValue === 'true';
-    } else if (e.key === 'dualclip_quick_number_paste') {
+    if (e.key === 'dualclip_quick_number_paste') {
       _cachedQuickNumberPastePref = e.newValue === '1';
     }
     // A write from another document bypasses setSetting(); drop the cached raw value so
@@ -1529,7 +1524,6 @@ function findNearestPill(x, y, maxDistance = 32) {
 
 function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
   const row = document.createElement('div');
-  const isVoice = (clip.track === 'voice') || String(clip.src_process || '').toLowerCase().includes('wispr');
   const isUsed = Boolean(clip.manually_used || (clip.use_count && clip.use_count > 0));
   const isSel = selectedIndices.has(idx);
   const isExp = false;
@@ -2022,11 +2016,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
     ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
     : `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 
-  const showCountBadge = _cachedUseCountBadgePref
-    && ((typeof isAdvancedFeatureEnabled === 'function') ? isAdvancedFeatureEnabled('usecount') : true);
-  const countBadgeHtml = (showCountBadge && !isVoice && clip.use_count && clip.use_count > 1) 
-    ? `<span class="row-use-badge" title="Pasted ${clip.use_count} times">×${clip.use_count}</span>` 
-    : ''; 
   const isActivelySearching = _cachedIsActivelySearching;
   const curCol = (typeof currentCollection !== 'undefined' && currentCollection) ? String(currentCollection).toLowerCase() : 'all';
   const isCustomCollectionView = Boolean(
@@ -2072,7 +2061,6 @@ function createRowElement(clip, idx, forcedHeight, visualRowIdx) {
         ${topBodyHtml}
         <div class="actions-right actions-group" onclick="event.stopPropagation()">
           ${collectionBadgeHtml}
-          ${countBadgeHtml}
           <button class="row-action-btn btn-star favorite-btn ${isFavorite ? 'active favorite' : ''}" title="${isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}" onclick="quickToggleFavorite(event, ${idx})">${starSvg}</button>
         </div>
         <span class="compact-time" title="${ageTime}">${ageTime}</span>

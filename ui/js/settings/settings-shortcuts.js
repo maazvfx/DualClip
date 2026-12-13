@@ -493,15 +493,12 @@ const SETTINGS_SEARCH_INDEX = [
   { id: 'row_remember_selected_clip', tab: 'behavior', label: 'Remember Selected Clip', desc: 'Keep your selected clip highlighted when reopening the window', keywords: 'remember select selected clip reopen restore position highlight last' },
   { id: 'row_fullscreen_guard', tab: 'behavior', label: 'Pause in Fullscreen Games & Apps', desc: 'Don\u2019t open DualClip while gaming or watching full-screen video', keywords: 'fullscreen guard suppress gaming video directx borderless pause suppress' },
   { id: 'row_toasts_enabled', tab: 'behavior', label: 'Pop-up Messages', desc: 'Show small confirmations when copying, moving, or managing clips', keywords: 'toast notifications popup alert banner confirmation copied moved deleted toast banner message' },
-  { id: 'row_auto_update_check', tab: 'behavior', label: 'Auto-check for updates on startup', desc: 'Check quietly when DualClip starts', keywords: 'auto check updates startup version update notification' },
 
   // 2. Theme & Style
   { id: 'row_theme_mode', tab: 'theme', label: 'Theme', desc: 'Match your Windows system settings or lock to Light or Dark', keywords: 'theme dark light system mode appearance style color' },
   { id: 'row_visual_style', tab: 'theme', label: 'Visual Style', desc: 'Choose the look, contrast, and accent style of the window', keywords: 'visual style modern slate oled black frosted glass indigo design' },
   { id: 'row_zebra', tab: 'theme', label: 'Alternating Row Colors', desc: 'Alternating row background patterns for high density reading', keywords: 'zebra striping pattern alternating row subtle slate depth' },
-  { id: 'row_show_use_count_badge', tab: 'theme', label: 'Paste Count Badge', desc: 'Show how many times a clip has been pasted on its row', keywords: 'paste count usage badge times used frequency counter row' },
   { id: 'row_clip_details', tab: 'theme', label: 'Clip Details', desc: 'Choose which information appears on clip cards (source app, time, or none)', keywords: 'clip details source app icon name time hidden metadata' },
-  { id: 'row_preview_font', tab: 'theme', label: 'Preview Font', desc: 'Choose the font family used for the large preview popover', keywords: 'preview font typography monospace code serif sans inter font family' },
   { id: 'row_line_display', tab: 'theme', label: 'Lines Per Clip', desc: 'Controls maximum visible text lines per clip before truncating', keywords: 'lines per clip line clamp limit truncate text rows auto 1 2 3' },
   { id: 'row_zoom', tab: 'theme', label: 'Interface Zoom', desc: 'Scale UI elements to fit more content or improve readability', keywords: 'zoom scale interface text size readability 90 100 110 125 compact small' },
   { id: 'row_thumb_size', tab: 'theme', label: 'Image Preview Size', desc: 'Choose how large image previews appear in the list', keywords: 'thumbnail size height preview image small large row height' },
@@ -519,8 +516,9 @@ const SETTINGS_SEARCH_INDEX = [
 
   // 5. Routing Rules & Privacy
   { id: 'row_autosort_rules', tab: 'routing', label: 'Routing Rules', desc: 'Automatically route clips into collections based on the source application', keywords: 'auto sort routing rules application process collection map vscode chrome slack' },
-  { id: 'row_blocklist_toggle', tab: 'routing', label: 'Ignore Blocklisted Applications', desc: 'When enabled, clipboard events originating from blocked apps are dropped immediately', keywords: 'blocklist ignore blocked applications drop filter master toggle' },
+  { id: 'row_blocklist_toggle', tab: 'routing', label: 'Block Apps & Sites', desc: 'When enabled, clips from blocked apps, websites and sub-pages are dropped immediately', keywords: 'blocklist ignore blocked applications sites websites domains drop filter master toggle' },
   { id: 'row_blocklist_add', tab: 'routing', label: 'Custom Application Ignore Blocklist', desc: 'DualClip won\u2019t save clips copied from these apps', keywords: 'blocklist custom add app process running picker chips ignore list' },
+  { id: 'row_site_blocklist_add', tab: 'routing', label: 'Blocked Websites & Sub-pages', desc: 'Block domains, single pages or wildcard patterns from being saved', keywords: 'blocklist websites sites domains sub-pages urls paths private secret wildcard ignore block browser web' },
   { id: 'row_double_copy_override', tab: 'routing', label: 'Double-Copy Override', desc: 'Rapidly copying twice in a blocked app will intentionally capture the clip', keywords: 'double copy override blocked app ctrl c twice bypass bypass blocklist rapid second intentional' },
   { id: 'row_ignore_passwords', tab: 'routing', label: 'Ignore Password Managers & Authenticators', desc: 'Automatically blocks copying sensitive credentials from Bitwarden, 1Password, KeePass', keywords: 'password manager bitwarden 1password keepass lastpass credentials secret sensitive' },
   { id: 'row_prevent_screen_capture', tab: 'routing', label: 'Screen Capture Protection', desc: 'Prevent DualClip window from appearing in screenshots or screen shares', keywords: 'screen capture protection privacy recording stream share hide window' },

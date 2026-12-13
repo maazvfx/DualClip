@@ -80,7 +80,6 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_section_click_mode: { def: 'chevron_only', type: 'enum', values: ['chevron_only', 'full_row'] },
   dualclip_app_source_display: { def: 'both', type: 'enum', values: ['both', 'icon_only', 'name_only', 'hidden'] },
   dualclip_text_power: { def: 'full', type: 'enum', values: ['full', 'soft', 'dim'] },
-  dualclip_show_use_count_badge: { def: false, type: 'bool' },
 
   // Advanced / Power Features (all OFF until the user opts in)
   dualclip_advanced_enabled: { def: false, type: 'bool' },
@@ -117,6 +116,7 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_ignore_whitespace: { def: true, type: 'bool' },
   dualclip_ignore_blocklist: { def: true, type: 'bool' },
   dualclip_blocked_apps: { def: '[]', type: 'string' },
+  dualclip_blocked_sites: { def: '[]', type: 'string' },
   dualclip_double_copy_override: { def: false, type: 'bool' },
   dualclip_max_clips: { def: 500, type: 'int' },
   dualclip_min_clip_length: { def: 1, type: 'int' },
@@ -132,7 +132,6 @@ const SETTING_DEFAULTS = Object.freeze({
   dualclip_smart_shortcuts: { def: true, type: 'bool' },
   dualclip_quick_number_paste: { def: false, type: 'bool' },
   dualclip_toasts_enabled: { def: true, type: 'bool' },
-  dualclip_auto_check_updates: { def: false, type: 'bool' },
   dualclip_prevent_screen_capture: { def: false, type: 'bool' },
   dualclip_is_supporter: { def: false, type: 'bool' },
   dualclip_hotkey_cfg: { def: '', type: 'string' },

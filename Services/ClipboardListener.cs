@@ -642,17 +642,24 @@ public class ClipboardListener : IDisposable
     public bool EnableBlocklist { get; set; } = true;
     public bool DoubleCopyOverride { get; set; } = false;
     public HashSet<string> BlocklistedApps { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> BlocklistedSites { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<AutoSortRuleEntry> AutoSortRules { get; } = new();
 
     private long _lastExcludedCopyTicks;
     private string? _lastExcludedProc;
     private int _lastExcludedContentHash;
 
-    public bool IsBlocklisted(string proc, int contentHash)
+    /// <summary>
+    /// True when the copy comes from a blocked app or a blocked site/sub-page.
+    /// Domains reuse the routing URL matcher; path patterns are stricter so
+    /// "example.com/private" does not block the whole domain.
+    /// </summary>
+    public bool IsBlocklisted(string proc, string? title, string? sourceUrl, string? text, int contentHash)
     {
         if (!EnableBlocklist) return false;
         bool inBlocklist = BlocklistedApps.Contains(proc) || BlocklistedApps.Contains(Path.GetFileName(proc));
-        if (!inBlocklist) return false;
+        bool siteBlocked = !inBlocklist && IsSiteBlocklisted(sourceUrl, text, title);
+        if (!inBlocklist && !siteBlocked) return false;
 
         if (DoubleCopyOverride)
         {
@@ -675,6 +682,103 @@ public class ClipboardListener : IDisposable
         }
 
         return true; // Excluded
+    }
+
+    private bool IsSiteBlocklisted(string? sourceUrl, string? text, string? title)
+    {
+        if (BlocklistedSites.Count == 0) return false;
+
+        foreach (var raw in BlocklistedSites)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var pattern = raw.Trim();
+            bool wildcard = pattern.IndexOf('*') >= 0 || pattern.IndexOf('?') >= 0;
+
+            if (wildcard)
+            {
+                if (ContainsWildcardMatch(sourceUrl, pattern)) return true;
+                if (ContainsWildcardMatch(text, pattern)) return true;
+                if (ContainsWildcardMatch(title, pattern)) return true;
+                continue;
+            }
+
+            var normPat = NormalizeUrlForMatch(pattern);
+            if (string.IsNullOrEmpty(normPat)) continue;
+
+            // The page the copy came from (browser SourceURL) gets strict matching.
+            if (!string.IsNullOrEmpty(sourceUrl) && MatchSitePattern(sourceUrl, pattern)) return true;
+
+            // Text and titles only match when they literally mention the blocked
+            // domain/path, so blocking google.com cannot swallow a note about Google.
+            if (!string.IsNullOrEmpty(text) && text.Contains(normPat, StringComparison.OrdinalIgnoreCase)) return true;
+            if (!string.IsNullOrEmpty(title) && title.Contains(normPat, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool ContainsWildcardMatch(string? input, string pattern)
+    {
+        if (string.IsNullOrEmpty(input)) return false;
+        if (MatchWildcard(input, pattern)) return true;
+
+        var normalized = NormalizeUrlForMatch(input);
+        if (MatchWildcard(normalized, pattern)) return true;
+
+        return Uri.TryCreate(input, UriKind.Absolute, out var uri) && MatchWildcard(uri.Host, pattern);
+    }
+
+    /// <summary>
+    /// Blocking needs stricter path handling than routing: "example.com/private" must
+    /// match that page only, not the whole domain. Routing keeps using MatchUrlPattern
+    /// unchanged so existing rules behave exactly as before.
+    /// </summary>
+    private static bool MatchSitePattern(string input, string pattern)
+    {
+        if (string.IsNullOrWhiteSpace(input) || string.IsNullOrWhiteSpace(pattern)) return false;
+        var pat = pattern.Trim();
+
+        if (pat.Contains('*') || pat.Contains('?'))
+        {
+            if (MatchWildcard(input, pat)) return true;
+            var wildcardInput = NormalizeUrlForMatch(input);
+            if (MatchWildcard(wildcardInput, pat)) return true;
+            if (Uri.TryCreate(input, UriKind.Absolute, out var wUri) && MatchWildcard(wUri.Host, pat)) return true;
+            return false;
+        }
+
+        var normPat = NormalizeUrlForMatch(pat);
+
+        // Domain-only patterns reuse the routing matcher (exact host and subdomains).
+        if (!normPat.Contains('/')) return MatchUrlPattern(input, pat);
+
+        // Path-aware pattern: the page URL must actually contain that host + path.
+        // A boundary check keeps "example.com/private" from swallowing "privateer"
+        // while still allowing "/private/settings", "/private?x=1" or "/private.html".
+        var normInput = NormalizeUrlForMatch(input);
+        int hit = normInput.IndexOf(normPat, StringComparison.OrdinalIgnoreCase);
+        if (hit >= 0)
+        {
+            int end = hit + normPat.Length;
+            if (end >= normInput.Length) return true;
+            char next = normInput[end];
+            if (next == '/' || next == '?' || next == '#' || next == '&' || next == '.' || next == '-' || next == '=') return true;
+        }
+
+        // A real URL must match on its host/path boundary; only loose text falls
+        // back to plain containment.
+        bool looksLikeUrl = input.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                            input.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        return !looksLikeUrl && input.Contains(normPat, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeUrlForMatch(string value)
+    {
+        var v = (value ?? string.Empty).Trim();
+        if (v.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) v = v.Substring(8);
+        else if (v.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) v = v.Substring(7);
+        if (v.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) v = v.Substring(4);
+        return v.TrimEnd('/');
     }
 
     public event Action<ClipItem, bool>? ClipCaptured;
@@ -707,6 +811,15 @@ public class ClipboardListener : IDisposable
             foreach (var b in s.BlocklistedApps)
             {
                 if (!string.IsNullOrWhiteSpace(b)) BlocklistedApps.Add(b.Trim());
+            }
+        }
+
+        BlocklistedSites.Clear();
+        if (s.BlocklistedSites != null)
+        {
+            foreach (var site in s.BlocklistedSites)
+            {
+                if (!string.IsNullOrWhiteSpace(site)) BlocklistedSites.Add(site.Trim());
             }
         }
 
@@ -840,9 +953,10 @@ public class ClipboardListener : IDisposable
                 if (TryParseSvg(text, out _, out string? sanitizedSvg) && sanitizedSvg != null)
                 {
                     var capturedSvg = sanitizedSvg;
+                    var capturedSvgUrl = sourceUrl;
                     EnqueueCapture(() =>
                     {
-                        ProcessCapturedSvg(capturedSvg, capturedSource, seq);
+                        ProcessCapturedSvg(capturedSvg, capturedSource, seq, capturedSvgUrl);
                     });
                     return;
                 }
@@ -875,9 +989,12 @@ public class ClipboardListener : IDisposable
                 }
                 _lastCapturedSeq = seq;
                 var capturedImg = img;
+                // Browsers expose the page URL in the HTML clipboard format even for
+                // image copies, so site blocking can see the page it came from.
+                var capturedImgUrl = TryReadClipboardSourceUrl();
                 EnqueueCapture(() =>
                 {
-                    ProcessCapturedImage(capturedImg, capturedSource, seq);
+                    ProcessCapturedImage(capturedImg, capturedSource, seq, capturedImgUrl);
                 }, capturedImg);
             }
         }
@@ -904,7 +1021,7 @@ public class ClipboardListener : IDisposable
             string fullText = string.Join("\n", paths);
 
             // Blocklist check (supports double-copy override)
-            if (IsBlocklisted(proc, fullText.GetHashCode(StringComparison.Ordinal)))
+            if (IsBlocklisted(proc, title, null, fullText, fullText.GetHashCode(StringComparison.Ordinal)))
             {
                 return;
             }
@@ -962,7 +1079,7 @@ public class ClipboardListener : IDisposable
             }
 
             // Blocklist check (supports double-copy override)
-            if (IsBlocklisted(proc, text.GetHashCode(StringComparison.Ordinal)))
+            if (IsBlocklisted(proc, title, sourceUrl, text, text.GetHashCode(StringComparison.Ordinal)))
             {
                 return;
             }
@@ -996,7 +1113,7 @@ public class ClipboardListener : IDisposable
         }
     }
 
-    private void ProcessCapturedImage(Image img, ClipSource source, uint seq)
+    private void ProcessCapturedImage(Image img, ClipSource source, uint seq, string? sourceUrl = null)
     {
         try
         {
@@ -1017,7 +1134,7 @@ public class ClipboardListener : IDisposable
                         byte[] gifBytes = gifMs.ToArray();
                         if (gifBytes.Length <= MaxImageBytes && IsGifHeader(gifBytes))
                         {
-                            ProcessCapturedGifBytes(gifBytes, source, seq);
+                            ProcessCapturedGifBytes(gifBytes, source, seq, sourceUrl);
                             return;
                         }
                     }
@@ -1046,7 +1163,7 @@ public class ClipboardListener : IDisposable
                     }
 
                     // Blocklist check (supports double-copy override)
-                    if (IsBlocklisted(proc, effective.Width ^ (effective.Height << 16)))
+                    if (IsBlocklisted(proc, title, sourceUrl, null, effective.Width ^ (effective.Height << 16)))
                     {
                         return;
                     }
@@ -1118,7 +1235,7 @@ public class ClipboardListener : IDisposable
         }
     }
 
-    private void ProcessCapturedGifBytes(byte[] gifBytes, ClipSource source, uint seq)
+    private void ProcessCapturedGifBytes(byte[] gifBytes, ClipSource source, uint seq, string? sourceUrl = null)
     {
         try
         {
@@ -1132,7 +1249,7 @@ public class ClipboardListener : IDisposable
             var (proc, title, pid) = (source.Proc, source.Title, source.Pid);
             if (pid == _currentPid || string.Equals(proc, "DualClip.exe", StringComparison.OrdinalIgnoreCase)) return;
             if (IgnorePasswords && IsVaultProcess(proc, title, source.FullPath)) return;
-            if (IsBlocklisted(proc, gifBytes.Length ^ (gifBytes[0] << 16))) return;
+            if (IsBlocklisted(proc, title, sourceUrl, null, gifBytes.Length ^ (gifBytes[0] << 16))) return;
 
             using var ms = new MemoryStream(gifBytes);
             using var img = Image.FromStream(ms);
@@ -1181,7 +1298,7 @@ public class ClipboardListener : IDisposable
         }
     }
 
-    private void ProcessCapturedSvg(string svgMarkup, ClipSource source, uint seq)
+    private void ProcessCapturedSvg(string svgMarkup, ClipSource source, uint seq, string? sourceUrl = null)
     {
         try
         {
@@ -1200,7 +1317,7 @@ public class ClipboardListener : IDisposable
             }
 
             // Blocklist check (supports double-copy override)
-            if (IsBlocklisted(proc, svgMarkup.GetHashCode(StringComparison.Ordinal)))
+            if (IsBlocklisted(proc, title, sourceUrl, svgMarkup, svgMarkup.GetHashCode(StringComparison.Ordinal)))
             {
                 return;
             }
@@ -1564,6 +1681,62 @@ public class ClipboardListener : IDisposable
         }
 
         return (null, null, null, $"OpenClipboard timeout after {maxAttempts} attempts", OversizeKind.None);
+    }
+
+    /// <summary>
+    /// Reads only the HTML "SourceURL" field, so image and file captures can be
+    /// matched against the blocked-site list. Single non-blocking attempt: the
+    /// listener thread must never wait on another app holding the clipboard.
+    /// </summary>
+    private static string? TryReadClipboardSourceUrl()
+    {
+        if (CF_HTML == 0) return null;
+
+        try
+        {
+            if (!OpenClipboard(IntPtr.Zero)) return null;
+            try
+            {
+                var hHtml = GetClipboardData(CF_HTML);
+                if (hHtml == IntPtr.Zero) return null;
+
+                ulong allocBytes = GlobalSize(hHtml).ToUInt64();
+                if (allocBytes == 0 || allocBytes > 10UL * 1024 * 1024) return null;
+
+                var ptr = GlobalLock(hHtml);
+                if (ptr == IntPtr.Zero) return null;
+                try
+                {
+                    int copyLen = (int)allocBytes;
+                    byte[] buffer = new byte[copyLen];
+                    Marshal.Copy(ptr, buffer, 0, copyLen);
+                    int realLen = Array.IndexOf(buffer, (byte)0);
+                    if (realLen < 0) realLen = copyLen;
+
+                    string htmlText = Encoding.UTF8.GetString(buffer, 0, realLen);
+                    var match = Regex.Match(htmlText, @"(?im)^SourceURL:\s*(https?://[^\r\n]+)", RegexOptions.CultureInvariant);
+                    if (match.Success)
+                    {
+                        var url = match.Groups[1].Value.Trim();
+                        if (!string.IsNullOrWhiteSpace(url)) return url;
+                    }
+                }
+                finally
+                {
+                    GlobalUnlock(hHtml);
+                }
+            }
+            finally
+            {
+                CloseClipboard();
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return null;
     }
 
     private static (string? richText, string? sourceUrl) ExtractRichAndSourceUrlFromOpenClipboard()

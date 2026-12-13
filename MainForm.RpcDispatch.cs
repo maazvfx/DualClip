@@ -1281,9 +1281,21 @@ public partial class MainForm
                                 if (!string.IsNullOrWhiteSpace(str)) apps.Add(str.Trim());
                             }
                         }
+                        // Sites are optional so an older frontend that only sends apps
+                        // keeps working without wiping a saved site list.
+                        var sites = new List<string>();
+                        if (args.GetArrayLength() >= 3 && args[2].ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var item in args[2].EnumerateArray())
+                            {
+                                var str = item.GetString();
+                                if (!string.IsNullOrWhiteSpace(str)) sites.Add(str.Trim());
+                            }
+                        }
                         var s = AppSettings.Load();
                         s.EnableBlocklist = blkEnable;
                         s.BlocklistedApps = apps;
+                        if (args.GetArrayLength() >= 3) s.BlocklistedSites = sites;
                         AppSettings.Save(s);
                         _listener.ApplySettings(s);
                         SendRpcResponse(rpcId, new { ok = true });
@@ -1294,7 +1306,7 @@ public partial class MainForm
 
                 case "get_blocklist":
                     var sBlock = AppSettings.Load();
-                    SendRpcResponse(rpcId, new { ok = true, enabled = sBlock.EnableBlocklist, apps = sBlock.BlocklistedApps, blocklist = sBlock.BlocklistedApps, double_copy_override = sBlock.DoubleCopyOverride });
+                    SendRpcResponse(rpcId, new { ok = true, enabled = sBlock.EnableBlocklist, apps = sBlock.BlocklistedApps, sites = sBlock.BlocklistedSites, blocklist = sBlock.BlocklistedApps, double_copy_override = sBlock.DoubleCopyOverride });
                     break;
 
                 case "set_double_copy_override":

@@ -5,15 +5,12 @@
 // feature's UI, and exposed through isAdvancedFeatureEnabled() for the render
 // and routing code that must skip the work entirely, not just the pixels.
 
-const ADVANCED_FEATURE_KEYS = ['tags', 'nicknames', 'transforms', 'usecount'];
+const ADVANCED_FEATURE_KEYS = ['tags', 'nicknames', 'transforms'];
 
 const ADVANCED_FEATURE_STORAGE = {
   tags: 'dualclip_adv_tags',
   nicknames: 'dualclip_adv_nicknames',
-  transforms: 'dualclip_adv_transforms',
-  // Paste-count badges keep their own legacy key so the moved toggle and any
-  // value already saved under it stay in sync.
-  usecount: 'dualclip_show_use_count_badge'
+  transforms: 'dualclip_adv_transforms'
 };
 
 const ADVANCED_MASTER_STORAGE = 'dualclip_advanced_enabled';
@@ -97,8 +94,7 @@ function syncAdvancedSettingsUI() {
   const map = {
     tags: 'stAdvTagsToggle',
     nicknames: 'stAdvNicknamesToggle',
-    transforms: 'stAdvTransformsToggle',
-    usecount: 'stShowUseCountBadgeToggle'
+    transforms: 'stAdvTransformsToggle'
   };
   Object.keys(map).forEach(feature => {
     const el = document.getElementById(map[feature]);

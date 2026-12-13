@@ -20,6 +20,8 @@ public class AppSettingsData
     public bool EnableBlocklist { get; set; } = true;
     public bool DoubleCopyOverride { get; set; } = false;
     public List<string> BlocklistedApps { get; set; } = new();
+    // Domains, paths or wildcard patterns (e.g. example.com, example.com/private, *secret*).
+    public List<string> BlocklistedSites { get; set; } = new();
     public List<AutoSortRuleEntry> AutoSortRules { get; set; } = GetDefaultAutoSortRules();
 
     public static List<AutoSortRuleEntry> GetDefaultAutoSortRules() => new();

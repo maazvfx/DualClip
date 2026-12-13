@@ -214,7 +214,7 @@
       set_smart_shortcuts: (enabled) => callHost('set_smart_shortcuts', [enabled]),
       get_smart_shortcuts: () => callHost('get_smart_shortcuts', []),
       get_running_apps: () => callHost('get_running_apps', []),
-      set_blocklist: (enable, apps) => callHost('set_blocklist', [enable, apps]),
+      set_blocklist: (enable, apps, sites) => callHost('set_blocklist', [enable, apps, Array.isArray(sites) ? sites : []]),
       get_blocklist: () => callHost('get_blocklist', []),
       set_double_copy_override: (enabled) => callHost('set_double_copy_override', [enabled]),
       get_double_copy_override: () => callHost('get_double_copy_override', []),

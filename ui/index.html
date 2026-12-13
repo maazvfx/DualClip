@@ -398,7 +398,7 @@
             </div>
           </div>
 
-          <!-- Section 2: Startup & Windows + Updates (merged single container) -->
+          <!-- Section 2: Startup & Windows -->
           <div class="settings-section" id="aboutUpdatesSection" style="padding: 0; gap: 0; overflow: visible; background: transparent; border: none; box-shadow: none;">
             <div style="padding: 2px 2px 10px 2px;">
               <div class="settings-section-head">Startup &amp; Windows</div>
@@ -419,21 +419,6 @@
                 <div class="setting-caption">Show small confirmations when copying or moving clips</div>
               </div>
               <div class="st-toggle on" id="stToastsToggle" onclick="toggleToastsSetting(this)"><div class="toggle-knob"></div></div>
-            </div>
-            <!-- Updates: Unified Row (Auto-check toggle + Status + Check button) -->
-            <div class="notion-setting-row" id="row_auto_update_check">
-              <div class="setting-text-col">
-                <div class="setting-title">Updates <span style="font-family: var(--font-mono); font-weight:400; font-size:11px; color: var(--text-muted);">1.0.0</span></div>
-                <div class="setting-caption">Auto-check quietly on startup</div>
-              </div>
-              <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
-                <span id="aboutBannerArea" style="font-size:11px; color: var(--text-sub); white-space:nowrap;"></span>
-                <button id="aboutCheckBtn" class="btn-sm" onclick="onAboutCheckClick()">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                  <span id="aboutCheckBtnText">Check</span>
-                </button>
-                <div class="st-toggle" id="aboutAutoToggle" title="Auto-check for updates on startup" onclick="toggleAutoUpdateCheckSetting(this)"><div class="toggle-knob"></div></div>
-              </div>
             </div>
             </div>
           </div>
@@ -575,18 +560,6 @@
                 </select>
             </div>
 
-            <div class="notion-setting-row" id="row_preview_font">
-              <div class="setting-text-col">
-                <div class="setting-title">Preview Font</div>
-                <div class="setting-caption">Font used in the full preview window (front UI only for now)</div>
-              </div>
-              <select class="st-select" id="stPreviewFontSelect" onchange="changePreviewFontSetting(this.value)">
-                <option value="sans" selected>Sans (Default)</option>
-                <option value="mono">Mono</option>
-                <option value="cascadia">Cascadia</option>
-              </select>
-            </div>
-
             <div class="notion-setting-row" id="row_grouping_mode">
               <div class="setting-text-col">
                 <div class="setting-title">Group clips by</div>
@@ -640,14 +613,6 @@
                     <div class="setting-caption">The Transform &amp; Paste menu (case changes, JSON tidy, and so on)</div>
                   </div>
                   <div class="st-toggle" id="stAdvTransformsToggle" onclick="toggleAdvancedFeature(this, 'transforms')"><div class="toggle-knob"></div></div>
-                </div>
-
-                <div class="notion-setting-row" id="row_show_use_count_badge">
-                  <div class="setting-text-col">
-                    <div class="setting-title">Paste Count Badge</div>
-                    <div class="setting-caption">Show how many times a clip has been pasted (e.g. &times;7) on its row</div>
-                  </div>
-                  <div class="st-toggle" id="stShowUseCountBadgeToggle" onclick="toggleAdvancedFeature(this, 'usecount')"><div class="toggle-knob"></div></div>
                 </div>
               </div>
             </div>
@@ -791,14 +756,14 @@
 
           <div class="settings-section" id="row_blocklist_toggle" style="padding: 0; gap: 0; overflow: visible; background: transparent; border: none; box-shadow: none;">
             <div style="padding: 2px 2px 10px 2px;">
-              <div class="settings-section-head">Custom Application Blocklist</div>
-              <div class="settings-section-sub">Choose which applications DualClip must never read from</div>
+              <div class="settings-section-head">Blocklist</div>
+              <div class="settings-section-sub">Choose which apps, websites and sub-pages DualClip must never read from</div>
             </div>
             <div class="notion-setting-group">
               <div class="notion-setting-row">
                 <div class="setting-text-col">
-                  <div class="setting-title">Blocked Apps</div>
-                  <div class="setting-caption">DualClip won't save clips copied from these apps.</div>
+                  <div class="setting-title">Blocked Apps &amp; Sites</div>
+                  <div class="setting-caption">Blocked apps, domains and sub-pages are dropped before they are saved.</div>
                 </div>
                 <div class="st-toggle on" id="stIgnoreBlocklistToggle" onclick="toggleIgnoreBlocklistSetting(this)" style="flex-shrink: 0;"><div class="toggle-knob"></div></div>
               </div>
@@ -825,10 +790,27 @@
                 <!-- Dynamically populated -->
               </div>
 
+              <div class="notion-setting-row notion-row-stacked" id="row_site_blocklist_add">
+                <div class="setting-text-col">
+                  <div class="setting-title">Blocked Websites &amp; Sub-pages</div>
+                  <div class="setting-caption">Block a whole domain (example.com), a single page (example.com/private) or a pattern (*secret*). Matches are dropped for text, links, images, files, GIFs and SVGs.</div>
+                </div>
+                <div class="rule-input-bar">
+                  <input type="text" id="newBlockedSiteInput" class="st-input" placeholder="example.com or example.com/private" onkeydown="handleBlockedSiteKeydown(event)">
+                  <button type="button" class="btn-action-primary" onclick="addNewBlockedSite()">
+                    <span>Add Site</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="notion-setting-row notion-row-chips" id="blockedSitesContainer" style="display: none;">
+                <!-- Dynamically populated -->
+              </div>
+
               <div class="notion-setting-row" id="row_double_copy_override">
                 <div class="setting-text-col">
                   <div class="setting-title">Double-Copy Override</div>
-                  <div class="setting-caption">Rapidly copying twice (Ctrl + C twice) in a blocked app will intentionally capture the clip.</div>
+                  <div class="setting-caption">Rapidly copying twice (Ctrl + C twice) in a blocked app or site will intentionally capture the clip.</div>
                 </div>
                 <div class="st-toggle" id="stDoubleCopyOverrideToggle" onclick="toggleDoubleCopyOverrideSetting(this)" style="flex-shrink: 0;"><div class="toggle-knob"></div></div>
               </div>
@@ -914,7 +896,7 @@
                     <span>Clipboard Copies</span>
                   </div>
                   <div class="storage-metric-val" id="glanceCopiedVal">0</div>
-                  <div class="storage-metric-sub">all-time total</div>
+                  <div class="storage-metric-sub">currently stored</div>
                 </div>
 
                 <div class="storage-metric-box">
@@ -923,7 +905,7 @@
                     <span>History Pastes</span>
                   </div>
                   <div class="storage-metric-val" id="glancePastesVal">0</div>
-                  <div class="storage-metric-sub">all-time total</div>
+                  <div class="storage-metric-sub">tracked pastes</div>
                 </div>
 
                 <div class="storage-metric-box">
@@ -1805,7 +1787,7 @@
   </div>
 
     <!-- DualClip Modular Frontend Scripts -->
-    <script src="js/core/settings-defaults.js?v=36"></script>
+    <script src="js/core/settings-defaults.js?v=37"></script>
     <script src="js/core/rpc-contracts.js?v=31"></script>
     <script src="js/core/namespace.js?v=32"></script>
     <script src="js/core/bridge.js?v=31"></script>
@@ -1819,7 +1801,7 @@
     <script src="js/list/actions.js?v=33"></script>
     <script src="js/list/sidebar-layout.js?v=31"></script>
     <!-- Modular settings (split from settings.js 2564 -> 5 focused modules <513 each) -->
-    <script src="js/settings/settings-core.js?v=42"></script>
+    <script src="js/settings/settings-core.js?v=43"></script>
     <script src="js/settings/settings-appearance.js?v=37"></script>
     <script src="js/settings/settings-rules.js?v=32"></script>
     <script src="js/settings/quick-view-menu.js?v=33"></script>

@@ -259,33 +259,6 @@ function toggleZebraSetting(el) {
 }
 window.toggleZebraSetting = toggleZebraSetting;
 
-// Paste-count badge. The row markup and the render cache already existed but no
-// control was ever on the page, so the badge could not be turned on. Writes go
-// through the shared setter (bool -> '1'/'0') so the reader and the schema agree.
-function isUseCountBadgeEnabled() {
-  try {
-    const val = localStorage.getItem('dualclip_show_use_count_badge');
-    return val === '1' || val === 'true';
-  } catch (e) { return false; }
-}
-
-function toggleShowUseCountBadgeSetting(el) {
-  const willBeOn = el ? !el.classList.contains('on') : !isUseCountBadgeEnabled();
-  if (el) el.classList.toggle('on', willBeOn);
-  try {
-    if (typeof setSetting === 'function') setSetting('dualclip_show_use_count_badge', willBeOn);
-    else localStorage.setItem('dualclip_show_use_count_badge', willBeOn ? '1' : '0');
-  } catch (e) {}
-  try { if (typeof invalidateSettingsReadCache === 'function') invalidateSettingsReadCache('dualclip_show_use_count_badge'); } catch (e) {}
-  // Row markup changes with the setting, so a full render is required.
-  try { if (typeof renderList === 'function') renderList(); } catch (e) {}
-  if (typeof notifySettingSaved === 'function') notifySettingSaved('row_show_use_count_badge');
-}
-window.toggleShowUseCountBadgeSetting = toggleShowUseCountBadgeSetting;
-
-
-
-
 function changeZebraStyle(val, notify = true) {
   currentZebraStyle = val;
   document.documentElement.setAttribute('data-zebra', val);

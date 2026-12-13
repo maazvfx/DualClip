@@ -83,16 +83,8 @@ function syncSettingsUiFromStorage() {
     document.documentElement.setAttribute('data-app-source-display', savedAppSource);
     if (typeof syncUnifiedClipDetailsSelect === 'function') { try { syncUnifiedClipDetailsSelect(); } catch (e) {} }
 
-    // The shared setter stores booleans as '1'/'0'; older or manual values may be
-    // 'true'. Accept both so the toggle never disagrees with the row's badge.
-    const showCountBadge = (() => {
-      try {
-        const val = localStorage.getItem('dualclip_show_use_count_badge');
-        return val === '1' || val === 'true';
-      } catch (e) { return false; }
-    })();
-    // Advanced toggles (master, tags, nicknames, transforms, auto-sort, count
-    // badge) all hydrate from their own keys in one pass.
+    // Advanced toggles (master, tags, nicknames, transforms, auto-sort) all
+    // hydrate from their own keys in one pass.
     if (typeof applyAdvancedFlags === 'function') applyAdvancedFlags();
     if (typeof syncAdvancedSettingsUI === 'function') syncAdvancedSettingsUI();
 
@@ -199,17 +191,6 @@ function syncSettingsUiFromStorage() {
       : localStorage.getItem('dualclip_autostart') !== '0';
     const autostartTgl = document.getElementById('stAutostartToggle');
     if (autostartTgl) autostartTgl.classList.toggle('on', autostart);
-
-    // Opt-in only: fresh installs (no stored value) resolve via getSetting() to
-    // the SSOT default (false) and stay offline. Never treat "absent" as ON.
-    const autoCheckUpdates = (typeof getSetting === 'function')
-      ? getSetting('dualclip_auto_check_updates') === true
-      : localStorage.getItem('dualclip_auto_check_updates') === '1';
-    const autoCheckTgl = document.getElementById('aboutAutoToggle');
-    if (autoCheckTgl) autoCheckTgl.classList.toggle('on', autoCheckUpdates);
-    if (autoCheckUpdates) {
-      try { setTimeout(() => { if (typeof runAutoUpdateBackgroundCheck === 'function') runAutoUpdateBackgroundCheck(); }, 2500); } catch(e) {}
-    }
 
     // Single source of truth: keep toggle + red dot atomically in sync via updatePauseStateUI (fixes mismatch where toggle off but dot on)
     if (typeof updatePauseStateUI === 'function' && typeof isCapturePaused !== 'undefined') {
@@ -400,7 +381,11 @@ function syncSettingsUiFromStorage() {
     const blocklistTgl = document.getElementById('stIgnoreBlocklistToggle');
     if (blocklistTgl) blocklistTgl.classList.toggle('on', ignoreBlocklist);
     renderBlockedAppsList();
-    syncBlocklistToBackend();
+    if (typeof renderBlockedSitesList === 'function') renderBlockedSitesList();
+    // Pull the saved lists first when this profile has no local copy, so an
+    // empty UI array cannot overwrite the backend blocklist on startup.
+    if (typeof hydrateBlocklistFromBackend === 'function') hydrateBlocklistFromBackend();
+    else syncBlocklistToBackend();
 
     const dco = localStorage.getItem('dualclip_double_copy_override') === '1';
     const dcoTgl = document.getElementById('stDoubleCopyOverrideToggle');
@@ -753,8 +738,8 @@ function ensureSettingsLoaded() {
       document.body.appendChild(s);
     });
     await Promise.all([
-      loadScript('js/settings/settings-shortcuts.js?v=38'),
-      loadScript('js/settings/settings-storage.js?v=30')
+      loadScript('js/settings/settings-shortcuts.js?v=39'),
+      loadScript('js/settings/settings-storage.js?v=31')
     ]);
   })();
   return _settingsAssetsPromise;
@@ -968,134 +953,6 @@ function switchSettingsTab(tabKey) {
     updateStatsTabVisibility();
   }
 }
-
-async function onAboutCheckClick() {
-  const pill = document.getElementById('aboutStatusPill');
-  const btn = document.getElementById('aboutCheckBtn');
-  const btnText = document.getElementById('aboutCheckBtnText');
-  const last = document.getElementById('aboutLastChecked');
-  const banner = document.getElementById('aboutBannerArea');
-  if (!btn || !btnText || !banner) return;
-
-  const CURRENT_VERSION = '1.0.0';
-  const VERSION_URL = 'https://raw.githubusercontent.com/maazvfx/dualclip-releases/main/version.json';
-
-  function compareVersions(a, b) {
-    const pa = String(a).split('.').map(n => parseInt(n,10)||0);
-    const pb = String(b).split('.').map(n => parseInt(n,10)||0);
-    for (let i=0; i<Math.max(pa.length,pb.length); i++) {
-      const da = pa[i]||0, db = pb[i]||0;
-      if (da < db) return -1;
-      if (da > db) return 1;
-    }
-    return 0;
-  }
-
-  // checking state
-  if (pill) {
-    pill.style.cssText = 'font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:6px; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; font-family: var(--font-mono); background: var(--tag-bg); color: var(--text-muted); border:1px solid var(--border);';
-    pill.textContent = 'Checking...';
-  }
-  btn.disabled = true;
-  btnText.textContent = 'Checking...';
-  if (last) last.textContent = 'Checking...';
-  banner.textContent = 'Checking...';
-  // reset button click to check again by default
-  btn.onclick = onAboutCheckClick;
-
-  try {
-    const res = await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('http ' + res.status);
-    const data = await res.json();
-    const latest = (data && data.version) ? String(data.version).trim() : '';
-    const dl = (data && data.downloadUrl) ? String(data.downloadUrl).trim() : 'https://github.com/maazvfx/dualclip-releases/releases/latest';
-    if (!latest) throw new Error('no version');
-    const cmp = compareVersions(CURRENT_VERSION, latest);
-    if (cmp >= 0) {
-      if (pill) pill.textContent = 'up to date';
-      btn.disabled = false;
-      btnText.textContent = 'Check again';
-      if (last) last.textContent = 'just now';
-      banner.textContent = 'You\'re on the latest version.';
-      setTimeout(() => { banner.textContent = ''; }, 4000);
-    } else {
-      // H2 fix: validate version as semver and download URL as https allowlist
-      const _semverOk = /^\d+\.\d+\.\d+$/.test(latest);
-      const safeLatest = _semverOk ? latest : escapeHtml ? escapeHtml(latest) : latest.replace(/[<>"'&]/g, '');
-      let safeDl = 'https://github.com/maazvfx/dualclip-releases/releases/latest';
-      try { const _u = new URL(dl); if (_u.protocol === 'https:' && (_u.hostname === 'github.com' || _u.hostname.endsWith('.github.com') || _u.hostname === 'raw.githubusercontent.com' || _u.hostname === 'githubusercontent.com')) safeDl = _u.href; } catch {}
-      if (pill) {
-        pill.style.cssText = 'font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:6px; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; font-family: var(--font-mono); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent);';
-        pill.textContent = safeLatest + ' available';
-      }
-      btn.disabled = false;
-      btnText.textContent = 'Download';
-      if (last) last.textContent = 'just now';
-      banner.textContent = ''; const _a = document.createElement('a'); _a.href = '#'; _a.textContent = 'Download ' + safeLatest; _a.style.cssText = 'color:var(--accent); text-decoration:none; font-weight:600;'; _a.onclick = function(e){ e.preventDefault(); try{ window.open(safeDl, '_blank'); }catch(err){} }; banner.appendChild(_a);
-      // make button download directly
-      btn.onclick = function() { try { window.open(safeDl, '_blank'); } catch(e) { location.href = safeDl; } };
-    }
-  } catch (e) {
-    if (pill) pill.textContent = 'up to date';
-    btn.disabled = false;
-    btnText.textContent = 'Check again';
-    banner.textContent = 'Could not check. You are on ' + CURRENT_VERSION + '.';
-    setTimeout(() => { banner.textContent = ''; }, 4000);
-  }
-}
-
-function toggleAutoUpdateCheckSetting(el) {
-  if (!el) el = document.getElementById('aboutAutoToggle');
-  if (!el) return;
-  const willBeOn = !el.classList.contains('on');
-  el.classList.toggle('on', willBeOn);
-  try { localStorage.setItem('dualclip_auto_check_updates', willBeOn ? '1' : '0'); } catch(e) {}
-  if (typeof notifySettingSaved === 'function') notifySettingSaved('row_auto_update_check');
-  if (willBeOn) { try { runAutoUpdateBackgroundCheck(); } catch(e) {} }
-}
-
-async function runAutoUpdateBackgroundCheck() {
-  try {
-    const CURRENT_VERSION = '1.0.0';
-    const VERSION_URL = 'https://raw.githubusercontent.com/maazvfx/dualclip-releases/main/version.json';
-    function compareVersions(a, b) {
-      const pa = String(a).split('.').map(n => parseInt(n,10)||0);
-      const pb = String(b).split('.').map(n => parseInt(n,10)||0);
-      for (let i=0; i<Math.max(pa.length,pb.length); i++) {
-        const da = pa[i]||0, db = pb[i]||0;
-        if (da < db) return -1;
-        if (da > db) return 1;
-      }
-      return 0;
-    }
-    const res = await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    const latest = (data && data.version) ? String(data.version).trim() : '';
-    const dl = (data && data.downloadUrl) ? String(data.downloadUrl).trim() : 'https://github.com/maazvfx/dualclip-releases/releases/latest';
-    if (!latest) return;
-    const cmp = compareVersions(CURRENT_VERSION, latest);
-    if (cmp < 0) {
-      const _semverOk2 = /^\d+\.\d+\.\d+$/.test(latest);
-      const safeLatest2 = _semverOk2 ? latest : (typeof escapeHtml === 'function' ? escapeHtml(latest) : latest.replace(/[<>"'&]/g, ''));
-      let safeDl2 = 'https://github.com/maazvfx/dualclip-releases/releases/latest';
-      try { const _u2 = new URL(dl); if (_u2.protocol === 'https:' && (_u2.hostname === 'github.com' || _u2.hostname.endsWith('.github.com') || _u2.hostname === 'raw.githubusercontent.com' || _u2.hostname === 'githubusercontent.com')) safeDl2 = _u2.href; } catch {}
-      const pill = document.getElementById('aboutStatusPill');
-      const banner = document.getElementById('aboutBannerArea');
-      const btn = document.getElementById('aboutCheckBtn');
-      const btnText = document.getElementById('aboutCheckBtnText');
-      if (pill) {
-        pill.style.cssText = 'font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:6px; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; font-family: var(--font-mono); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent);';
-        pill.textContent = safeLatest2 + ' available';
-      }
-      if (banner) { banner.textContent = ''; const _a2 = document.createElement('a'); _a2.href = '#'; _a2.textContent = 'Download ' + safeLatest2; _a2.style.cssText = 'color:var(--accent); text-decoration:none; font-weight:600;'; _a2.onclick = function(e){ e.preventDefault(); try{ window.open(safeDl2, '_blank'); }catch(err){} }; banner.appendChild(_a2); }
-      if (btn && btnText) { btn.disabled = false; btnText.textContent = 'Download'; btn.onclick = function() { try { window.open(safeDl2, '_blank'); } catch(e) { location.href = safeDl2; } }; }
-      const last = document.getElementById('aboutLastChecked');
-      if (last) last.textContent = 'just now';
-    }
-  } catch(e) {}
-}
-
 
 let _settingsSearchDebounceTimer = null;
 
@@ -1359,10 +1216,6 @@ function restoreCurrentTabDefaults() {
     changeZoomSetting('100', false);
     switchDesignStyle('linear', false);
     changeZebraStyle('off', false);
-    const countBadgeTgl = document.getElementById('stShowUseCountBadgeToggle');
-    if (countBadgeTgl && countBadgeTgl.classList.contains('on') && typeof toggleShowUseCountBadgeSetting === 'function') {
-      toggleShowUseCountBadgeSetting(countBadgeTgl);
-    }
     changeLineDisplay('auto', false);
     changeImageDisplayMode('thumbnail_only', false);
     setThumbSize('sm', false);
@@ -1373,7 +1226,7 @@ function restoreCurrentTabDefaults() {
     if (typeof applyHoverHighlightSetting === 'function') applyHoverHighlightSetting(true, false);
     if (typeof changeUnifiedClipDetails === 'function') changeUnifiedClipDetails('auto');
 
-    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_show_use_count_badge', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
+    ['row_theme_mode', 'row_zoom', 'row_visual_style', 'row_zebra', 'row_line_display', 'row_thumb_size', 'row_clip_details'].forEach(notifySettingSaved);
   } else if (tab === 'window') {
     // Reset hotkey to Ctrl+Shift+V, Double click: paste, Open at: near, Window size: default, Remember size: on
     resetDefaultHotkey();
@@ -1457,7 +1310,6 @@ window.handleSettingsSearchKeydown = handleSettingsSearchKeydown;
 window.applySettingsSearchKeyword = applySettingsSearchKeyword;
 window.notifySettingSaved = notifySettingSaved;
 window.restoreCurrentTabDefaults = restoreCurrentTabDefaults;
-window.onAboutCheckClick = onAboutCheckClick;
 window.initCustomSelect = initCustomSelect;
 window.closeAllCustomSelects = closeAllCustomSelects;
 window.syncCustomDropdown = syncCustomDropdown;

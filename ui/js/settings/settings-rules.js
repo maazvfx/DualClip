@@ -543,8 +543,46 @@ function saveBlockedApps() {
 
 function syncBlocklistToBackend() {
   if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_blocklist === 'function') {
-    window.pywebview.api.set_blocklist(isBlocklistEnabled, blockedApps).catch(() => {});
+    window.pywebview.api.set_blocklist(isBlocklistEnabled, blockedApps, blockedSites).catch(() => {});
   }
+}
+
+// Startup hydration: the local copy only wins when it actually exists. If the UI has
+// no saved app/site lists (fresh profile, cleared storage, imported settings), pull the
+// backend copy first so an empty array can never wipe what the user saved earlier.
+let _blocklistHydrationStarted = false;
+function hydrateBlocklistFromBackend() {
+  if (_blocklistHydrationStarted) return;
+  _blocklistHydrationStarted = true;
+
+  let hasApps = true;
+  let hasSites = true;
+  try {
+    hasApps = localStorage.getItem('dualclip_blocked_apps') !== null;
+    hasSites = localStorage.getItem('dualclip_blocked_sites') !== null;
+  } catch (e) {}
+
+  const api = (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+  if (!api || typeof api.get_blocklist !== 'function' || (hasApps && hasSites)) {
+    syncBlocklistToBackend();
+    return;
+  }
+
+  api.get_blocklist().then(res => {
+    if (res && res.ok) {
+      if (!hasApps && Array.isArray(res.apps)) {
+        blockedApps = res.apps.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+        try { localStorage.setItem('dualclip_blocked_apps', JSON.stringify(blockedApps)); } catch (e) {}
+      }
+      if (!hasSites && Array.isArray(res.sites)) {
+        blockedSites = res.sites.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+        try { localStorage.setItem('dualclip_blocked_sites', JSON.stringify(blockedSites)); } catch (e) {}
+      }
+      renderBlockedAppsList();
+      renderBlockedSitesList();
+    }
+    syncBlocklistToBackend();
+  }).catch(() => syncBlocklistToBackend());
 }
 
 
@@ -617,6 +655,96 @@ function handleBlockedAppKeydown(e) {
     addNewBlockedApp();
   }
 }
+
+// --- Blocked Websites & Sub-pages -----------------------------------------
+// Patterns reuse the backend's URL matcher: a bare domain (example.com), a
+// path (example.com/private) or a wildcard (*secret*) all work.
+
+function saveBlockedSites() {
+  try {
+    localStorage.setItem('dualclip_blocked_sites', JSON.stringify(blockedSites));
+  } catch (e) {}
+  syncBlocklistToBackend();
+}
+
+function normalizeBlockedSite(raw) {
+  let val = String(raw == null ? '' : raw).trim();
+  if (!val) return '';
+  val = val.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+  val = val.replace(/\s+/g, '');
+  while (val.length > 1 && val.endsWith('/')) val = val.slice(0, -1);
+  return val.toLowerCase();
+}
+
+function renderBlockedSitesList() {
+  const container = document.getElementById('blockedSitesContainer');
+  if (!container) return;
+
+  if (!Array.isArray(blockedSites) || blockedSites.length === 0) {
+    container.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+
+  container.style.display = 'flex';
+  container.innerHTML = '';
+  blockedSites.forEach(site => {
+    const chip = document.createElement('div');
+    chip.className = 'blocked-app-chip';
+    chip.innerHTML = `
+      <span>${escapeHtml(site)}</span>
+      <button type="button" class="blocked-app-chip-remove" title="Remove ${escapeHtml(site)}" data-site="${escapeHtml(site)}" onclick="removeBlockedSite(this)">&times;</button>
+    `;
+    container.appendChild(chip);
+  });
+}
+
+function addNewBlockedSite() {
+  const input = document.getElementById('newBlockedSiteInput');
+  if (!input) return;
+  const val = normalizeBlockedSite(input.value);
+
+  if (!val) {
+    if (typeof showToast === 'function') showToast('Please enter a website or sub-page');
+    input.focus();
+    return;
+  }
+  if (!/[a-z0-9]/.test(val)) {
+    if (typeof showToast === 'function') showToast('Use a domain, path or wildcard like example.com/private');
+    input.focus();
+    return;
+  }
+
+  if (blockedSites.some(s => s.toLowerCase() === val)) {
+    if (typeof showToast === 'function') showToast(`"${val}" is already in your blocklist`);
+    input.value = '';
+    return;
+  }
+
+  blockedSites.push(val);
+  saveBlockedSites();
+  renderBlockedSitesList();
+  input.value = '';
+}
+
+function removeBlockedSite(el) {
+  const site = (typeof el === 'string') ? el : (el && el.getAttribute ? el.getAttribute('data-site') : null);
+  if (!site) return;
+  blockedSites = blockedSites.filter(s => s.toLowerCase() !== site.toLowerCase());
+  saveBlockedSites();
+  renderBlockedSitesList();
+}
+
+function handleBlockedSiteKeydown(e) {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addNewBlockedSite();
+  }
+}
+
+window.hydrateBlocklistFromBackend = hydrateBlocklistFromBackend;
+window.renderBlockedSitesList = renderBlockedSitesList;
 
 function toggleDoubleCopyOverrideSetting(el) {
   if (!el) el = document.getElementById('stDoubleCopyOverrideToggle');
