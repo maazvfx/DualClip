@@ -61,6 +61,9 @@ public class AppSettingsData
     public string ThemeColor { get; set; } = "purple";
     public string TrayTheme { get; set; } = "dark";
     public bool FuzzySearch { get; set; } = false; // V1.0 CONTRACT: default false
+    // Search engine: false = the current ranked engine, true = the classic LIKE engine.
+    // Exposed from the burger menu so both can be compared on real history.
+    public bool ClassicSearchEngine { get; set; } = false;
     public string Theme { get; set; } = "system";
     public string LineDisplay { get; set; } = "auto";
     public string ClipDetails { get; set; } = "auto";

@@ -725,6 +725,10 @@ public partial class MainForm : Form
         InitWebViewAsync();
 
         _db = new DatabaseService();
+        // Search engine choice survives restarts so a comparison is not lost on relaunch.
+        _db.OptimizedSearchMode = AppSettings.Load().ClassicSearchEngine
+            ? DatabaseService.SearchMode.LegacyOnly
+            : DatabaseService.SearchMode.OptimizedOnly;
         _listener = new ClipboardListener(_db);
         _listener.ClipCaptured += OnClipCaptured;
         _listener.OversizedClipDropped += OnOversizedClipDropped;
@@ -2272,6 +2276,7 @@ public partial class MainForm : Form
                         }
 
                         _db.DeleteClip(id);
+                        try { PurgeStaleDragTempFiles(); } catch { }
                         SendRpcResponse(rpcId, new { ok = true });
 
                         Thread.Sleep(30);
@@ -4130,7 +4135,33 @@ public partial class MainForm : Form
             {
                 try
                 {
-                    if (File.GetLastWriteTimeUtc(file) < cutoff)
+                    bool stale = File.GetLastWriteTimeUtc(file) < cutoff;
+
+                    // Also remove drag files whose source clip no longer exists in the
+                    // database (e.g. deleted clips), so the folder cannot grow without
+                    // bound even though clip ids are monotonically increasing.
+                    if (!stale)
+                    {
+                        try
+                        {
+                            var name = Path.GetFileNameWithoutExtension(file);
+                            // Expected pattern: clip_{id}
+                            if (name.StartsWith("clip_", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var idPart = name.Substring("clip_".Length);
+                                if (long.TryParse(idPart, out var clipId) && clipId > 0)
+                                {
+                                    if (_db == null || _db.GetClipById(clipId) == null)
+                                    {
+                                        stale = true;
+                                    }
+                                }
+                            }
+                        }
+                        catch { /* keep file if we cannot determine ownership */ }
+                    }
+
+                    if (stale)
                     {
                         File.Delete(file); // skips in-use files by throwing; caught below
                     }
