@@ -82,7 +82,6 @@ function openContextMenu(e, idx) {
   const renameItem = document.getElementById('ctxRenameItem') || menu.querySelector(`[onclick="contextAction('rename')"]`);
   const nicknameItem = menu.querySelector(`[onclick="contextAction('nickname')"]`);
   const pasteItem = menu.querySelector(`[onclick="contextAction('paste')"]`);
-  const pasteDelItem = document.getElementById('ctxPasteDelete');
   const openUrlItem = document.getElementById('ctxOpenUrl');
   const cleanUrlItem = document.getElementById('ctxCleanUrl');
   const transItem = document.getElementById('ctxTransformMenu');
@@ -90,7 +89,6 @@ function openContextMenu(e, idx) {
   setDisabled(renameItem, isMulti);
   setDisabled(nicknameItem, false);
   setDisabled(pasteItem, isMulti);
-  setDisabled(pasteDelItem, isMulti);
   setDisabled(openUrlItem, isMulti || (openUrlItem && openUrlItem.style.display === 'none'));
   setDisabled(cleanUrlItem, isMulti || (cleanUrlItem && cleanUrlItem.style.display === 'none'));
   

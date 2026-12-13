@@ -201,7 +201,7 @@ function contextAction(action) {
   const isMulti = selectedIndices.size > 1 && selectedIndices.has(contextTargetIndex);
 
   // Guard against invoking single-only actions when multi-selection is active
-  if (isMulti && (action === 'preview' || action === 'edit' || action === 'paste' || action === 'paste_delete' || action === 'open_url' || action === 'copy_clean_url')) {
+  if (isMulti && (action === 'preview' || action === 'edit' || action === 'paste' || action === 'open_url' || action === 'copy_clean_url')) {
     return;
   }
 
@@ -287,8 +287,6 @@ function contextAction(action) {
     } else if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.paste_clip === 'function') {
       window.pywebview.api.paste_clip(clip.id);
     }
-  } else if (action === 'paste_delete') {
-    executePasteDelete(clip);
   } else if (action === 'open_url') {
     const raw = (clip.text_content || clip.preview || '').trim();
     const match = raw.match(/https?:\/\/[^\s]+/i);
@@ -1343,39 +1341,6 @@ function quickDeleteClip(event, idx) {
     }, 200);
   });
 })();
-
-function executePasteDelete(clip) {
-  if (!clip) return;
-  const clipId = clip.id;
-  if (typeof currentPreviewClip !== 'undefined' && currentPreviewClip && currentPreviewClip.id === clipId) {
-    if (typeof closePreviewModal === 'function') closePreviewModal();
-  }
-  if (typeof showToast === 'function') {
-    showToast('Pasting and deleting clip…');
-  }
-  if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.paste_delete === 'function') {
-    window.pywebview.api.paste_delete(clipId).then(res => {
-      if (res && res.ok) {
-        const survivingIds = (typeof snapshotSelectedIds === 'function') ? snapshotSelectedIds() : new Set();
-        survivingIds.delete(clipId);
-        if (Array.isArray(allClips)) {
-          allClips = allClips.filter(c => c.id !== clipId);
-        }
-        clips = clips.filter(c => c.id !== clipId);
-        if (survivingIds.size > 0 && typeof restoreSelectionByIds === 'function') {
-          restoreSelectionByIds(survivingIds);
-        } else {
-          selectedIndex = clips.length > 0 ? 0 : -1;
-          selectedIndices.clear();
-          if (selectedIndex >= 0) selectedIndices.add(0);
-          lastAnchorIndex = 0;
-        }
-        if (typeof applyFilters === 'function') applyFilters();
-        else if (typeof renderList === 'function') renderList();
-      }
-    }).catch(() => {});
-  }
-}
 
 // Global & Namespace Exposure
 window.toggleWindowPin = toggleWindowPin;
