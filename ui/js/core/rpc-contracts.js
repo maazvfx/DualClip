@@ -152,6 +152,7 @@
     get_clip_details: { args: [] },
     set_layout_preset: { args: ['preset'] },
     get_layout_preset: { args: [] },
+    show_native_menu: { args: ['x', 'y', 'items'] },
   };
 
   /**

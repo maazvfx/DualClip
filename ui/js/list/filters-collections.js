@@ -1670,7 +1670,58 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     btn.setAttribute('aria-expanded', 'false');
   }
 
+  function openNativeMenu() {
+    const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
+    let pinned = false;
+    try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
+    const countOf = (id) => {
+      try { return (typeof getCollectionClipCount === 'function') ? String(getCollectionClipCount(id)) : '0'; } catch (e) { return '0'; }
+    };
+    const items = [
+      { id: 'size:standard', label: 'Switch to Standard' },
+      { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
+      { id: 'action:refresh', label: 'Refresh' },
+      { separator: true },
+      { header: true, label: 'Views' },
+      { id: 'col:all', label: 'All Clips', badge: countOf('all'), active: cur === 'all' },
+      { id: 'col:pins', label: 'Favorites', badge: countOf('pins'), active: cur === 'pins' || cur === 'favorites' }
+    ];
+    const cols = (Array.isArray(customCollections) ? customCollections : [])
+      .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
+    if (cols.length) {
+      items.push({ header: true, label: 'Collections' });
+      cols.forEach(c => {
+        items.push({ id: 'col:' + c.id, label: c.name || c.id, badge: countOf(c.id), active: cur === c.id });
+      });
+    }
+    const rect = btn.getBoundingClientRect();
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+    callHost('show_native_menu', [rect.left, rect.bottom + 4, items]).then((res) => {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-expanded', 'false');
+      const id = res && res.id;
+      if (!id) return;
+      if (id.startsWith('size:')) {
+        if (typeof applyViewMode === 'function') applyViewMode(id.slice(5));
+      } else if (id === 'toggle:pin') {
+        if (typeof toggleWindowPin === 'function') toggleWindowPin();
+      } else if (id === 'action:refresh') {
+        window.location.reload();
+      } else if (id.startsWith('col:')) {
+        if (typeof selectCollection === 'function') selectCollection(id.slice(4));
+      }
+    }).catch(() => {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
   function openMenu() {
+    if (window.chrome && window.chrome.webview && typeof callHost === 'function') {
+      openNativeMenu();
+      return;
+    }
     renderMenu();
     menu.classList.add('open');
     btn.classList.add('active');
