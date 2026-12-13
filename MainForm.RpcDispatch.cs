@@ -1896,6 +1896,8 @@ public partial class MainForm
                         var sDetails = AppSettings.Load();
                         sDetails.ClipDetails = details;
                         AppSettings.Save(sDetails);
+                        // Keep background icon work in step with what the rows show.
+                        AppIconStore.Enabled = details is "app-time" or "icon-only";
                         SendRpcResponse(rpcId, new { ok = true, details = details });
                         break;
                     }

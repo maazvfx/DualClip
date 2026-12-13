@@ -17,8 +17,34 @@ public static class AppIconStore
     private static readonly ConcurrentDictionary<string, byte> _pendingExtractions = new(StringComparer.OrdinalIgnoreCase);
     private static readonly byte[] PngMagic = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
+    private static bool? _enabled;
+
+    /// <summary>
+    /// Icon extraction only pays for itself while the UI actually shows app
+    /// logos. With Clip Details set to hide the icon (or everything), reads and
+    /// extraction are skipped entirely instead of feeding an unseen cache.
+    /// </summary>
+    public static bool Enabled
+    {
+        get
+        {
+            if (_enabled is null)
+            {
+                try
+                {
+                    var details = AppSettings.Load().ClipDetails;
+                    _enabled = details is "app-time" or "icon-only";
+                }
+                catch { _enabled = true; }
+            }
+            return _enabled.Value;
+        }
+        set => _enabled = value;
+    }
+
     public static string? GetCachedOrQueueExtract(string? processName, string? fullPath = null)
     {
+        if (!Enabled) return null;
         if (string.IsNullOrWhiteSpace(processName)) return null;
         var key = SanitizeKey(processName);
         if (string.IsNullOrEmpty(key)) return null;
@@ -58,6 +84,7 @@ public static class AppIconStore
 
     public static void QueueExtract(string processName, string? fullPath)
     {
+        if (!Enabled) return;
         if (string.IsNullOrWhiteSpace(processName)) return;
         var key = SanitizeKey(processName);
         if (string.IsNullOrEmpty(key)) return;
