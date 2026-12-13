@@ -1105,11 +1105,11 @@
     }
     
     [data-line-display="1"] .row-text {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 1;
-      line-clamp: 1;
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
       white-space: nowrap;
+      overflow: hidden;
       text-overflow: ellipsis;
     }
     [data-line-display="2"] .row-text {
@@ -1132,7 +1132,7 @@
       overflow: hidden;
       white-space: pre-wrap;
     }
-    [data-line-display="auto"] .row-text.auto-tier-1 { -webkit-line-clamp: 1; line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; }
+    [data-line-display="auto"] .row-text.auto-tier-1 { display: block; -webkit-line-clamp: unset; line-clamp: unset; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     [data-line-display="auto"] .row-text.auto-tier-2 { -webkit-line-clamp: 2; line-clamp: 2; }
     [data-line-display="auto"] .row-text.auto-tier-3 { -webkit-line-clamp: 3; line-clamp: 3; }
     .clip-row.expanded .row-text {
@@ -1253,7 +1253,9 @@
     .layout-compact #listContainer { gap: 1px; }
     #listContainer.layout-standard { padding-bottom: 14px; }
 
-    /* In compact mode, auto line display renders strictly 1 line */
+    /* In compact mode, auto/all line display renders strictly 1 line */
+    .layout-compact .row-text,
+    html[data-layout-preset="compact"] .row-text,
     .layout-compact [data-line-display="auto"] .row-text,
     html[data-layout-preset="compact"] [data-line-display="auto"] .row-text,
     .layout-compact .row-text.auto-tier-1,
@@ -1262,9 +1264,11 @@
     html[data-layout-preset="compact"] .row-text.auto-tier-1,
     html[data-layout-preset="compact"] .row-text.auto-tier-2,
     html[data-layout-preset="compact"] .row-text.auto-tier-3 {
-      -webkit-line-clamp: 1 !important;
-      line-clamp: 1 !important;
+      display: block !important;
+      -webkit-line-clamp: unset !important;
+      line-clamp: unset !important;
       white-space: nowrap !important;
+      overflow: hidden !important;
       text-overflow: ellipsis !important;
     }
 
