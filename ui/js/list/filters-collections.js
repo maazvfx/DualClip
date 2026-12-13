@@ -1626,13 +1626,60 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + `</button>`;
   }
 
+  function isCompactMode() {
+    try {
+      if (typeof getEffectiveViewMode === 'function') return getEffectiveViewMode() === 'compact';
+      return document.documentElement.getAttribute('data-layout-preset') === 'compact';
+    } catch (e) { return false; }
+  }
+
+  function sidebarOn() {
+    try {
+      return (typeof getSidebarLayoutSetting === 'function')
+        ? getSidebarLayoutSetting() === 'sidebar'
+        : localStorage.getItem('dualclip_view_layout') === 'sidebar';
+    } catch (e) { return false; }
+  }
+
+  function previewOn() {
+    try {
+      if (typeof isLivePreviewEnabled !== 'undefined') return !!isLivePreviewEnabled;
+      return localStorage.getItem('dualclip_live_preview_enabled') === '1';
+    } catch (e) { return false; }
+  }
+
   // Rebuilt on every open so counts and freshly made collections are current.
   function renderMenu() {
-    const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
-    // Size switch lives at the top: the menu only exists in Compact, so a
-    // single one-way row is enough and it never hides below the long list.
     let pinned = false;
     try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
+
+    if (!isCompactMode()) {
+      menu.innerHTML = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="compact">'
+        + '<span class="compact-menu-label">Switch to Compact</span>'
+        + '<svg class="compact-menu-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>'
+        + '</button>'
+        + '<div class="compact-menu-sep"></div>'
+        + `<button type="button" class="compact-menu-item${pinned ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${pinned}" data-toggle="pin">`
+        + '<span class="compact-menu-label">Always on Top</span>'
+        + `<span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span>`
+        + '</button>'
+        + '<div class="compact-menu-sep"></div>'
+        + `<button type="button" class="compact-menu-item${sidebarOn() ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${sidebarOn()}" data-toggle="sidebar">`
+        + '<span class="compact-menu-label">Sidebar View</span>'
+        + `<span class="compact-menu-count">${sidebarOn() ? 'On' : 'Off'}</span>`
+        + '</button>'
+        + `<button type="button" class="compact-menu-item${previewOn() ? ' active' : ''}" role="menuitemcheckbox" aria-checked="${previewOn()}" data-toggle="preview">`
+        + '<span class="compact-menu-label">Preview Sidebar</span>'
+        + `<span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span>`
+        + '</button>'
+        + '<div class="compact-menu-sep"></div>'
+        + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
+        + '<span class="compact-menu-label">Refresh</span>'
+        + '</button>';
+      return;
+    }
+
+    const cur = (typeof currentCollection !== 'undefined' && currentCollection) ? currentCollection : 'all';
     // The row says what it does; a plain arrow marks the action instead of
     // spelling out the target pixel size.
     let html = '<button type="button" class="compact-menu-item compact-menu-switch" role="menuitem" data-size="standard">'
@@ -1677,22 +1724,36 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     const countOf = (id) => {
       try { return (typeof getCollectionClipCount === 'function') ? String(getCollectionClipCount(id)) : '0'; } catch (e) { return '0'; }
     };
-    const items = [
-      { id: 'size:standard', label: 'Switch to Standard' },
-      { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
-      { id: 'action:refresh', label: 'Refresh' },
-      { separator: true },
-      { header: true, label: 'Views' },
-      { id: 'col:all', label: 'All Clips', badge: countOf('all'), active: cur === 'all' },
-      { id: 'col:pins', label: 'Favorites', badge: countOf('pins'), active: cur === 'pins' || cur === 'favorites' }
-    ];
-    const cols = (Array.isArray(customCollections) ? customCollections : [])
-      .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
-    if (cols.length) {
-      items.push({ header: true, label: 'Collections' });
-      cols.forEach(c => {
-        items.push({ id: 'col:' + c.id, label: c.name || c.id, badge: countOf(c.id), active: cur === c.id });
-      });
+    let items;
+    if (!isCompactMode()) {
+      items = [
+        { id: 'size:compact', label: 'Switch to Compact' },
+        { separator: true },
+        { id: 'toggle:pin', label: 'Always on Top', badge: pinned ? 'On' : 'Off', active: pinned },
+        { separator: true },
+        { id: 'toggle:sidebar', label: 'Sidebar View', badge: sidebarOn() ? 'On' : 'Off', active: sidebarOn() },
+        { id: 'toggle:preview', label: 'Preview Sidebar', badge: previewOn() ? 'On' : 'Off', active: previewOn() },
+        { separator: true },
+        { id: 'action:refresh', label: 'Refresh' }
+      ];
+    } else {
+      items = [
+        { id: 'size:standard', label: 'Switch to Standard' },
+        { id: 'toggle:pin', label: 'Pin window', badge: pinned ? 'On' : 'Off', active: pinned },
+        { id: 'action:refresh', label: 'Refresh' },
+        { separator: true },
+        { header: true, label: 'Views' },
+        { id: 'col:all', label: 'All Clips', badge: countOf('all'), active: cur === 'all' },
+        { id: 'col:pins', label: 'Favorites', badge: countOf('pins'), active: cur === 'pins' || cur === 'favorites' }
+      ];
+      const cols = (Array.isArray(customCollections) ? customCollections : [])
+        .filter(c => c && c.id && !RESERVED.has(String(c.id).toLowerCase()));
+      if (cols.length) {
+        items.push({ header: true, label: 'Collections' });
+        cols.forEach(c => {
+          items.push({ id: 'col:' + c.id, label: c.name || c.id, badge: countOf(c.id), active: cur === c.id });
+        });
+      }
     }
     const rect = btn.getBoundingClientRect();
     btn.classList.add('active');
@@ -1706,6 +1767,10 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         if (typeof applyViewMode === 'function') applyViewMode(id.slice(5));
       } else if (id === 'toggle:pin') {
         if (typeof toggleWindowPin === 'function') toggleWindowPin();
+      } else if (id === 'toggle:sidebar') {
+        if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
+      } else if (id === 'toggle:preview') {
+        if (typeof toggleLivePreview === 'function') toggleLivePreview();
       } else if (id === 'action:refresh') {
         window.location.reload();
       } else if (id.startsWith('col:')) {
@@ -1769,6 +1834,22 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       if (typeof toggleWindowPin === 'function') toggleWindowPin();
       renderMenu();
       const again = menu.querySelector('[data-toggle="pin"]');
+      if (again) again.focus();
+      return;
+    }
+
+    const toggle = row.getAttribute('data-toggle');
+    if (toggle === 'sidebar') {
+      if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
+      renderMenu();
+      const again = menu.querySelector('[data-toggle="sidebar"]');
+      if (again) again.focus();
+      return;
+    }
+    if (toggle === 'preview') {
+      if (typeof toggleLivePreview === 'function') toggleLivePreview();
+      renderMenu();
+      const again = menu.querySelector('[data-toggle="preview"]');
       if (again) again.focus();
       return;
     }

@@ -25,11 +25,20 @@
       position: relative;
       z-index: 10001;
     }
-    /* Compact Mode: Hide titlebar (History view only — Settings keeps its header), match 36px header height, hide search icon, customize buttons */
-    html[data-layout-preset="compact"] body:not(.in-settings) .titlebar,
+    /* Hide titlebar in History view for both modes (Settings keeps its header) */
+    body:not(.in-settings) .titlebar,
     .layout-compact .titlebar,
     body.density-dense:not(.in-settings) .titlebar {
       display: none !important;
+    }
+    .search-wrapper {
+      -webkit-app-region: drag;
+      app-region: drag;
+    }
+    .search-wrapper input,
+    .search-wrapper button {
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
     }
     html[data-layout-preset="compact"] .search-wrapper,
     .layout-compact .search-wrapper,
@@ -79,7 +88,7 @@
        button cluster. Compact hides the sidebar and has no room for a filter
        button, so this is the one place to reach views and collections. */
     .search-burger-btn {
-      display: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 20px;
