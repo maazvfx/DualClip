@@ -222,14 +222,14 @@ public partial class DatabaseService
     {
         if (c.UseCount <= 0 && c.LastPastedAtUnix <= 0) return 0;
 
-        double usage = Math.Min(24, 6 * Math.Log2(1 + Math.Max(0, c.UseCount)));
+        double usage = Math.Min(40, 10 * Math.Log2(1 + Math.Max(0, c.UseCount)));
 
         double recency = 0;
         if (c.LastPastedAtUnix > 0)
         {
             long age = Math.Max(0, nowUnix - c.LastPastedAtUnix);
-            // 12 points at the moment of pasting, halving roughly every two days.
-            recency = 12 * Math.Exp(-age / (3.0 * 86400));
+            // 18 points at the moment of pasting, halving roughly every two days.
+            recency = 18 * Math.Exp(-age / (3.0 * 86400));
         }
 
         return usage + recency;
