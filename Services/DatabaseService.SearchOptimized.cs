@@ -553,7 +553,11 @@ public partial class DatabaseService
                            .ThenByDescending(x => StarredRank(x))
                            .ThenByDescending(x => PinnedRank(x))
                            .ThenByDescending(x => topSlotId.HasValue && x.Item1.Id == topSlotId.Value)
-                           .ThenByDescending(x => x.Item2)
+                           // Usage is now an additive signal, not just a tie-break: a frequently
+                           // pasted clip can climb a tier or two on a half-typed query, so the
+                           // clips you actually reach for surface even on partial input.
+                           // Capped so an exact/prefix match (>= 75) still beats any usage boost.
+                           .ThenByDescending(x => x.Item2 + (int)Math.Min(15, Math.Round(UsageOf(in x.Item1) * 0.25)))
                            .ThenByDescending(x => UsageOf(in x.Item1))
                            .ThenByDescending(x => RelevanceOf(x.Item1.Id))
                            .ThenByDescending(x => x.Item1.LastPastedAtUnix)
