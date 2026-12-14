@@ -1252,6 +1252,7 @@ public partial class MainForm
                         TryGetInt(args[0], out int minLen) &&
                         TryGetBool(args[1], out bool ignoreWs))
                     {
+                        minLen = Math.Max(1, minLen);
                         var s = AppSettings.Load();
                         s.MinClipLength = minLen;
                         s.IgnoreWhitespaceOnly = ignoreWs;
@@ -1387,6 +1388,7 @@ public partial class MainForm
                 case "set_max_clips":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetInt(args[0], out int max))
                     {
+                        max = Math.Max(0, max);
                         var s = AppSettings.Load();
                         s.MaxClips = max;
                         AppSettings.Save(s);
@@ -1918,6 +1920,7 @@ public partial class MainForm
                             hours = method == "set_auto_expire_hours" ? numVal : numVal * 24.0;
                         }
 
+                        hours = Math.Max(0, hours);
                         var s = AppSettings.Load();
                         s.AutoExpireHours = hours;
                         s.AutoExpireDays = (int)Math.Round(hours / 24.0);
