@@ -245,6 +245,8 @@ public partial class MainForm : Form
     private System.Windows.Forms.Timer? _modifierReleaseTimer;
     private System.Windows.Forms.Timer? _webViewIdleTimer;
     private System.Windows.Forms.Timer? _webViewSuspendTimer;
+    private System.Windows.Forms.Timer? _deferredFocusLossTimer;
+    private const int ShowDeactivateGraceMs = 400;
     private const int WebViewIdleLowMemoryMs = 300_000;
     private const int WebViewIdleSuspendMs = 1_800_000;
     private bool _webViewSuspended;
@@ -655,6 +657,7 @@ public partial class MainForm : Form
         catch { }
         try { _webViewIdleTimer?.Dispose(); } catch { }
         try { _webViewSuspendTimer?.Dispose(); } catch { }
+        try { _deferredFocusLossTimer?.Dispose(); } catch { }
         try { _timedPauseTimer?.Dispose(); } catch { }
         PerformCleanExitFlush();
         try { _db?.Dispose(); } catch { }
@@ -940,14 +943,6 @@ public partial class MainForm : Form
 
         Deactivate += (s, e) =>
         {
-            if (_inSequentialPaste)
-            {
-                return;
-            }
-            if ((DateTime.UtcNow - _lastShowTime).TotalMilliseconds < 400)
-            {
-                return;
-            }
             var fg = GetForegroundWindow();
             if (fg != IntPtr.Zero && !IsDualClipHwnd(fg))
             {
@@ -957,10 +952,7 @@ public partial class MainForm : Form
             // detached preview); only auto-hide when focus leaves the app.
             // A dialog (preview/edit/modal) pins the window: outside clicks
             // leave it up, the bare main list still auto-hides.
-            if (!TopMost && !_modalOpen && Visible && (fg == IntPtr.Zero || !IsDualClipHwnd(fg)))
-            {
-                HideWindow();
-            }
+            HandleFocusLoss(fg);
         };
 
         _fgWinEventProc = OnForegroundWinEvent;
@@ -1012,9 +1004,73 @@ public partial class MainForm : Form
             if (hwnd != IntPtr.Zero && !IsDualClipHwnd(hwnd))
             {
                 _lastActiveHwnd = hwnd;
+                // Catch focus switches even when DualClip never became the active Win32
+                // foreground window (so WinForms Deactivate never fired) or during startup.
+                HandleFocusLoss(hwnd);
             }
         }
         catch { }
+    }
+
+    private bool ShouldAutoHideForForeground(IntPtr fg)
+    {
+        if (_inSequentialPaste || TopMost || _modalOpen || !Visible)
+        {
+            return false;
+        }
+        return fg == IntPtr.Zero || !IsDualClipHwnd(fg);
+    }
+
+    private void HandleFocusLoss(IntPtr fg)
+    {
+        if (_inSequentialPaste || TopMost || _modalOpen || !Visible)
+        {
+            return;
+        }
+        if (fg != IntPtr.Zero && IsDualClipHwnd(fg))
+        {
+            return;
+        }
+
+        double elapsedMs = (DateTime.UtcNow - _lastShowTime).TotalMilliseconds;
+        if (fg != IntPtr.Zero && elapsedMs >= ShowDeactivateGraceMs)
+        {
+            HideWindow();
+            return;
+        }
+
+        // Either we are still inside the post-show grace window or Windows is mid-transition
+        // (fg == IntPtr.Zero). Re-check once settled instead of dropping the blur event.
+        int delayMs = elapsedMs < ShowDeactivateGraceMs
+            ? (int)Math.Ceiling(ShowDeactivateGraceMs - elapsedMs) + 20
+            : 50;
+        ScheduleDeferredFocusLossCheck(Math.Max(30, delayMs));
+    }
+
+    private void ScheduleDeferredFocusLossCheck(int delayMs)
+    {
+        if (IsDisposed || Disposing) return;
+        _deferredFocusLossTimer ??= new System.Windows.Forms.Timer();
+        _deferredFocusLossTimer.Stop();
+        _deferredFocusLossTimer.Tick -= OnDeferredFocusLossTick;
+        _deferredFocusLossTimer.Tick += OnDeferredFocusLossTick;
+        _deferredFocusLossTimer.Interval = delayMs;
+        _deferredFocusLossTimer.Start();
+    }
+
+    private void OnDeferredFocusLossTick(object? sender, EventArgs e)
+    {
+        _deferredFocusLossTimer?.Stop();
+        if (IsDisposed || Disposing) return;
+        var fg = GetForegroundWindow();
+        if (fg != IntPtr.Zero && !IsDualClipHwnd(fg))
+        {
+            _lastActiveHwnd = fg;
+        }
+        if (ShouldAutoHideForForeground(fg))
+        {
+            HideWindow();
+        }
     }
 
     protected override void WndProc(ref Message m)
@@ -1349,6 +1405,7 @@ public partial class MainForm : Form
         EnsureOnScreen(); // H4: guarantee every show path lands on-screen
         try { _webViewIdleTimer?.Stop(); } catch { }
         try { _webViewSuspendTimer?.Stop(); } catch { }
+        try { _deferredFocusLossTimer?.Stop(); } catch { }
         bool needRefreshAfterWake = false;
         try
         {
@@ -1605,6 +1662,7 @@ public partial class MainForm : Form
         // Read the transient flag on the UI thread; the persist below runs on a worker.
         bool wasTransient = _transientSize;
 
+        try { _deferredFocusLossTimer?.Stop(); } catch { }
         try { Hide(); } catch { }
         try
         {
