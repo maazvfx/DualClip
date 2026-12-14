@@ -1676,10 +1676,14 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     try { localStorage.setItem('dualclip_classic_search', next ? '1' : '0'); } catch (e) {}
     const api = window.pywebview && window.pywebview.api;
     if (api && typeof api.set_search_engine === 'function') {
-      api.set_search_engine(next).catch(() => {});
+      api.set_search_engine(next).then(() => {
+        if (typeof window.refreshClips === 'function') window.refreshClips();
+      }).catch(() => {
+        if (typeof window.refreshClips === 'function') window.refreshClips();
+      });
+    } else {
+      if (typeof window.refreshClips === 'function') window.refreshClips();
     }
-    // Re-run the current search so the difference is visible immediately.
-    if (typeof window.refreshClips === 'function') window.refreshClips();
   }
 
   function searchEngineMenuHtml() {
