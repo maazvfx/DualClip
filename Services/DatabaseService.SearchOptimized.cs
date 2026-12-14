@@ -508,7 +508,7 @@ public partial class DatabaseService
         // jump the queue, so an old favourite cannot outrank a clearly better match forever.
         long? topSlotId = candidates
             .Where(x => x.Item2 < ExactTierScore && x.Item2 >= TopSlotScoreFloor)
-            .Where(x => x.Item1.LastPastedAtUnix > 0 && nowUnix - x.Item1.LastPastedAtUnix <= 7 * 24 * 60 * 60)
+            .Where(x => x.Item1.LastPastedAtUnix > 0 && nowUnix - x.Item1.LastPastedAtUnix <= 14 * 24 * 60 * 60)
             .Select(x => (x.Item1, Score: x.Item2, Bonus: UsageStrength(in x.Item1, nowUnix)))
             .Where(t => t.Bonus > 0)
             .OrderByDescending(t => t.Bonus)
