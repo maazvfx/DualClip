@@ -725,10 +725,6 @@ public partial class MainForm : Form
         InitWebViewAsync();
 
         _db = new DatabaseService();
-        // Search engine choice survives restarts so a comparison is not lost on relaunch.
-        _db.OptimizedSearchMode = AppSettings.Load().ClassicSearchEngine
-            ? DatabaseService.SearchMode.LegacyOnly
-            : DatabaseService.SearchMode.OptimizedOnly;
         _listener = new ClipboardListener(_db);
         _listener.ClipCaptured += OnClipCaptured;
         _listener.OversizedClipDropped += OnOversizedClipDropped;

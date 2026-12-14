@@ -98,8 +98,6 @@
     get_capture_filters: { args: [] },
     set_blocklist: { args: ['enable', 'apps', 'sites'], optional: ['sites'], defaults: { sites: [] } },
     get_blocklist: { args: [] },
-    get_search_engine: { args: [] },
-    set_search_engine: { args: ['classic'] },
     set_double_copy_override: { args: ['enabled'] },
     get_double_copy_override: { args: [] },
     browse_application: { args: [] },

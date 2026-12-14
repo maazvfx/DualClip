@@ -164,8 +164,6 @@
       get_clip_details: () => callHost('get_clip_details', []),
       set_layout_preset: (preset) => callHost('set_layout_preset', [preset || 'standard']),
       get_layout_preset: () => callHost('get_layout_preset', []),
-      get_search_engine: () => callHost('get_search_engine', []),
-      set_search_engine: (classic) => callHost('set_search_engine', [!!classic]),
       set_show_taskbar: (show) => callHost('set_show_taskbar', [show]),
       set_autostart: (enable) => callHost('set_autostart', [enable]),
       set_start_hidden: (enable) => callHost('set_start_hidden', [enable]),

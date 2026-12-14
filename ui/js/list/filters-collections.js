@@ -1648,52 +1648,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
     } catch (e) { return false; }
   }
 
-  // --- Search engine comparison toggle -------------------------------------
-  // Classic = the pre-ranking LIKE engine, Current = the ranked engine. Kept in
-  // localStorage for instant menu paint and read back from the backend once so a
-  // comparison survives a restart.
-  let classicSearchHydrated = false;
-
-  function classicSearchOn() {
-    try { return localStorage.getItem('dualclip_classic_search') === '1'; } catch (e) { return false; }
-  }
-
-  function hydrateClassicSearch() {
-    if (classicSearchHydrated) return;
-    classicSearchHydrated = true;
-    const api = window.pywebview && window.pywebview.api;
-    if (!api || typeof api.get_search_engine !== 'function') return;
-    api.get_search_engine().then(res => {
-      if (res && res.ok && typeof res.classic === 'boolean') {
-        try { localStorage.setItem('dualclip_classic_search', res.classic ? '1' : '0'); } catch (e) {}
-        renderMenu();
-      }
-    }).catch(() => {});
-  }
-
-  function toggleClassicSearch() {
-    const next = !classicSearchOn();
-    try { localStorage.setItem('dualclip_classic_search', next ? '1' : '0'); } catch (e) {}
-    const api = window.pywebview && window.pywebview.api;
-    if (api && typeof api.set_search_engine === 'function') {
-      api.set_search_engine(next).then(() => {
-        if (typeof window.refreshClips === 'function') window.refreshClips();
-      }).catch(() => {
-        if (typeof window.refreshClips === 'function') window.refreshClips();
-      });
-    } else {
-      if (typeof window.refreshClips === 'function') window.refreshClips();
-    }
-  }
-
-  function searchEngineMenuHtml() {
-    return `<button type="button" class="compact-menu-item${classicSearchOn() ? ' active' : ''}"`
-      + ` role="menuitemcheckbox" aria-checked="${classicSearchOn()}" data-toggle="search-engine"`
-      + ` title="Compare the current ranked search with the older classic search">`
-      + '<span class="compact-menu-label">Classic Search</span>'
-      + `<span class="compact-menu-count">${classicSearchOn() ? 'On' : 'Off'}</span>`
-      + '</button>';
-  }
 
   function pauseMenuHtml() {
     let paused = false;
@@ -1714,7 +1668,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
 
   // Rebuilt on every open so counts and freshly made collections are current.
   function renderMenu() {
-    hydrateClassicSearch();
     let pinned = false;
     try { pinned = !!(typeof window.isWindowPinned !== 'undefined' ? window.isWindowPinned : isWindowPinned); } catch (e) {}
 
@@ -1737,9 +1690,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
         + '<span class="compact-menu-label">Preview Sidebar</span>'
         + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+Q</span><span class="compact-menu-count">${previewOn() ? 'On' : 'Off'}</span></span>`
         + '</button>'
-        + '<div class="compact-menu-sep"></div>'
-        + searchEngineMenuHtml()
-        + '<div class="compact-menu-sep"></div>'
         + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
         + '<span class="compact-menu-label">Refresh</span>'
         + '</button>'
@@ -1771,7 +1721,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       + '<span class="compact-menu-label">Pin window</span>'
       + `<span class="compact-menu-right"><span class="compact-menu-shortcut">Ctrl+E</span><span class="compact-menu-count">${pinned ? 'On' : 'Off'}</span></span>`
       + '</button>'
-      + searchEngineMenuHtml()
       + '<button type="button" class="compact-menu-item" role="menuitem" data-action="refresh">'
       + '<span class="compact-menu-label">Refresh</span>'
       + '</button>'
@@ -1861,14 +1810,6 @@ window.maybeRefreshBackendColCounts = maybeRefreshBackendColCounts;
       return;
     }
 
-    const toggle = row.getAttribute('data-toggle');
-    if (toggle === 'search-engine') {
-      toggleClassicSearch();
-      renderMenu();
-      const again = menu.querySelector('[data-toggle="search-engine"]');
-      if (again) again.focus();
-      return;
-    }
     if (toggle === 'sidebar') {
       if (typeof toggleSidebarLayout === 'function') toggleSidebarLayout();
       renderMenu();

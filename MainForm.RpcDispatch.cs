@@ -1384,25 +1384,6 @@ public partial class MainForm
                     SendRpcResponse(rpcId, new { ok = true, suppress_in_fullscreen = AppSettings.Load().SuppressInFullscreen });
                     break;
 
-                case "get_search_engine":
-                    SendRpcResponse(rpcId, new { ok = true, classic = _db.OptimizedSearchMode == DatabaseService.SearchMode.LegacyOnly });
-                    break;
-
-                case "set_search_engine":
-                    if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetBool(args[0], out bool classicSearch))
-                    {
-                        var sEngine = AppSettings.Load();
-                        sEngine.ClassicSearchEngine = classicSearch;
-                        AppSettings.Save(sEngine);
-                        _db.OptimizedSearchMode = classicSearch
-                            ? DatabaseService.SearchMode.LegacyOnly
-                            : DatabaseService.SearchMode.OptimizedOnly;
-                        SendRpcResponse(rpcId, new { ok = true, classic = classicSearch });
-                        break;
-                    }
-                    SendRpcResponse(rpcId, new { ok = false });
-                    break;
-
                 case "set_max_clips":
                     if (args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 && TryGetInt(args[0], out int max))
                     {
