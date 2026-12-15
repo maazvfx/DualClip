@@ -70,6 +70,7 @@ internal sealed class DragGhostForm : Form
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
         Opacity = 0.88;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
         DoubleBuffered = true;
         BackColor = _isLight ? Color.FromArgb(250, 250, 252) : Color.FromArgb(24, 27, 34);
 
@@ -99,10 +100,15 @@ internal sealed class DragGhostForm : Form
         catch { }
     }
 
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        // Painted atomically inside OnPaint via OptimizedDoubleBuffer to prevent white erase flashes.
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);
         var g = e.Graphics;
+        g.Clear(BackColor);
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         var rect = new Rectangle(0, 0, Width - 1, Height - 1);
